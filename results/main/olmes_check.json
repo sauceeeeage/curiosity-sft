@@ -1,0 +1,11 @@
+{
+  "olmes_metrics_file": "results/olmes/gsm8k_tulu_ai2sft/task-000-gsm8k-metrics.json",
+  "olmes_exact_match": 0.5200909780136467,
+  "ours_vllm": 0.5216072782410918,
+  "ours_hf": 0.510235026535254,
+  "diff_points_vllm": 0.15163002274450887,
+  "diff_points_hf": -0.9855951478392688,
+  "prompts_compared": 1319,
+  "prompts_identical": 1319,
+  "example_prompt_diff": null
+}

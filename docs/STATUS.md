@@ -22,7 +22,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 |---|---|
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
-| M2 Full-scale pipeline | in progress |
+| M2 Full-scale pipeline | done, awaiting approval (decisions D1–D4); report `docs/reports/M2.md` |
 | M3 Exp 1a | not started (30 runs: 10 methods × 3 seeds, incl. UNIF) |
 | M4 Exp 1b | not started |
 | M6 Exp 2 | not started |
@@ -37,13 +37,14 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Eval tiers wired: every-run (GSM8K test, generated math 500, IFEval, KodCode 200), HF-subset fallback, finalists (MATH-500, HumanEval+, MBPP+ via EvalPlus test suites in our sandbox), dev (500 GSM8K train); generated math set built
 - [x] vLLM environment + check (200 GSM8K): **gap 1.5 points (fails by 0.5)**; full-set evidence 1.14 points → decision for the user
 - [x] OLMES environment installed
-- [ ] OLMES harness check (GSM8K, AI2-SFT)
-- [ ] (running in tmux `tune`, started Dec 3 00:50; LR 5e-5 done) Tuning at half budget on dev: LR {5e-5, 1e-4, 2e-4} (RAND), τ {0.25, 0.5, 1.0} (LP-rel); freeze
-- [ ] WC check on the τ = 0.5 run (logging only); propose the WC-Count variant
-- [ ] Check-5b information (NOISE/REPEAT by round) on the τ = 0.5 run
-- [ ] (queued in tmux `after`, starts when tuning ends) One-time caches for the main pool: round-0 probe losses, AI2-SFT reference probe losses, MID-PPL pool scores; `results/one_time_costs.csv`
-- [ ] Eval numbers for the base model and AI2-SFT; merge-fidelity check (vLLM vs HF on a trained LoRA run)
-- [ ] Time per run, measured overhead, GPU-hour estimate; Exp 1a configs + queue command; `docs/reports/M2.md`
+- [x] OLMES harness check: OLMES 52.01% vs ours 52.16% (vLLM) / 51.02% (HF); all 1,319 prompts identical → passes
+- [x] Tuning at half budget on dev: LR {5e-5, 1e-4, 2e-4} (RAND) → 2e-4; τ {0.25, 0.5, 1.0} (LP-rel) → 1.0 (both at grid edges; freeze pending user decision D1)
+- [x] WC check on the τ = 0.5 run: bf16 count saturates because of LoRA B; A-only doesn't → propose `wc_count_x1_A` (decision D2)
+- [x] Check-5b information (NOISE/REPEAT by round) on the τ = 0.5 run: NOISE share falls below RAND after round 4; REPEAT never runs out, stays top-ranked
+- [x] One-time caches for the main pool: round-0 probe losses, AI2-SFT reference probe losses, MID-PPL pool scores; `results/one_time_costs.csv`
+- [x] Eval numbers for the base model and AI2-SFT (every-run + finalists); merge-fidelity check passes (36.0% vLLM merged vs 35.5% HF unmerged)
+- [x] Time per run ≈ 17 min, overhead ≈ 10% (15% WC), active scope ≈ 14.2 GPU-h; Exp 1a configs (recommended values) + queue command; `docs/reports/M2.md`
+- [ ] User decisions D1–D4; freeze hyperparameters; approval; push; tag `m2`; launch Exp 1a
 
 ## M1 plan
 
@@ -119,6 +120,13 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 - LoRA, max length 1,024: no gradient checkpointing; micro-batch budget 4,096 padded tokens (peak ≈ 17–18 GB); eval/probe micro-batch budget 16,384 tokens. Micro-batching doesn't change the gradient (decision 3).
 - Full FT (M5 only): 32-bit AdamW doesn't fit; use 8-bit AdamW (bitsandbytes), PLAN §9 fallback.
 
+## Engineering settings from M2
+
+- Evaluation: separate vLLM environment (`envs/vllm`, vLLM 0.34) for generation; LoRA adapters merged in fp32, saved once in bf16 to a temporary dir. HF backend available as the fallback.
+- OLMES environment (`envs/olmes`): built with `CFLAGS="-std=gnu17 -Wno-error=incompatible-pointer-types"` (pytrec_eval) and `pyarrow<20` (OLMES pins numpy<2); OLMES's vLLM path is broken (lm_eval 0.4.3 vs vLLM 0.11), so its HF backend is used (bf16, batch 8).
+- EvalPlus test suites run in our sandbox (not the evalplus package); HumanEval/32 and MBPP/590 excluded (their canonical solutions fail in our harness).
+- Config loader converts numeric fields to floats (YAML reads `5e-5` as a string).
+
 ## Engineering settings from M1
 
 - Strict `torch.use_deterministic_algorithms(True)` with `CUBLAS_WORKSPACE_CONFIG=:4096:8` (deterministic SDPA backward; ≈ 5% slower training). Same config + seed → identical selection sequence, also across resume.
@@ -127,7 +135,7 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 
 ## Frozen hyperparameters
 
-None yet (LR and τ are frozen in M2).
+Pending the user's decision D1 (M2 report §10). Tuning picked LR = 2e-4 (RAND) and τ = 1.0 (LP-rel) by the lowest final dev loss at half budget; both are at the edge of their grids. Fixed by PLAN: ε = 0.1, effective batch 64, warmup 3% then linear decay to 10%, LoRA r = 64 / α = 128 / all linear layers, max length 1,024.
 
 ## GPU-hours used
 
@@ -135,3 +143,4 @@ None yet (LR and τ are frozen in M2).
 |---|---|
 | M0 | ≈ 0.3 (learnability, benchmark, pool embedding, smoke + timing runs) |
 | M1 | ≈ 0.8 (6 MVP runs, GPU determinism tests ×2, 4k debugging run, smoke tests) |
+| M2 | ≈ 2.2 (6 tuning runs 1.1, one-time caches 0.2, reference/check evals 0.3, OLMES, smoke + GPU tests) |

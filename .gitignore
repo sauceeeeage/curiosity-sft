@@ -34,3 +34,6 @@ __pycache__/
 # separate environments (vLLM, OLMES)
 /envs/*/.venv/
 /envs/olmes/src/
+
+# raw OLMES outputs (large); metrics.json files are committed
+/results/olmes/**/*.jsonl

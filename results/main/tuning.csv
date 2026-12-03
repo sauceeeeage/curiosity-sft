@@ -1,0 +1,7 @@
+search,exp,method,lr,tau,dev_loss_round0,dev_loss_final,gsm8k_dev,examples,steps,charged_over_F,probe_overhead_share,wall_min,dir
+lr,tune-lr1e-4,rand,0.00010,,1.00113,0.92828,0.40400,4980,78,0.99999,0.00000,11.00442,runs/20261203_tune-lr1e-4_rand_s0
+lr,tune-lr2e-4,rand,0.00020,,1.00113,0.92102,0.40800,4980,78,0.99999,0.00000,10.73027,runs/20261203_tune-lr2e-4_rand_s0
+lr,tune-lr5e-5,rand,0.00005,,1.00113,0.93776,0.39200,4980,78,0.99999,0.00000,11.46238,runs/20261203_tune-lr5e-5_rand_s0
+tau,tune-tau0.25,lp-rel,0.00020,0.25000,1.00113,0.92900,0.37200,4278,67,0.99995,0.20000,10.20663,runs/20261203_tune-tau0.25_lp-rel_s0
+tau,tune-tau0.5,lp-rel,0.00020,0.50000,1.00113,0.92467,0.36200,4151,66,0.99986,0.20000,11.13679,runs/20261203_tune-tau0.5_lp-rel_s0
+tau,tune-tau1.0,lp-rel,0.00020,1.00000,1.00113,0.92383,0.37400,4089,65,0.99998,0.20000,10.22622,runs/20261203_tune-tau1.0_lp-rel_s0

@@ -1,0 +1,90 @@
+{
+  "run": "runs/20261203_tune-tau0.5_lp-rel_s0",
+  "saturation": {
+    "wc_count_x1": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 1.0,
+        "2": 1.0,
+        "3": 1.0,
+        "4": 0.912,
+        "5": 0.647,
+        "6": 0.412,
+        "7": 0.118
+      },
+      "saturated_most_rounds": true
+    },
+    "wc_count_x1_A": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 0.706,
+        "2": 0.588,
+        "3": 0.471,
+        "4": 0.265,
+        "5": 0.118,
+        "6": 0.118,
+        "7": 0.059
+      },
+      "saturated_most_rounds": false
+    },
+    "wc_count_x1_B": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 1.0,
+        "2": 1.0,
+        "3": 1.0,
+        "4": 1.0,
+        "5": 1.0,
+        "6": 1.0,
+        "7": 0.971
+      },
+      "saturated_most_rounds": true
+    },
+    "wc_count_x10": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 0.088,
+        "2": 0.059,
+        "3": 0.059,
+        "4": 0.059,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "saturated_most_rounds": false
+    },
+    "wc_count_sigma": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "saturated_most_rounds": false
+    }
+  },
+  "mean_spearman_across_rounds": {
+    "wc_adam_vs_wc_count_x1": 0.9771253956127905,
+    "wc_adam_vs_wc_count_x10": 0.9826694314089272,
+    "wc_adam_vs_wc_count_sigma": -0.44306449852668334,
+    "wc_adam_vs_wc_sgd": 0.9766452035359597,
+    "lp_rel_vs_wc_adam": 0.13351522427152682
+  },
+  "extra_spearman": {
+    "wc_count_x1_A": {
+      "vs_wc_adam": 0.9782167412419512,
+      "vs_lp_rel": 0.1665611699225144
+    },
+    "wc_count_x10_A": {
+      "vs_wc_adam": 0.9860744297719085,
+      "vs_lp_rel": 0.15577867510640614
+    },
+    "wc_count_x10": {
+      "vs_wc_adam": 0.9826694314089272,
+      "vs_lp_rel": 0.1563025210084034
+    },
+    "wc_count_x1": {
+      "vs_wc_adam": 0.9771253956127905,
+      "vs_lp_rel": 0.16250136418203648
+    }
+  }
+}

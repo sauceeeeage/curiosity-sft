@@ -7,7 +7,7 @@ mode: lora
 pool_dir: data/pools/main
 max_len: 1024
 budget: {mode: flops, examples: 5000}
-optim: {lr: LR_FROM_SEARCH, batch_size: 64, microbatch_tokens: 4096}
+optim: {lr: 0.0002, batch_size: 64, microbatch_tokens: 4096}
 rounds: 7
 selection: {tau: 1.0, epsilon: 0.1}
 wc_logging: false

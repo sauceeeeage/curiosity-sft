@@ -1,0 +1,33 @@
+{
+  "measured": {
+    "train_tokens_per_s": 10115.486424036859,
+    "logging_tokens_per_s": 13124.384354089578,
+    "probe_overhead_share_half_budget": 0.19999819515641248,
+    "probe_gpu_s_half_budget": 47.09771492513022
+  },
+  "overhead_share_full_budget": {
+    "probing (LP, GOLD, HIGH-LOSS)": 0.09999909757820624,
+    "probing + WC backward (WC runs)": 0.14999864636730936
+  },
+  "minutes_per_full_run": {
+    "static": 16.8,
+    "adaptive": 16.8,
+    "wc": 17.6,
+    "solve": 19.8,
+    "mix_1a": 17.0
+  },
+  "gpu_hours_active_scope": {
+    "Exp 1a (10 methods x 3 seeds)": 8.49,
+    "Exp 1b (LP-solve, GOLD-solve x 2 seeds)": 1.32,
+    "Exp 2 (4 orders x 2 seeds)": 2.24,
+    "Exp 3 (T-LEARN, T-EXCESS x 3 seeds)": 1.68
+  },
+  "gpu_hours_one_time": 0.5,
+  "gpu_hours_active_total": 14.2,
+  "gpu_hours_if_time": {
+    "a. secondary budget (best measure x 2 seeds)": 0.62,
+    "b. FULL (50k pool, 1 seed)": 1.4,
+    "c. Exp 2 constant-LR arm (2 orders x 2 seeds)": 1.12,
+    "d. M5 full-FT repeat (3 methods x 2 seeds)": 2.44
+  }
+}

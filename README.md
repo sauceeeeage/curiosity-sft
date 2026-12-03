@@ -15,6 +15,7 @@ mixture + KodCode.
 ```bash
 uv python install 3.12
 uv sync
+(cd envs/vllm && uv sync)               # separate vLLM environment (evaluation only)
 hf auth login                          # token stays in the HF cache; never in files
 uv run python scripts/download.py      # models + datasets into the HF cache
 uv run pytest
@@ -41,6 +42,13 @@ uv run python scripts/m1_checks.py --exp mvp
 
 # one-time reference-model probe losses (cached; costs in results/one_time_costs.csv)
 uv run python scripts/one_time_ref.py --pool-dir data/pools/mvp
+
+# evaluate a model or a finished run on a tier (vLLM runs in its own env: envs/vllm)
+uv run python scripts/eval_model.py --model allenai/OLMo-2-0425-1B-SFT --tier every_run --backend vllm
+uv run python scripts/eval_model.py --run-dir runs/<dir> --tier finalists --backend vllm
+
+# experiment configs from one set of shared settings
+uv run python scripts/make_exp_configs.py --exp exp1a --lr 2e-4 --tau 1.0 --wc-variant wc_count_x1_A --backend vllm --tier every_run
 
 # opt-in GPU tests: determinism and checkpoint/resume (~4 min)
 RUN_GPU_TESTS=1 uv run pytest tests/test_determinism_gpu.py

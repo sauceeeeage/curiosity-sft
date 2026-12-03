@@ -6,7 +6,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 L=logs/m2_after_tune
 mkdir -p "$L"
-step() { echo "[$(date +%H:%M:%S)] $1"; shift; "$@" > "$L/$(echo "$1 $2 $3 $4 $5" | md5sum | cut -c1-8).log" 2>&1 && echo "   ok" || echo "   FAILED"; }
+N=0
+step() { N=$((N + 1)); echo "[$(date +%H:%M:%S)] $1 (log: $L/step$N.log)"; shift; "$@" > "$L/step$N.log" 2>&1 && echo "   ok" || echo "   FAILED"; }
 step "AI2-SFT reference probe losses (main)" uv run python scripts/one_time_ref.py --pool-dir data/pools/main
 step "MID-PPL pool scores (main)" uv run python scripts/one_time_pool_scores.py --pool-dir data/pools/main
 for m in allenai/OLMo-2-0425-1B allenai/OLMo-2-0425-1B-SFT; do
