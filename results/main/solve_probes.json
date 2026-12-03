@@ -1,0 +1,73 @@
+{
+  "threshold": 0.5,
+  "per_cluster": 16,
+  "seed": 0,
+  "verifiable_clusters": [
+    0,
+    1,
+    4,
+    8,
+    16,
+    23,
+    25,
+    28,
+    30
+  ],
+  "n_checkable_unused": 1797,
+  "per_cluster_report": {
+    "0": {
+      "checkable_unused": 143,
+      "chosen": 16,
+      "math": 0,
+      "code": 16
+    },
+    "1": {
+      "checkable_unused": 103,
+      "chosen": 16,
+      "math": 16,
+      "code": 0
+    },
+    "4": {
+      "checkable_unused": 112,
+      "chosen": 16,
+      "math": 0,
+      "code": 16
+    },
+    "8": {
+      "checkable_unused": 159,
+      "chosen": 16,
+      "math": 16,
+      "code": 0
+    },
+    "16": {
+      "checkable_unused": 171,
+      "chosen": 16,
+      "math": 16,
+      "code": 0
+    },
+    "23": {
+      "checkable_unused": 160,
+      "chosen": 16,
+      "math": 16,
+      "code": 0
+    },
+    "25": {
+      "checkable_unused": 139,
+      "chosen": 16,
+      "math": 16,
+      "code": 0
+    },
+    "28": {
+      "checkable_unused": 257,
+      "chosen": 16,
+      "math": 16,
+      "code": 0
+    },
+    "30": {
+      "checkable_unused": 148,
+      "chosen": 16,
+      "math": 0,
+      "code": 16
+    }
+  }
+}
