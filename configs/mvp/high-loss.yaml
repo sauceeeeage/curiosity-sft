@@ -1,6 +1,6 @@
-# M1 MVP, RAND (also used for the M0 --fast-dev-run smoke test).
+# M1 MVP, high-loss. Shares every setting with configs/mvp/rand.yaml except the method.
 exp: mvp
-method: rand
+method: high-loss
 mode: lora
 pool_dir: data/pools/mvp
 max_len: 1024
@@ -12,3 +12,6 @@ optim:
   batch_size: 64
   microbatch_tokens: 4096   # M0 benchmark (LoRA, 1,024 tokens, no grad checkpointing)
 rounds: 7
+selection:
+  tau: 0.5                # placeholder until the M2 τ search
+  epsilon: 0.1

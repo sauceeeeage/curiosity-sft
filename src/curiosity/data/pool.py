@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 
 from curiosity.data.chat import tokenize_chat
+from curiosity.data.gsm8k import build_gsm8k_dev
 from curiosity.data.kodcode import annotate, load_kodcode, reference_passes, to_messages
 from curiosity.data.tulu import DROP_SOURCES, load_tulu
 from curiosity.eval.math_checker import extract_answer
@@ -63,6 +64,7 @@ class PoolSpec:
     eval_round_subset: int = 500
     dev_size: int = 1000
     kodcode_heldout: int = 200
+    gsm8k_dev: int = 500  # GSM8K *train* problems for tuning/dev checks (PLAN §2.4)
     data_seed: int = 0
     universe_margin: float = 0.12  # extra hold-out examples so small clusters get probes
     embed_model: str = "BAAI/bge-small-en-v1.5"
@@ -364,6 +366,7 @@ def build_pool(spec: PoolSpec, out_dir: str) -> dict:
     save("eval", eval_rows, ["round_subset"])
     save("dev", dev_rows)
     pd.DataFrame(kh).to_parquet(os.path.join(out_dir, "kodcode_heldout.parquet"), index=False)
+    build_gsm8k_dev(out_dir, n=spec.gsm8k_dev, seed=spec.data_seed)
     np.savez(os.path.join(out_dir, "clusters.npz"), centroids=km.cluster_centers_,
              pool_embeddings=emb[pool_idx])
 

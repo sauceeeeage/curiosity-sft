@@ -19,12 +19,8 @@ class Rand(Selector):
 
     def select(self, n: int) -> list[int]:
         out = self.order[self.pos : self.pos + n]
+        self.pos += len(out)
         return out
-
-    def update(self, selected: list[int]) -> None:
-        # `select` returns the next block of the permutation; advance past what was used.
-        assert selected == self.order[self.pos : self.pos + len(selected)]
-        self.pos += len(selected)
 
     def state_dict(self) -> dict:
         return {**super().state_dict(), "pos": self.pos}
@@ -32,9 +28,3 @@ class Rand(Selector):
     def load_state_dict(self, d: dict) -> None:
         super().load_state_dict(d)
         self.pos = d["pos"]
-
-
-def make_selector(name: str, cfg: dict) -> Selector:
-    if name == "rand":
-        return Rand()
-    raise ValueError(f"selector {name!r} is not implemented yet")

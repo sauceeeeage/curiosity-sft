@@ -27,10 +27,10 @@ uv run pytest
 uv run python scripts/build_pool.py --config configs/pool_mvp.yaml
 
 # one run
-uv run python -m curiosity.run --config configs/mvp_rand.yaml --seed 0
+uv run python -m curiosity.run --config configs/mvp/rand.yaml --seed 0
 
 # ~2-minute smoke test
-uv run python -m curiosity.run --config configs/mvp_rand.yaml --seed 0 --fast-dev-run
+uv run python -m curiosity.run --config configs/mvp/rand.yaml --seed 0 --fast-dev-run
 ```
 
 Each run writes `runs/<YYYYMMDD>_<exp>_<method>_s<seed>/` with `config.yaml`,

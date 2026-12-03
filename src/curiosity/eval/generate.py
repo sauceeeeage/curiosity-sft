@@ -36,7 +36,7 @@ def generate_greedy(model, tokenizer, conversations: list[list[dict]], max_new_t
             mask[row, width - len(p):] = 1
         out = model.generate(
             input_ids=ids.to(device), attention_mask=mask.to(device), do_sample=False,
-            max_new_tokens=max_new_tokens, eos_token_id=eos_id, pad_token_id=pad_id,
+            max_new_tokens=max_new_tokens, eos_token_id=eos_id, pad_token_id=pad_id, use_cache=True,
         )
         gen = out[:, width:].cpu()
         for row, i in enumerate(idx):

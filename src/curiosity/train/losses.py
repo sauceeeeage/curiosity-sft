@@ -51,9 +51,12 @@ def token_losses(model, input_ids, attention_mask, labels, chunk: int = CE_CHUNK
 
 
 def per_example_loss_sums(model, input_ids, attention_mask, labels):
-    """(sum of token losses, number of trained tokens) per example, as float tensors."""
-    losses, rows = token_losses(model, input_ids, attention_mask, labels)
-    b = input_ids.shape[0]
-    sums = torch.zeros(b, device=losses.device).index_add_(0, rows, losses)
-    counts = torch.zeros(b, device=losses.device).index_add_(0, rows, torch.ones_like(losses))
-    return sums, counts
+    """(sum of token losses, number of trained tokens) per example, as float tensors.
+
+    Sums are taken over a padded [batch, positions] matrix rather than with index_add_,
+    whose atomic adds on GPU are not deterministic."""
+    losses, _ = token_losses(model, input_ids, attention_mask, labels)
+    mask = labels[:, 1:] != IGNORE
+    full = torch.zeros(mask.shape, dtype=losses.dtype, device=losses.device)
+    full[mask] = losses
+    return full.sum(dim=1), mask.sum(dim=1).to(losses.dtype)

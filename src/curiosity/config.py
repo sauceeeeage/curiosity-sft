@@ -39,7 +39,15 @@ DEFAULTS: dict = {
         "epsilon": 0.1,
         "teacher": None,  # t_learn | t_excess (M7)
     },
-    "eval": {"microbatch_tokens": 16384},  # forward-only, M0 benchmark
+    "eval": {
+        "microbatch_tokens": 16384,  # forward-only, M0 benchmark
+        "gsm8k_n": 100,  # GSM8K train (dev) problems at the end of the run (M1)
+        "kodcode_n": 50,  # held-out KodCode problems at the end of the run (M1)
+        "max_new_tokens_math": 512,
+        "max_new_tokens_code": 768,
+        "gen_batch_size": 64,
+    },
+    "debug_stop_after_round": None,  # tests only: simulate a crash after this round's checkpoint
     "save_final": False,
     "wandb": False,
     "runs_root": "runs",
@@ -48,7 +56,7 @@ DEFAULTS: dict = {
 FAST_DEV = {
     "budget": {"examples": 256},
     "rounds": 2,
-    "fast_dev": {"eval_examples": 64, "probes_per_cluster": 2},
+    "fast_dev": {"eval_examples": 64, "probes_per_cluster": 2, "gsm8k_n": 8, "kodcode_n": 4},
 }
 
 

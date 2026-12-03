@@ -82,11 +82,43 @@ def environment(precision: dict | None = None) -> dict:
     }
 
 
+def _jsonable(x):
+    import numpy as np
+
+    if isinstance(x, np.integer):
+        return int(x)
+    if isinstance(x, np.floating):
+        return float(x)
+    if isinstance(x, np.ndarray):
+        return x.tolist()
+    if isinstance(x, np.bool_):
+        return bool(x)
+    return str(x)
+
+
 class RunLog:
     def __init__(self, path: str):
         self.path = path
         os.makedirs(path, exist_ok=True)
         self._files = {}
+        self.lines: dict[str, int] = {}  # JSONL lines written per stream (for resume)
+        for f in os.listdir(path):
+            if f.endswith(".jsonl"):
+                with open(os.path.join(path, f)) as fh:
+                    self.lines[f[:-6]] = sum(1 for _ in fh)
+
+    def truncate(self, stream: str, n_lines: int) -> None:
+        """Keep only the first n_lines of <stream>.jsonl (drop records after a checkpoint)."""
+        p = os.path.join(self.path, f"{stream}.jsonl")
+        if stream in self._files:
+            self._files.pop(stream).close()
+        if not os.path.exists(p):
+            return
+        with open(p) as fh:
+            keep = [line for _, line in zip(range(n_lines), fh)]
+        with open(p, "w") as fh:
+            fh.writelines(keep)
+        self.lines[stream] = len(keep)
 
     def write_json(self, name: str, obj) -> None:
         with open(os.path.join(self.path, name), "w") as f:
@@ -100,8 +132,9 @@ class RunLog:
         """Append one JSON line to <stream>.jsonl (metrics, selection, scores, compute, eval)."""
         if stream not in self._files:
             self._files[stream] = open(os.path.join(self.path, f"{stream}.jsonl"), "a")
-        self._files[stream].write(json.dumps(record, default=float) + "\n")
+        self._files[stream].write(json.dumps(record, default=_jsonable) + "\n")
         self._files[stream].flush()
+        self.lines[stream] = self.lines.get(stream, 0) + 1
 
     def close(self) -> None:
         for f in self._files.values():
