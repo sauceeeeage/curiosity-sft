@@ -21,6 +21,7 @@ class Selector:
     name = "base"
     uses_rounds = False  # True if it needs (charged) probe measurements each round
     needs_wc = False  # True if it scores with weight-change numbers (extra charged backward)
+    needs_solve = False  # True if it scores with solve rates (charged generation; Exp 1b)
     progress = 0.0  # fraction of the budget F used so far; set by the loop before select()
 
     def init(self, pool, rng: np.random.Generator) -> None:
@@ -42,6 +43,15 @@ class Selector:
 
     def update(self, selected: list[int]) -> None:
         pass
+
+    def clusters_to_probe(self, r: int) -> list[int] | None:
+        """Clusters to probe at round r (None = all). Only T-LEARN probes a subset."""
+        return None
+
+    def pop_costs(self) -> dict:
+        """Charged work done by the selector itself since the last call (teachers only):
+        {category: (flops, tokens, gpu_seconds)}; keys starting with "_" are logged only."""
+        return {}
 
     def state_dict(self) -> dict:
         return {"rng": self.rng.bit_generator.state}

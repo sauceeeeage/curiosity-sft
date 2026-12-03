@@ -50,8 +50,21 @@ uv run python scripts/eval_model.py --run-dir runs/<dir> --tier finalists --back
 # experiment configs from one set of shared settings
 uv run python scripts/make_exp_configs.py --exp exp1a --lr 2e-4 --tau 1.0 --wc-variant wc_count_x1_A --backend vllm --tier every_run
 
-# opt-in GPU tests: determinism and checkpoint/resume (~4 min)
-RUN_GPU_TESTS=1 uv run pytest tests/test_determinism_gpu.py
+# Exp 1b / Exp 2 / Exp 3 one-time inputs (once per pool)
+uv run python scripts/build_solve_probes.py --pool-dir data/pools/main          # Exp 1b solve probes
+uv run python scripts/one_time_teacher.py --pool-dir data/pools/main            # T-EXCESS (7B teacher)
+uv run python scripts/one_time_cluster_features.py --pool-dir data/pools/main   # T-LEARN features
+uv run python scripts/one_time_cluster_descriptions.py --pool-dir data/pools/main  # T-LLM judge
+
+# configs: Exp 1b, Exp 2 (order replay of the best measure), Exp 3 (teachers)
+uv run python scripts/make_exp_configs.py --exp exp1b --methods lp-solve gold-solve --lr 4e-4 --tau 0.5 --wc-variant wc_count_x1_A --backend vllm --tier every_run
+uv run python scripts/make_exp_configs.py --exp exp2 --methods order-original order-shuffled order-reversed order-easy-to-hard --replay-source wc-count --lr 4e-4 --tau 0.5 --wc-variant wc_count_x1_A --backend vllm --tier every_run
+uv run python scripts/make_exp_configs.py --exp exp3 --methods t-learn t-excess t-llm t-llm-blind --teacher-target wc-count --lr 4e-4 --tau 0.5 --wc-variant wc_count_x1_A --backend vllm --tier every_run
+
+# opt-in GPU tests: determinism and checkpoint/resume (~4 min); regression of shared-code
+# changes against the finished Exp 1a runs (~20 min); Exp 1b / 2 / 3 smoke + resume
+RUN_GPU_TESTS=1 uv run pytest tests/test_determinism_gpu.py tests/test_regression_exp1a_gpu.py \
+    tests/test_exp1b_gpu.py tests/test_exp2_gpu.py tests/test_exp3_gpu.py
 ```
 
 Each run writes `runs/<YYYYMMDD>_<exp>_<method>_s<seed>/` with `config.yaml`,

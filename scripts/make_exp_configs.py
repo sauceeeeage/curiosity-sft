@@ -25,7 +25,14 @@ def main():
     ap.add_argument("--backend", choices=["vllm", "hf"], required=True)
     ap.add_argument("--tier", choices=["every_run", "every_run_subset"], required=True)
     ap.add_argument("--budget", type=int, default=10000)
-    ap.add_argument("--budget-mode", choices=["flops", "examples"], default="flops")
+    ap.add_argument("--budget-mode", choices=["flops", "examples", "replay"], default="flops")
+    ap.add_argument("--replay-source", default=None,
+                    help="Exp 2: replay this Exp 1a method's runs (sets budget mode 'replay')")
+    ap.add_argument("--replay-lr", choices=["source", "constant"], default="source")
+    ap.add_argument("--teacher-target", default=None,
+                    help="Exp 3: SELF measure (the best Exp 1a measure); adds the teacher block")
+    ap.add_argument("--excess-precision", choices=["4bit", "bf16"], default="4bit")
+    ap.add_argument("--judge-precision", choices=["4bit", "bf16"], default="4bit")
     args = ap.parse_args()
     shared = {
         "exp": args.exp, "mode": "lora", "pool_dir": "data/pools/main", "max_len": 1024,
@@ -36,6 +43,16 @@ def main():
         "eval": {"split": "eval", "tier": args.tier, "backend": args.backend},
         "save_final": True,
     }
+    if args.teacher_target:  # Exp 3 (PLAN §7): one block shared by every teacher
+        shared["teacher"] = {"target": args.teacher_target, "probe_frac": 0.25, "random_frac": 0.10,
+                             "excess_model": "allenai/OLMo-2-1124-7B-SFT",
+                             "excess_precision": args.excess_precision,
+                             "judge_model": "allenai/Olmo-3-7B-Instruct",
+                             "judge_precision": args.judge_precision, "k": 8, "shortlist": 24}
+    if args.replay_source:
+        shared["budget"]["mode"] = "replay"
+        shared["replay"] = {"source_exp": "exp1a", "source_method": args.replay_source,
+                            "lr": args.replay_lr}
     os.makedirs(f"configs/{args.exp}", exist_ok=True)
     for m in args.methods:
         path = f"configs/{args.exp}/{m}.yaml"

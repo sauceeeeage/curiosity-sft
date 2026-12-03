@@ -44,6 +44,7 @@ from curiosity.selectors.registry import make_selector
 from curiosity.train.batching import collate, pack_microbatches
 from curiosity.train.losses import per_example_loss_sums, token_losses
 from curiosity.train.model import load_learner, precision_info
+from curiosity.train.solve import check_all, generate_replies, load_solve_set, rates_by_cluster
 from curiosity.train.wc import wc_numbers
 
 STREAMS = ["metrics", "selection", "scores", "compute", "eval"]
@@ -167,14 +168,43 @@ class Run:
         ctx = {"F": self.F, "example_flops": np.array(
             [train_flops(self.n_mm, int(t), cfg["mode"]) for t in self.pool.n_tokens])}
         key = onetime.tokens_hash(self.loss_probes_full, {"max_len": cfg["max_len"]})
-        if cfg["method"] == "gold-ref":
+        if self.selector.needs_solve:  # Exp 1b: solve probes of the verifiable clusters
+            self.solve = load_solve_set(cfg["pool_dir"], self.tok)
+            if self.fast:
+                self.solve = self.solve.subset(self.solve.probe_idx < self.fast["probes_per_cluster"])
+            ctx["verifiable_clusters"] = sorted({int(c) for c in self.solve.clusters})
+        if cfg["method"] in ("gold-ref", "gold-solve"):
             hit = onetime.load("probe_loss_ref", cfg["reference_model"], key)
             if hit is None:
                 raise RuntimeError("reference probe losses missing: run scripts/one_time_ref.py "
                                    f"--pool-dir {cfg['pool_dir']}")
             ctx["ref_loss"] = by_cluster(self.loss_probes_full, np.array(hit["sums"]),
                                          np.array(hit["counts"]))
-        if cfg["method"] == "mid-ppl":
+        if cfg.get("replay"):  # Exp 2: the source run's per-step examples, LRs and progress
+            from curiosity.selectors.replay import find_source_run, load_source
+
+            rp = cfg["replay"]
+            ctx["replay_source"] = load_source(find_source_run(
+                rp.get("source_root", "runs"), rp["source_exp"], rp["source_method"], self.seed))
+        tcfg = cfg.get("teacher") or {}  # Exp 3 teachers
+        if cfg["method"] == "t-excess":
+            tkey = onetime.tokens_hash(self.loss_probes_full, {"max_len": cfg["max_len"],
+                                                               "precision": tcfg["excess_precision"]})
+            hit = onetime.load("probe_loss_teacher", tcfg["excess_model"], tkey)
+            if hit is None:
+                raise RuntimeError("teacher probe losses missing: run scripts/one_time_teacher.py "
+                                   f"--pool-dir {cfg['pool_dir']} --precision {tcfg['excess_precision']}")
+            ctx["teacher_loss"] = by_cluster(self.loss_probes_full, np.array(hit["sums"]),
+                                             np.array(hit["counts"]))
+        if cfg["method"] == "t-learn":
+            ctx["cluster_pca"] = np.load(os.path.join(cfg["pool_dir"], "cluster_features.npz"))["pca"]
+        if cfg["method"] in ("t-llm", "t-llm-blind"):
+            from curiosity.selectors.judge import Judge
+            from curiosity.selectors.teachers_llm import load_descriptions
+
+            ctx["judge"] = Judge(tcfg["judge_model"], tcfg["judge_precision"])
+            ctx["cluster_descriptions"] = load_descriptions(cfg["pool_dir"], tcfg["judge_model"])
+        if cfg["method"] in ("mid-ppl", "order-easy-to-hard"):
             pkey = onetime.tokens_hash(self.pool, {"max_len": cfg["max_len"]})
             hit = onetime.load("pool_loss_base", cfg["model"], pkey)
             if hit is None:
@@ -209,12 +239,13 @@ class Run:
                                   else "round-0 target loss (logging), all runs"))
         return s, c
 
-    def _losses_with_wc(self, category: str):
+    def _losses_with_wc(self, category: str, P: TokenizedSet | None = None):
         """Probe losses plus WC numbers per cluster (PLAN §4). The 4 WC probes of each
         cluster get a forward pass with gradients (which also gives their probe loss) and
         a backward pass; only the backward is extra. The other loss probes are measured
-        without gradients. The optimizer state is not touched."""
-        P = self.probes
+        without gradients. The optimizer state is not touched. `P`: the probes to measure
+        (default all; T-LEARN passes the clusters it probes this round)."""
+        P = self.probes if P is None else P
         wcmask = P.frame["wc_probe"].to_numpy()
         s, c = np.zeros(len(P)), np.zeros(len(P))
         rest_idx = np.nonzero(~wcmask)[0]
@@ -249,26 +280,84 @@ class Run:
             self.acct.add(wc_cat, backward_flops(self.n_mm, tok, self.cfg["mode"]), tok)
         return s, c, wc
 
+    def _selector_costs(self, r: int, sc: dict | None) -> None:
+        """Charge the selector's own work (teachers) and log what a teacher decided."""
+        rec = {"round": r, **(sc.get("log", {}) if sc else {})}
+        for cat, v in self.selector.pop_costs().items():
+            if cat.startswith("_"):
+                rec[cat[1:]] = v
+            else:
+                flops, tokens, gpu_s = v
+                self.acct.add(cat, flops, tokens)
+                self.acct.gpu_s[cat] += gpu_s
+                rec[f"{cat}_flops"], rec[f"{cat}_gpu_s"] = flops, gpu_s
+        if len(rec) > 1:
+            self.log.log("teacher", rec)
+
+    def _solve_rates(self, r: int, final: bool) -> dict[int, float]:
+        """Exp 1b solve rates (train/solve.py). Round 0 is the base model (LoRA's B starts
+        at zero), the same in every run, so it comes from the one-time cache. Rounds 1..R
+        are charged as `generation`; the end-of-run measurement is logging only. Only the
+        generation is GPU-timed; answer checking runs on the CPU afterwards."""
+        cat = "one_time" if r == 0 else ("logging" if final else "generation")
+        use_cache = r == 0 and not self.fast
+        key = self.solve.key()
+        hit = onetime.load("solve_round0", self.cfg["model"], key) if use_cache else None
+        if hit is not None:
+            passed, replies = np.array(hit["passed"], dtype=bool), hit["replies"]
+        else:
+            torch.cuda.empty_cache()
+            t0 = self.acct.gpu_s.get(cat, 0.0)
+            with self.acct.timer(cat):
+                replies, st = generate_replies(self.model, self.tok, self.solve)
+            tokens = st["prompt_tokens"] + st["generated_tokens"]
+            flops = generation_flops(self.n_mm, st["prompt_tokens"], st["generated_tokens"])
+            self.acct.add(cat, flops, tokens)
+            passed = check_all(self.solve, replies)
+            if use_cache:
+                onetime.save("solve_round0", self.cfg["model"], key,
+                             {"passed": passed.tolist(), "replies": replies, "ids": self.solve.ids,
+                              "flops": flops, "gpu_s": self.acct.gpu_s[cat] - t0, "tokens": tokens,
+                              "n_examples": len(self.solve)},
+                             used_by="round-0 solve rates: LP-solve, GOLD-solve (Exp 1b)")
+        for i, (pid, cl, ok, y) in enumerate(zip(self.solve.ids, self.solve.clusters, passed, replies)):
+            self.log.log("solve", {"round": r, "final": final, "id": pid, "cluster": int(cl),
+                                   "kind": self.solve.kinds[i], "passed": bool(ok), "reply": y})
+        return rates_by_cluster(self.solve, passed)
+
     def measure(self, r: int, final: bool = False) -> dict:
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         cat = "one_time" if r == 0 else ("logging" if final else self.probe_cat)
         wc = None
+        sub = None if (r == 0 or final) else self.selector.clusters_to_probe(r)
+        P = self.probes if sub is None else self.probes.subset(np.isin(self.probes.clusters, sub))
         if r > 0 and not final and (self.selector.needs_wc or self.cfg["wc_logging"]):
-            s, c, wc = self._losses_with_wc(cat)
+            s, c, wc = self._losses_with_wc(cat, P)
         else:
-            s, c = self._losses(self.probes, cat, "probe_loss_round0" if r == 0 else None)
-        pl = by_cluster(self.probes, s, c)
-        sc = None if final else self.selector.score_round(r, {"probe_loss": pl, "wc": wc})
-        for cl, v in pl.items():
-            rec = {"round": r, "final": final, "cluster": cl, "probe_loss": v,
+            s, c = self._losses(P, cat, "probe_loss_round0" if r == 0 else None)
+        pl = by_cluster(P, s, c)
+        stats = {"probe_loss": pl, "wc": wc}
+        solve = None
+        if self.selector.needs_solve:
+            solve = self._solve_rates(r, final)
+            stats["solve_rate"] = solve
+        sc = None if final else self.selector.score_round(r, stats)
+        self._selector_costs(r, sc)
+        clusters = list(pl) if sub is None or sc is None else list(range(len(sc["p"])))
+        for cl in clusters:
+            rec = {"round": r, "final": final, "cluster": cl, "probe_loss": pl.get(cl),
                    "logging_only": final or not self.selector.uses_rounds,
                    "charged_flops": self.acct.charged()}
             if sc is not None:
                 rec.update(raw_score=float(sc["raw"][cl]), rank_score=float(sc["rank"][cl]),
                            p=float(sc["p"][cl]), active=bool(sc["active"][cl]))
-            if wc is not None:
+            if sub is not None:
+                rec["probed"] = cl in pl
+            if wc is not None and cl in wc:
                 rec.update(wc[cl])
+            if solve is not None and cl in solve:
+                rec["solve_rate"] = solve[cl]
             self.log.log("scores", rec)
         ev = self.evalset if final else self.eval_round
         es, ec = self._losses(ev, "logging", "eval_loss_round0" if r == 0 else None)
@@ -369,6 +458,8 @@ class Run:
         scoring rounds follow this fraction."""
         if self.cfg["budget"]["mode"] == "examples":
             return self.n_examples / self.cfg["budget"]["examples"]
+        if self.cfg["budget"]["mode"] == "replay":  # Exp 2: the source run's progress
+            return self.selector.progress_after(self.step)
         return self.acct.charged() / self.F
 
     # ---------- main loop ----------
@@ -385,17 +476,25 @@ class Run:
             self.measure(0)
         stop_after = self.cfg.get("debug_stop_after_round")
         by_examples = self.cfg["budget"]["mode"] == "examples"
+        replay = self.cfg["budget"]["mode"] == "replay"
         while True:
             frac = self.progress()
             if frac >= 1.0:
                 break
-            lr = lr_at(frac, o["lr"], o["warmup_frac"], o["final_lr_frac"])
+            if replay:  # Exp 2: the source run's per-step LR (or the constant-LR arm)
+                lr = self.selector.lr_at_step(self.step)
+            else:
+                lr = lr_at(frac, o["lr"], o["warmup_frac"], o["final_lr_frac"])
             for g in self.opt.param_groups:
                 g["lr"] = lr
             self.selector.progress = frac
             cand = self.selector.select(o["batch_size"])
             keep, used = [], 0.0
-            if by_examples:  # secondary budget: exactly N examples, overhead not counted
+            if replay:  # Exp 2: exactly the source's step, whatever its cost
+                keep = list(cand)
+                used = sum(train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
+                           for i in keep)
+            elif by_examples:  # secondary budget: exactly N examples, overhead not counted
                 keep = cand[: self.cfg["budget"]["examples"] - self.n_examples]
                 used = sum(train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
                            for i in keep)
@@ -447,8 +546,10 @@ class Run:
             "steps": self.step, "examples_trained": self.n_examples, "budget_flops": self.F,
             "charged_flops": self.acct.charged(),
             "charged_over_budget": self.acct.charged() / self.F,
-            "final_lr": lr_at(min(self.progress(), 1.0), o["lr"], o["warmup_frac"],
-                              o["final_lr_frac"]),
+            "final_lr": (self.selector.lr_at_step(self.step - 1)
+                         if self.cfg["budget"]["mode"] == "replay" else
+                         lr_at(min(self.progress(), 1.0), o["lr"], o["warmup_frac"],
+                               o["final_lr_frac"])),
             "budget_mode": self.cfg["budget"]["mode"],
             "final_target_loss": final["target_loss"], "generation_evals": gen,
             "peak_mem_gb": self.peaks, "wall_clock_s": time.time() - self.t0,
