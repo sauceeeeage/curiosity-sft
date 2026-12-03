@@ -22,12 +22,13 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 |---|---|
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
-| M2 Full-scale pipeline | done, awaiting approval (decisions D1–D4); report `docs/reports/M2.md` |
-| M3 Exp 1a | not started (30 runs: 10 methods × 3 seeds, incl. UNIF) |
-| M4 Exp 1b | not started |
-| M6 Exp 2 | not started |
-| M7 Exp 3 | not started |
-| M5 Full-FT repeat | not started (if time) |
+| M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
+| M3 Exp 1a | starting Dec 3 (30 runs + seeds 3–4 for 4 methods + τ sensitivity + secondary budget + FULL) |
+| M4 Exp 1b | not started (LP-solve, GOLD-solve × 3 seeds) |
+| M6 Exp 2 | not started (4 orders × 3 seeds + constant-LR arm 2 × 2) |
+| M7 Exp 3 | not started (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
+| M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
+| M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | teammate |
 
 ## M2 plan
@@ -44,7 +45,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] One-time caches for the main pool: round-0 probe losses, AI2-SFT reference probe losses, MID-PPL pool scores; `results/one_time_costs.csv`
 - [x] Eval numbers for the base model and AI2-SFT (every-run + finalists); merge-fidelity check passes (36.0% vLLM merged vs 35.5% HF unmerged)
 - [x] Time per run ≈ 17 min, overhead ≈ 10% (15% WC), active scope ≈ 14.2 GPU-h; Exp 1a configs (recommended values) + queue command; `docs/reports/M2.md`
-- [ ] User decisions D1–D4; freeze hyperparameters; approval; push; tag `m2`; launch Exp 1a
+- [x] User decisions D1–D4 (Dec 3); approved; pushed; tagged `m2`
 
 ## M1 plan
 
@@ -120,6 +121,53 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 - LoRA, max length 1,024: no gradient checkpointing; micro-batch budget 4,096 padded tokens (peak ≈ 17–18 GB); eval/probe micro-batch budget 16,384 tokens. Micro-batching doesn't change the gradient (decision 3).
 - Full FT (M5 only): 32-bit AdamW doesn't fit; use 8-bit AdamW (bitsandbytes), PLAN §9 fallback.
 
+## Approved after M2 review (Dec 3, 2026)
+
+21. **D1, LR:** one extra RAND half-budget point at LR 4e-4; freeze whichever LR wins by the pre-set dev-loss rule, with no further extension even if it wins at the edge. Then regenerate the configs and launch Exp 1a without waiting for the user.
+22. **D1, τ = 0.5 (deliberate deviation from the pre-set rule, which picked 1.0).** τ = 0.5 and τ = 1.0 differ by 0.0009 dev loss on one seed, which is a tie. At τ = 1.0, sampling over 34 clusters is so flat (top ≈ 4.5%, bottom ≈ 1.8%) that the measures could hardly differ from UNIF. τ = 1.0 is still tested in the sensitivity runs (decision 27).
+23. **D2, WC-Count:** LoRA A matrices only, bf16 threshold (`wc_count_x1_A`).
+24. **D3, Exp 1b:** 50% checkable threshold (9 clusters: 6 math, 3 code), with solve-rate probes drawn only from checkable examples. **Limitation (for the paper):** code solve rates come only from the KodCode part of mixed clusters.
+25. **D4, vLLM** accepted for evaluation. **Note (for the paper):** absolute generation scores are shifted by about +1 point vs HF (GSM8K: +1.1 points on 1,319 problems); all runs use the same backend.
+26. **"Best measure" rule, fixed before any results:** the curiosity measure (LP-rel, LP-abs, WC-Adam, WC-Count or GOLD-ref) with the lowest mean final target loss on the full 2,000-example held-out set over the 3 seeds of Exp 1a. Exp 2, Exp 3 and the additions below use it.
+27. **Scope additions (run each after its milestone's planned runs).** If we fall behind, cut from the bottom up: 5, then 4, then M5, then the rest.
+    1. The whole former "if time" list is active: secondary budget (best measure, exactly 10k examples, 2 seeds), FULL (whole 50k pool, 1 seed), Exp 2 constant-LR arm (original vs shuffled, 2 seeds), M5 full-FT repeat (RAND, LP-rel, best × 2 seeds).
+    2. More seeds: seeds 3 and 4 in Exp 1a for RAND, UNIF, LP-rel and the best measure; a 3rd seed for Exp 1b and Exp 2.
+    3. τ sensitivity: the best measure at τ = 0.25 and 1.0, full budget, 2 seeds.
+    4. M7: add the LLM-judge teachers T-LLM and T-LLM-BLIND (PLAN §7 spec), 3 seeds. Cluster descriptions are one-time work. The judge doesn't fit on the GPU alongside training, so it is loaded each round, unloaded after, and that time is logged.
+    5. M9 (7B scale check), after M7: QLoRA on OLMo-2-1124-7B, RAND vs LP-rel vs the best measure, 2 seeds. Measure the time per run first; ask before launching if it is over about 1.5 h per run.
+    Still deferred: GRPO (M10), SPACE, GOLD-self as a selector, LOW-LOSS, M11.
+
+## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
+
+Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 min for a full-budget LoRA run (training + logging + vLLM eval); ≈ 20 min with solve-rate generation.
+
+| Work | Runs | GPU-hours (est.) |
+|---|---|---|
+| M3 Exp 1a | 30 | 8.5 |
+| M3 extra seeds 3–4 (RAND, UNIF, LP-rel, best) | 6–8 | 2.3 |
+| M3 τ sensitivity (best at 0.25, 1.0) | 4 | 1.2 |
+| M3 secondary budget (best, exactly 10k examples) | 2 | 0.6 |
+| M3 FULL (50k pool) | 1 | 0.8 |
+| M4 Exp 1b (3 seeds) | 6 | 2.0 |
+| M6 Exp 2 (4 orders × 3 seeds) + constant-LR arm (2 × 2) | 16 | 4.0 |
+| M7 Exp 3: T-LEARN, T-EXCESS (+ 7B teacher one-time) | 6 | 1.9 |
+| M7 Exp 3: T-LLM, T-LLM-BLIND (+ cluster descriptions) | 6 | 2.8 (judge load/unload per round; to be measured) |
+| M5 full-FT repeat | 6 | 2.2 |
+| M9 7B QLoRA scale check | 6 | ≈ 7 (very rough; measured first) |
+| **Total** | | **≈ 33** |
+
+| Day | Date | Plan |
+|---|---|---|
+| 1 | Thu Dec 3 | M2 approved; M3 queue starts (≈ 13.4 h: Exp 1a + additions); build M4/M6 pieces |
+| 2 | Fri Dec 4 | M3 report; M4 (≈ 2 h) and M6 (≈ 4 h) runs; build M7 pieces |
+| 3 | Sat Dec 5 | M7 runs (≈ 4.7 h); M5 overnight (≈ 2.2 h) |
+| 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
+| 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
+| 6 | Tue Dec 8 | M12 paper assets, RESULTS.md |
+| 7 | Wed Dec 9 | Buffer |
+
+Every milestone still stops for approval; delays in approvals push this plan back.
+
 ## Engineering settings from M2
 
 - Evaluation: separate vLLM environment (`envs/vllm`, vLLM 0.34) for generation; LoRA adapters merged in fp32, saved once in bf16 to a temporary dir. HF backend available as the fallback.
@@ -135,7 +183,10 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 
 ## Frozen hyperparameters
 
-Pending the user's decision D1 (M2 report §10). Tuning picked LR = 2e-4 (RAND) and τ = 1.0 (LP-rel) by the lowest final dev loss at half budget; both are at the edge of their grids. Fixed by PLAN: ε = 0.1, effective batch 64, warmup 3% then linear decay to 10%, LoRA r = 64 / α = 128 / all linear layers, max length 1,024.
+- **τ = 0.5** (decision 22; deliberate deviation from the rule's 1.0).
+- **LR:** frozen after the extra 4e-4 point (decision 21); see below.
+- **WC-Count variant:** `wc_count_x1_A` (decision 23).
+- Fixed by PLAN: ε = 0.1, effective batch 64, warmup 3% then linear decay to 10%, LoRA r = 64 / α = 128 / all linear layers / dropout 0, max length 1,024, AdamW (0.9, 0.999), weight decay 0, grad clip 1.0.
 
 ## GPU-hours used
 
