@@ -33,6 +33,9 @@ METHOD_STYLE: dict[str, dict] = {
     "gold-ref": {"label": "GOLD-ref", "color": "#008a17", "ls": "-"},
     "wc-count": {"label": "WC-Count", "color": "#6a4ce2", "ls": "-"},
     "static-e2h": {"label": "STATIC-E2H", "color": "#ec4647", "ls": "-"},
+    # UNIF (added to Exp 1a on Dec 3) and FULL are references like RAND: neutral, not a hue.
+    "unif": {"label": "UNIF", "color": INK2, "ls": (0, (1, 1.2))},
+    "full": {"label": "FULL", "color": INK, "ls": "-"},
 }
 
 # Within-panel highlight for the planted clusters (figures where panels are methods).

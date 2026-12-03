@@ -21,6 +21,7 @@ from curiosity.analysis import style
 from curiosity.analysis.load import (
     cluster_ids,
     finished_runs,
+    probe_losses,
     selection,
     target_loss_curve,
     window_shares,
@@ -146,16 +147,236 @@ def fig_noise_share(runs, exp, shares, ids, out_csv):
     return style.save(fig, f"{exp}_noise_share")
 
 
+# ---------------------------------------------------------------- Exp 1a (M3) figures
+# Only seeds 0-2 (the pre-set seeds, the same for every method) are drawn; seeds 3-4 of
+# four methods are reported in results/exp1a/five_seeds.csv.
+
+def round_curves(runs):
+    """Target loss at rounds 0-7 (fixed 500-example subset) per run, plus the difference to
+    RAND's same seed at the same round. Rounds fall at r/8 of F for every method."""
+    rows = []
+    for r in runs:
+        df = target_loss_curve(r)
+        df = df[~df["final"]]
+        df["method"], df["seed"] = r["method"], r["seed"]
+        rows.append(df)
+    d = pd.concat(rows)
+    ref = d[d["method"] == "rand"].set_index(["seed", "round"])["target_loss"]
+    d["diff_vs_rand"] = d["target_loss"].to_numpy() - ref.reindex(
+        list(zip(d["seed"], d["round"]))).to_numpy()
+    return d
+
+
+def fig_exp1a_f1(runs, exp, out_dir):
+    """F1: (a) target loss vs compute, (b) the same minus RAND (same seed), (c) final
+    full-held-out target loss minus RAND, per seed."""
+    plt = style.plt
+    d = round_curves(runs)
+    d.to_csv(os.path.join(out_dir, "f1_round_curves.csv"), index=False)
+    fin = pd.DataFrame([{"method": r["method"], "seed": r["seed"],
+                         "target_loss": r["summary"]["final_target_loss"]} for r in runs])
+    ref = fin[fin["method"] == "rand"].set_index("seed")["target_loss"]
+    fin["diff_vs_rand"] = fin["target_loss"] - fin["seed"].map(ref)
+    fin.to_csv(os.path.join(out_dir, "f1_final_vs_rand.csv"), index=False)
+    methods = method_order(runs)
+    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.25),
+                             gridspec_kw={"width_ratios": [1, 1, 1.0], "wspace": 0.62})
+    for m in methods:
+        st = style.METHOD_STYLE[m]
+        g = d[d["method"] == m].groupby("round").agg(x=("frac_budget", "mean"),
+                                                     y=("target_loss", "mean"),
+                                                     dy=("diff_vs_rand", "mean"))
+        axes[0].plot(g["x"], g["y"], color=st["color"], ls=st["ls"], lw=1.0, label=st["label"])
+        if m != "rand":
+            axes[1].plot(g["x"], g["dy"], color=st["color"], ls=st["ls"], lw=1.1, marker="o", ms=2)
+    axes[1].axhline(0, color=style.INK, lw=0.8, ls=style.METHOD_STYLE["rand"]["ls"])
+    axes[0].set_ylabel("Target loss (held-out subset)")
+    axes[1].set_ylabel("Target loss minus RAND")
+    for ax in axes[:2]:
+        ax.set_xlabel("Compute used (fraction of F)")
+        ax.set_xlim(-0.02, 0.9)
+    axes[0].set_title("(a) Target loss", loc="left", pad=3)
+    axes[1].set_title("(b) Minus RAND (same seed)", loc="left", pad=3)
+    # (c) final full-set loss minus RAND: one dot per seed, a bar for the mean
+    ax = axes[2]
+    order = (fin[fin["method"] != "rand"].groupby("method")["diff_vs_rand"].mean()
+             .sort_values(ascending=False).index.tolist())
+    for i, m in enumerate(order):
+        st = style.METHOD_STYLE[m]
+        v = fin.loc[fin["method"] == m, "diff_vs_rand"].to_numpy()
+        ax.plot([v.mean(), v.mean()], [i - 0.32, i + 0.32], color=st["color"], lw=2.0,
+                solid_capstyle="round")
+        ax.scatter(v, np.full(len(v), i), s=9, color=st["color"], edgecolors="white",
+                   linewidths=0.5, zorder=3)
+    ax.axvline(0, color=style.INK, lw=0.8, ls=style.METHOD_STYLE["rand"]["ls"])
+    ax.set_yticks(range(len(order)), [style.METHOD_STYLE[m]["label"] for m in order])
+    ax.set_ylim(-0.6, len(order) - 0.4)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Final loss minus RAND (right = worse)")
+    ax.set_title("(c) End of run, full held-out set", loc="left", pad=3)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=10,
+               bbox_to_anchor=(0.5, 0.98), handlelength=2.0, columnspacing=1.0)
+    return style.save(fig, f"{exp}_f1_target_loss")
+
+
+def difficulty_by_window(runs, ids, n_clusters):
+    """Human-likeness inset: share-weighted round-0 (base-model) probe loss of the real
+    clusters trained on in each progress window, i.e. how hard the chosen data was."""
+    rows = []
+    for r in runs:
+        sc = probe_losses(r)
+        base = sc[(sc["round"] == 0)].set_index("cluster")["probe_loss"]
+        sh = window_shares(selection(r), N_WINDOWS, n_clusters)[:, ids["real"]]
+        sh = sh / sh.sum(axis=1, keepdims=True)
+        diff = sh @ base.reindex(ids["real"]).to_numpy()
+        for w in range(N_WINDOWS):
+            rows.append({"method": r["method"], "seed": r["seed"], "window": w,
+                         "progress_mid": (w + 0.5) / N_WINDOWS, "chosen_difficulty": diff[w]})
+    return pd.DataFrame(rows)
+
+
+def share_panels(axes, shares, methods, ids, ymax, label_planted=True):
+    x = (np.arange(N_WINDOWS) + 0.5) / N_WINDOWS
+    n_clusters = shares[methods[0]][0].shape[1]
+    for ax, m in zip(axes, methods):
+        mean = shares[m][0]
+        for c in range(n_clusters):
+            if c not in (ids["noise"], ids["repeat"]):
+                ax.plot(x, mean[:, c], **style.OTHER_CLUSTER)
+        ends = []
+        for key in ("noise", "repeat"):
+            st = style.PLANTED_STYLE[key]
+            ax.plot(x, mean[:, ids[key]], color=st["color"], ls=st["ls"], lw=st["lw"], label=st["label"])
+            ends.append((x[-1], mean[-1, ids[key]], st["label"], st["color"]))
+        if label_planted:
+            style.direct_labels(ax, ends, min_gap=ymax * 0.09)
+        ax.axhline(ids["pool_share_planted"], color=style.INK2, lw=0.6, ls=":")
+        ax.set_title(style.METHOD_STYLE[m]["label"], pad=3)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, ymax)
+
+
+def fig_exp1a_f2(runs, exp, shares, ids, best, out_dir):
+    """F2: cluster shares over training for RAND, HIGH-LOSS and the best measure, NOISE and
+    REPEAT highlighted, plus the human-likeness inset (difficulty of the chosen data)."""
+    plt = style.plt
+    methods = ["rand", "high-loss", best]
+    n_clusters = shares[methods[0]][0].shape[1]
+    diff = difficulty_by_window([r for r in runs], ids, n_clusters)
+    diff.to_csv(os.path.join(out_dir, "f2_chosen_difficulty.csv"), index=False)
+    ymax = max(shares[m][0].max() for m in methods) * 1.12
+    fig, axes = plt.subplots(1, 4, figsize=(style.FULL_W, 2.0),
+                             gridspec_kw={"width_ratios": [1, 1, 1, 1.05], "wspace": 0.3})
+    share_panels(axes[:3], shares, methods, ids, ymax)
+    for ax in axes[1:3]:
+        ax.tick_params(labelleft=False)
+    axes[0].set_ylabel("Share of examples in window")
+    fig.supxlabel("Training progress (fraction of budget F)", fontsize=8, color=style.INK2, y=-0.06)
+    pos = axes[3].get_position()  # extra room for the inset panel's own y axis
+    axes[3].set_position([pos.x0 + 0.075, pos.y0, pos.width - 0.075, pos.height])
+    axes[0].plot([], [], **style.OTHER_CLUSTER, label="32 real clusters")
+    axes[0].plot([], [], color=style.INK2, lw=0.6, ls=":", label="pool share of NOISE / REPEAT (2%)")
+    # inset panel: difficulty of the chosen data (all methods in f2_chosen_difficulty.csv)
+    ax = axes[3]
+    for m in methods:
+        st = style.METHOD_STYLE[m]
+        g = diff[diff["method"] == m].groupby("progress_mid")["chosen_difficulty"].mean()
+        ax.plot(g.index, g.to_numpy(), color=st["color"], ls=st["ls"], lw=1.3, label=st["label"])
+    ax.set_title("Difficulty of chosen data", pad=3)
+    ax.set_ylabel("Base-model loss")
+    ax.set_xlim(0, 1)
+    shown = diff.loc[diff["method"].isin(methods)].groupby(["method", "progress_mid"])["chosen_difficulty"].mean()
+    lo, hi = shown.min(), shown.max()
+    ax.set_ylim(lo - 0.75 * (hi - lo), hi + 0.08 * (hi - lo))  # room for the legend below the lines
+    ax.set_xticks([0, 0.5, 1.0])
+    ax.legend(loc="lower right", fontsize=6.5, handlelength=1.8)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=4,
+               bbox_to_anchor=(0.42, 0.99))
+    return style.save(fig, f"{exp}_f2_cluster_share")
+
+
+def fig_exp1a_all_shares(runs, exp, shares, ids):
+    """Appendix: cluster shares over training for every Exp 1a method."""
+    plt = style.plt
+    methods = method_order(runs)
+    ymax = max(shares[m][0].max() for m in methods) * 1.08
+    fig, axes = plt.subplots(2, 5, figsize=(style.FULL_W, 3.4), sharex=True, sharey=True,
+                             gridspec_kw={"hspace": 0.35, "wspace": 0.12})
+    share_panels(axes.ravel(), shares, methods, ids, ymax, label_planted=False)
+    for ax in axes[1]:
+        ax.set_xlabel("Progress (fraction of F)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Share in window")
+    axes[0, 0].plot([], [], **style.OTHER_CLUSTER, label="real clusters")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, 0.97))
+    return style.save(fig, f"{exp}_a_cluster_share_all")
+
+
+def fig_exp1a_planted(runs, exp, shares, ids, out_csv):
+    """Appendix: NOISE and REPEAT shares over training for every Exp 1a method."""
+    plt = style.plt
+    x = (np.arange(N_WINDOWS) + 0.5) / N_WINDOWS
+    n_clusters = next(iter(shares.values()))[0].shape[1]
+    rows = []
+    fig, axes = plt.subplots(1, 2, figsize=(style.FULL_W, 2.1), sharey=True,
+                             gridspec_kw={"wspace": 0.08})
+    for ax, key in zip(axes, ("noise", "repeat")):
+        for m, (mean, mats) in shares.items():
+            st = style.METHOD_STYLE[m]
+            ax.plot(x, mean[:, ids[key]], color=st["color"], ls=st["ls"], lw=1.1, marker="o",
+                    ms=2, label=st["label"])
+            for s_i, mat in enumerate(mats):
+                for w in range(N_WINDOWS):
+                    rows.append({"cluster": key, "method": m, "seed_idx": s_i, "window": w,
+                                 "share": mat[w, ids[key]]})
+        for yref, txt in [(ids["pool_share_planted"], "pool share (2%)"),
+                          (1.0 / n_clusters, f"uniform over clusters (1/{n_clusters})")]:
+            ax.axhline(yref, color=style.INK2, lw=0.6, ls=":")
+            ax.annotate(txt, xy=(0.01, yref), xytext=(0, 2), textcoords="offset points",
+                        fontsize=6, color=style.INK2, va="bottom")
+        ax.set_title(style.PLANTED_STYLE[key]["label"], pad=3)
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("Training progress (fraction of F)")
+    axes[0].set_ylabel("Share of examples in window")
+    axes[0].set_ylim(0, None)
+    pd.DataFrame(rows).to_csv(out_csv, index=False)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=10,
+               bbox_to_anchor=(0.5, 0.97), handlelength=2.0, columnspacing=1.0)
+    return style.save(fig, f"{exp}_a_planted_share")
+
+
+def exp1a_figures(exp, out):
+    import json
+
+    runs = [r for r in finished_runs(exp) if r["seed"] in (0, 1, 2)]
+    ids = cluster_ids(runs[0]["cfg"])
+    n_clusters = ids["repeat"] + 1
+    shares = shares_by_method(runs, n_clusters)
+    best = json.load(open(os.path.join(out, "best_measure.json")))["best"]
+    paths = fig_exp1a_f1(runs, exp, out)
+    paths += fig_exp1a_f2(runs, exp, shares, ids, best, out)
+    paths += fig_exp1a_all_shares(runs, exp, shares, ids)
+    paths += fig_exp1a_planted(runs, exp, shares, ids, os.path.join(out, "planted_share.csv"))
+    rows = [{"method": m, "window": w, "cluster": c, "share": mean[w, c]}
+            for m, (mean, _) in shares.items() for w in range(N_WINDOWS) for c in range(n_clusters)]
+    pd.DataFrame(rows).to_csv(os.path.join(out, "f2_cluster_share.csv"), index=False)
+    print(f"{len(runs)} runs (seeds 0-2)")
+    print("\n".join(paths))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", required=True)
     args = ap.parse_args()
     style.setup()
+    out = os.path.join("results", args.exp)
+    os.makedirs(out, exist_ok=True)
+    if args.exp == "exp1a":
+        return exp1a_figures(args.exp, out)
     runs = finished_runs(args.exp)
     if not runs:
         raise SystemExit(f"no finished runs for {args.exp}")
-    out = os.path.join("results", args.exp)
-    os.makedirs(out, exist_ok=True)
     ids = cluster_ids(runs[0]["cfg"])
     n_clusters = ids["repeat"] + 1
     shares = shares_by_method(runs, n_clusters)

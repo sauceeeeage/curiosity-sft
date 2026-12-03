@@ -7,3 +7,4 @@ probe_loss_round0,allenai/OLMo-2-0425-1B,806bf489d40c2610,272,138040,3.6653e+14,
 eval_loss_round0,allenai/OLMo-2-0425-1B,c2a6e5a6d7fa3241,1000,481004,1.2772e+15,21.2,"round-0 target loss (logging), all runs",2026-12-03T00:51:21
 probe_loss_ref,allenai/OLMo-2-0425-1B-SFT,806bf489d40c2610,272,138040,3.5322e+14,4.8,GOLD-ref floor; M1 NOISE diagnostic,2026-12-03T01:58:53
 pool_loss_base,allenai/OLMo-2-0425-1B,db667fdc189cb360,50000,24157218,6.1813e+16,712.7,MID-PPL (middle band); Exp 2 easy-to-hard order,2026-12-03T02:11:18
+eval_loss_round0,allenai/OLMo-2-0425-1B,738eb68445a8083e,500,242877,6.4490e+14,11.2,"round-0 target loss (logging), all runs",2026-12-03T03:43:38
