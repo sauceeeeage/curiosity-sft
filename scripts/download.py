@@ -19,6 +19,11 @@ DATASETS = [
     "allenai/tulu-3-sft-mixture",
     "KodCode/KodCode-V1",
     "openai/gsm8k",
+    # benchmarks (M2): evaluation + decontamination
+    "HuggingFaceH4/MATH-500",
+    "google/IFEval",
+    "evalplus/humanevalplus",
+    "evalplus/mbppplus",
 ]
 TEACHER = "allenai/OLMo-2-1124-7B-SFT"
 

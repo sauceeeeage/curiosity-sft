@@ -2,3 +2,4 @@ item,model,key,n_examples,tokens,flops,gpu_s,used_by,created
 probe_loss_round0,allenai/OLMo-2-0425-1B,5257fe4cccc6d96c,144,65290,1.7336e+14,3.6,"round-0 probe losses: all score-based methods, STATIC-E2H, T-LEARN; logging for RAND/MID-PPL",2026-12-02T23:16:33
 eval_loss_round0,allenai/OLMo-2-0425-1B,c1a377e1060d0ebb,500,243105,6.4551e+14,11.4,"round-0 target loss (logging), all runs",2026-12-02T23:16:45
 probe_loss_ref,allenai/OLMo-2-0425-1B-SFT,5257fe4cccc6d96c,144,65290,1.6706e+14,2.6,GOLD-ref floor; M1 NOISE diagnostic,2026-12-02T23:45:14
+pool_loss_base,allenai/OLMo-2-0425-1B,4f51bbe066ae0778,10000,4788325,1.2252e+16,144.3,MID-PPL (middle band); Exp 2 easy-to-hard order,2026-12-03T00:20:16

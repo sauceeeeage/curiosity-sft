@@ -2,6 +2,7 @@
 
 A selector decides which pool examples the learner trains on next.
 - `init(pool, rng)`: called once with the tokenized pool and a seeded RNG.
+- `prepare(ctx)`: run-level context (budget F, per-example FLOPs, one-time caches).
 - `score_round(r, stats)`: called at each scoring round with that round's measurements
   (e.g. per-cluster probe losses); returns per-cluster raw scores for logging.
 - `sampling_probs()`: current probabilities over clusters (None for selectors that
@@ -19,10 +20,16 @@ import numpy as np
 class Selector:
     name = "base"
     uses_rounds = False  # True if it needs (charged) probe measurements each round
+    needs_wc = False  # True if it scores with weight-change numbers (extra charged backward)
+    progress = 0.0  # fraction of the budget F used so far; set by the loop before select()
 
     def init(self, pool, rng: np.random.Generator) -> None:
         self.pool = pool
         self.rng = rng
+
+    def prepare(self, ctx: dict) -> None:
+        """Called once after init with run-level context (F, per-example FLOPs, cached
+        one-time results such as reference probe losses or pool scores)."""
 
     def score_round(self, r: int, stats: dict) -> dict | None:
         return None

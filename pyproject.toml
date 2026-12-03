@@ -19,6 +19,7 @@ dependencies = [
     "pyyaml",
     "sympy",
     "tqdm",
+    "lm-eval[ifeval]>=0.4.13",
 ]
 
 [dependency-groups]

@@ -28,8 +28,7 @@ def _cfg(root, **over):
     cfg["runs_root"] = str(root)
     cfg["budget"]["examples"] = 448  # 7 steps
     cfg["rounds"] = 3
-    cfg["fast_dev"]["gsm8k_n"] = 0
-    cfg["fast_dev"]["kodcode_n"] = 0
+    cfg["eval"]["tier"] = None  # no generation evals
     cfg.update(over)
     return cfg
 

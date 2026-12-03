@@ -31,6 +31,7 @@ from transformers import AutoTokenizer
 from curiosity import onetime
 from curiosity.compute import (
     Accountant,
+    backward_flops,
     budget_flops,
     forward_flops,
     generation_flops,
@@ -38,12 +39,12 @@ from curiosity.compute import (
     train_flops,
 )
 from curiosity.data.dataset import TokenizedSet, load_split
-from curiosity.eval.tasks import eval_code, eval_math
 from curiosity.runlog import RunLog, environment, find_existing_run, run_dir_name
 from curiosity.selectors.registry import make_selector
 from curiosity.train.batching import collate, pack_microbatches
 from curiosity.train.losses import per_example_loss_sums, token_losses
 from curiosity.train.model import load_learner, precision_info
+from curiosity.train.wc import wc_numbers
 
 STREAMS = ["metrics", "selection", "scores", "compute", "eval"]
 
@@ -124,8 +125,11 @@ class Run:
         self.pool = load_split(cfg["pool_dir"], "pool", tok)
         probes = load_split(cfg["pool_dir"], "probes", tok, max_len=cfg["max_len"])
         self.probes = probes.subset(probes.frame["loss_probe"].to_numpy())
-        ev = load_split(cfg["pool_dir"], "eval", tok)
-        self.evalset, self.eval_round = ev, ev.subset(ev.frame["round_subset"].to_numpy())
+        self.loss_probes_full = self.probes
+        split = cfg["eval"]["split"]  # "eval" (reporting) or "dev" (tuning runs)
+        ev = load_split(cfg["pool_dir"], split, tok)
+        sub = ev.frame["round_subset"].to_numpy() if "round_subset" in ev.frame else np.ones(len(ev), bool)
+        self.evalset, self.eval_round = ev, ev.subset(sub)
         if self.fast:
             self.probes = self.probes.subset(
                 self.probes.frame["probe_idx"].to_numpy() < self.fast["probes_per_cluster"])
@@ -147,6 +151,7 @@ class Run:
         self.F = budget_flops(self.n_mm, cfg["budget"]["examples"], mean_tokens, cfg["mode"])
         self.selector = make_selector(cfg["method"], cfg)
         self.selector.init(self.pool, np.random.default_rng(self.seed))
+        self.selector.prepare(self._selector_context())
         self.acct = Accountant()
         self.probe_cat = "probe" if self.selector.uses_rounds else "logging"
         self.step, self.n_examples, self.next_round = 0, 0, 1
@@ -154,6 +159,29 @@ class Run:
                          "pool_mean_tokens": mean_tokens, "budget_flops": self.F,
                          "n_loss_probes": len(self.probes), "n_eval": len(self.evalset),
                          "n_eval_round": len(self.eval_round)}
+
+    def _selector_context(self) -> dict:
+        """Run-level context for selectors: budget, per-example training FLOPs, and the
+        one-time cached results a method needs (computed beforehand by scripts/one_time_*)."""
+        cfg = self.cfg
+        ctx = {"F": self.F, "example_flops": np.array(
+            [train_flops(self.n_mm, int(t), cfg["mode"]) for t in self.pool.n_tokens])}
+        key = onetime.tokens_hash(self.loss_probes_full, {"max_len": cfg["max_len"]})
+        if cfg["method"] == "gold-ref":
+            hit = onetime.load("probe_loss_ref", cfg["reference_model"], key)
+            if hit is None:
+                raise RuntimeError("reference probe losses missing: run scripts/one_time_ref.py "
+                                   f"--pool-dir {cfg['pool_dir']}")
+            ctx["ref_loss"] = by_cluster(self.loss_probes_full, np.array(hit["sums"]),
+                                         np.array(hit["counts"]))
+        if cfg["method"] == "mid-ppl":
+            pkey = onetime.tokens_hash(self.pool, {"max_len": cfg["max_len"]})
+            hit = onetime.load("pool_loss_base", cfg["model"], pkey)
+            if hit is None:
+                raise RuntimeError("pool scores missing: run scripts/one_time_pool_scores.py "
+                                   f"--pool-dir {cfg['pool_dir']}")
+            ctx["pool_loss"] = np.array(hit["sums"]) / np.maximum(np.array(hit["counts"]), 1)
+        return ctx
 
     # ---------- measurements ----------
     def _losses(self, data: TokenizedSet, category: str, item: str | None = None):
@@ -181,13 +209,57 @@ class Run:
                                   else "round-0 target loss (logging), all runs"))
         return s, c
 
+    def _losses_with_wc(self, category: str):
+        """Probe losses plus WC numbers per cluster (PLAN §4). The 4 WC probes of each
+        cluster get a forward pass with gradients (which also gives their probe loss) and
+        a backward pass; only the backward is extra. The other loss probes are measured
+        without gradients. The optimizer state is not touched."""
+        P = self.probes
+        wcmask = P.frame["wc_probe"].to_numpy()
+        s, c = np.zeros(len(P)), np.zeros(len(P))
+        rest_idx = np.nonzero(~wcmask)[0]
+        if len(rest_idx):
+            rest = P.subset(~wcmask)
+            tok = int(rest.n_tokens.sum())
+            with self.acct.timer(category):
+                s[rest_idx], c[rest_idx] = measure_losses(
+                    self.model, rest, self.cfg["eval"]["microbatch_tokens"], self.pad_id)
+            self.acct.add(category, forward_flops(self.n_mm, tok), tok)
+        wc_cat = "wc_backward" if self.selector.needs_wc else "logging"
+        lr = self.opt.param_groups[0]["lr"]
+        wc = {}
+        self.model.eval()
+        for cl in np.unique(P.clusters):
+            idx = np.nonzero(wcmask & (P.clusters == cl))[0]
+            ids, mask, lab = collate([P.input_ids[i] for i in idx], [P.labels[i] for i in idx],
+                                     self.pad_id)
+            tok = int(P.n_tokens[idx].sum())
+            with self.acct.timer(category):
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    losses, _ = token_losses(self.model, ids, mask, lab)
+                tmask = lab[:, 1:] != -100
+                full = torch.zeros(tmask.shape, device=losses.device)
+                full[tmask] = losses.detach()
+                s[idx], c[idx] = full.sum(1).cpu().numpy(), tmask.sum(1).cpu().numpy()
+            self.acct.add(category, forward_flops(self.n_mm, tok), tok)
+            with self.acct.timer(wc_cat):
+                (losses.sum() / losses.numel()).backward()
+                wc[int(cl)] = wc_numbers(self.model, self.opt, lr)
+                self.model.zero_grad(set_to_none=True)
+            self.acct.add(wc_cat, backward_flops(self.n_mm, tok, self.cfg["mode"]), tok)
+        return s, c, wc
+
     def measure(self, r: int, final: bool = False) -> dict:
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         cat = "one_time" if r == 0 else ("logging" if final else self.probe_cat)
-        s, c = self._losses(self.probes, cat, "probe_loss_round0" if r == 0 else None)
+        wc = None
+        if r > 0 and not final and (self.selector.needs_wc or self.cfg["wc_logging"]):
+            s, c, wc = self._losses_with_wc(cat)
+        else:
+            s, c = self._losses(self.probes, cat, "probe_loss_round0" if r == 0 else None)
         pl = by_cluster(self.probes, s, c)
-        sc = None if final else self.selector.score_round(r, {"probe_loss": pl})
+        sc = None if final else self.selector.score_round(r, {"probe_loss": pl, "wc": wc})
         for cl, v in pl.items():
             rec = {"round": r, "final": final, "cluster": cl, "probe_loss": v,
                    "logging_only": final or not self.selector.uses_rounds,
@@ -195,11 +267,14 @@ class Run:
             if sc is not None:
                 rec.update(raw_score=float(sc["raw"][cl]), rank_score=float(sc["rank"][cl]),
                            p=float(sc["p"][cl]), active=bool(sc["active"][cl]))
+            if wc is not None:
+                rec.update(wc[cl])
             self.log.log("scores", rec)
         ev = self.evalset if final else self.eval_round
         es, ec = self._losses(ev, "logging", "eval_loss_round0" if r == 0 else None)
         rec = {"round": r, "final": final, "task": "target_loss",
                "charged_flops": self.acct.charged(), "frac_budget": self.acct.charged() / self.F,
+               "split": self.cfg["eval"]["split"],
                "subset": "full" if final else "round_subset", "n": len(ev),
                "target_loss": float(es.sum() / ec.sum()), "per_cluster": by_cluster(ev, es, ec)}
         self.log.log("eval", rec)
@@ -211,39 +286,40 @@ class Run:
         return rec
 
     def generation_evals(self) -> dict:
+        """End-of-run generation evals (eval/suite.py tiers) with the HF or vLLM backend.
+        With vLLM, the model is freed first and the saved adapter is merged into the base
+        model in a temporary directory (deleted afterwards)."""
+        from curiosity.eval.runner import cleanup, evaluate, merge_lora
+
         e = self.cfg["eval"]
-        n_gsm, n_kod = e["gsm8k_n"], e["kodcode_n"]
-        if self.fast:
-            n_gsm, n_kod = self.fast["gsm8k_n"], self.fast["kodcode_n"]
+        if not e["tier"]:
+            return {}
+        tier = "smoke" if self.fast else e["tier"]
+        torch.cuda.empty_cache()
+        gen_path = os.path.join(self.path, f"generations_{tier}.jsonl")
+        if e["backend"] == "vllm":
+            adapter = os.path.join(self.path, "final")
+            del self.model, self.opt, self.params
+            torch.cuda.empty_cache()
+            merged = merge_lora(self.cfg["model"], adapter, self.cfg["tokenizer"])
+            try:
+                results, stats = evaluate(tier, self.cfg["pool_dir"], self.tok, "vllm",
+                                          model_dir=merged, generations_path=gen_path)
+            finally:
+                cleanup(merged)
+        else:
+            results, stats = evaluate(tier, self.cfg["pool_dir"], self.tok, "hf",
+                                      model=self.model, generations_path=gen_path)
+        self.acct.add("logging", generation_flops(self.n_mm, stats["prompt_tokens"],
+                                                  stats["generated_tokens"]),
+                      stats["prompt_tokens"] + stats["generated_tokens"])
+        self.acct.gpu_s["logging"] += stats["seconds"]
         out = {}
-        torch.cuda.empty_cache()
-        self.model.eval()
-        gsm = pd.read_parquet(os.path.join(self.cfg["pool_dir"], "gsm8k_dev.parquet")).head(n_gsm)
-        kod = pd.read_parquet(os.path.join(self.cfg["pool_dir"], "kodcode_heldout.parquet")).head(n_kod)
-        tasks = []
-        if n_gsm > 0:
-            tasks.append("gsm8k_dev")
-        if n_kod > 0:
-            tasks.append("kodcode_heldout")
-        for name, fn in [("gsm8k_dev", lambda: eval_math(self.model, self.tok, gsm["question"].tolist(),
-                                                         gsm["answer_final"].tolist(),
-                                                         e["max_new_tokens_math"], e["gen_batch_size"])),
-                         ("kodcode_heldout", lambda: eval_code(self.model, self.tok, kod,
-                                                               e["max_new_tokens_code"],
-                                                               e["gen_batch_size"]))]:
-            if name not in tasks:
-                continue
-            with self.acct.timer("logging"):
-                res = fn()
-            g = res["generation"]
-            self.acct.add("logging", generation_flops(self.n_mm, g["prompt_tokens"],
-                                                      g["generated_tokens"]),
-                          g["prompt_tokens"] + g["generated_tokens"])
-            score = res.get("accuracy", res.get("pass_rate"))
-            self.log.log("eval", {"task": name, "final": True, "n": res["n"], "score": score,
-                                  **{k: v for k, v in res.items() if k not in ("n",)}})
-            out[name] = score
-        torch.cuda.empty_cache()
+        for task, res in results.items():
+            self.log.log("eval", {"task": task, "final": True, "tier": tier,
+                                  "backend": e["backend"], **res})
+            out[task] = res["score"]
+        self.log.log("eval", {"task": "generation_stats", "tier": tier, **stats})
         return out
 
     # ---------- checkpoint / resume ----------
@@ -306,6 +382,7 @@ class Run:
             lr = lr_at(frac, o["lr"], o["warmup_frac"], o["final_lr_frac"])
             for g in self.opt.param_groups:
                 g["lr"] = lr
+            self.selector.progress = frac
             cand = self.selector.select(o["batch_size"])
             remaining = self.F - self.acct.charged()
             keep, used = [], 0.0
@@ -348,9 +425,9 @@ class Run:
     def finish(self) -> dict:
         o = self.cfg["optim"]
         final = self.measure(self.cfg["rounds"] + 1, final=True)
-        gen = self.generation_evals()
-        if self.cfg.get("save_final"):
+        if self.cfg.get("save_final") or self.cfg["eval"]["backend"] == "vllm":
             self.model.save_pretrained(os.path.join(self.path, "final"))
+        gen = self.generation_evals()
         summary = {
             "steps": self.step, "examples_trained": self.n_examples, "budget_flops": self.F,
             "charged_flops": self.acct.charged(),

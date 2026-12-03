@@ -112,3 +112,69 @@ class LPRel(ScoreSelector):
     def raw_scores(self, r: int) -> np.ndarray:
         prev, cur = self.history[r - 1], self.history[r]
         return (prev - cur) / prev
+
+
+class LPAbs(ScoreSelector):
+    """LP-abs (PLAN §4): |L(r−1) − L(r)|; also responds to forgetting (MAGELLAN)."""
+
+    name = "lp-abs"
+
+    def raw_scores(self, r: int) -> np.ndarray:
+        return np.abs(self.history[r - 1] - self.history[r])
+
+
+class GoldRef(ScoreSelector):
+    """GOLD-ref (PLAN §4): "partially known", with AI2-SFT's probe loss as the floor.
+
+    f_c = (L_c(0) − L_c(r)) / (L_c(0) − L_c^ref), clamped to [0, 1]: the fraction of the
+    learnable gap already closed. If the gap L_c(0) − L_c^ref is under 0.05 (nothing
+    learnable), f_c = 1. Score = 1 − 2·|f_c − 0.5|: highest when half the gap is closed.
+    """
+
+    name = "gold-ref"
+    min_gap = 0.05
+
+    def prepare(self, ctx: dict) -> None:
+        ref = ctx["ref_loss"]
+        self.ref = np.array([ref[c] for c in range(self.n_clusters)])
+
+    def raw_scores(self, r: int) -> np.ndarray:
+        l0, lr = self.history[0], self.history[r]
+        gap = l0 - self.ref
+        f = np.where(gap < self.min_gap, 1.0, np.clip((l0 - lr) / np.where(gap == 0, 1, gap), 0, 1))
+        return 1.0 - 2.0 * np.abs(f - 0.5)
+
+
+class WCSelector(ScoreSelector):
+    """Weight-change measures (PLAN §4). The loop computes the WC numbers per cluster
+    (see train/wc.py) and passes them in `stats["wc"]`; `key` picks which one scores."""
+
+    needs_wc = True
+    key = ""
+
+    def score_round(self, r: int, stats: dict):
+        if r > 0:
+            self.wc = np.array([stats["wc"][c][self.key] for c in range(self.n_clusters)])
+        return super().score_round(r, stats)
+
+    def raw_scores(self, r: int) -> np.ndarray:
+        return self.wc
+
+
+class WCAdam(WCSelector):
+    """WC-Adam: size of the Adam-style step on the cluster's 4 WC probes,
+    ‖lr · g_c / (√v̂ + ε)‖₂, using the optimizer's current second moment."""
+
+    name = "wc-adam"
+    key = "wc_adam"
+
+
+class WCCount(WCSelector):
+    """WC-Count: share of trainable weights whose Adam-style step would change their
+    bf16 copy (|step| > |w|/256), or another variant chosen in M2 (`variant`)."""
+
+    name = "wc-count"
+
+    def __init__(self, tau: float, eps: float, variant: str = "wc_count_x1"):
+        super().__init__(tau, eps)
+        self.key = variant

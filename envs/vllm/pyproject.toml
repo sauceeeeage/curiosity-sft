@@ -1,0 +1,6 @@
+[project]
+name = "curiosity-vllm-env"
+version = "0.1.0"
+description = "Separate environment for vLLM generation (evaluation only, PLAN §10)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["vllm", "pandas", "pyarrow"]

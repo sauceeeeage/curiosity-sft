@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import pickle
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 
@@ -65,6 +66,7 @@ class PoolSpec:
     dev_size: int = 1000
     kodcode_heldout: int = 200
     gsm8k_dev: int = 500  # GSM8K *train* problems for tuning/dev checks (PLAN §2.4)
+    decontaminate: bool = False  # 13-gram decontamination against the benchmarks (main pool)
     data_seed: int = 0
     universe_margin: float = 0.12  # extra hold-out examples so small clusters get probes
     embed_model: str = "BAAI/bge-small-en-v1.5"
@@ -82,8 +84,13 @@ def _hash(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
 
+def _all_text(msgs) -> str:
+    return "\n".join(m["content"] for m in msgs)
+
+
 def _draw_fitting(df: pd.DataFrame, n: int, tok, max_len: int, rng: np.random.Generator,
-                  seen: set[str], make_msgs, validate=None, chunk: int = 256) -> list[dict]:
+                  seen: set[str], make_msgs, validate=None, chunk: int = 256,
+                  decon=None, source_of=None) -> list[dict]:
     """Walk a random permutation of `df`, keeping examples that fit, are new, and (if
     `validate` is given) pass validate(row). Validation runs in parallel per chunk, but
     acceptance follows the permutation order, so the result is deterministic."""
@@ -101,6 +108,8 @@ def _draw_fitting(df: pd.DataFrame, n: int, tok, max_len: int, rng: np.random.Ge
                 continue
             t = tokenize_chat(msgs, tok)
             if len(t.input_ids) > max_len or t.n_assistant_tokens == 0:
+                continue
+            if decon is not None and decon.contaminated(_all_text(msgs), source_of(row)):
                 continue
             cands.append((h, {"row": row, "messages": msgs, "n_tokens": len(t.input_ids),
                               "n_asst_tokens": t.n_assistant_tokens}))
@@ -148,8 +157,8 @@ def _msgs(row) -> list[dict]:
     return [{"role": m["role"], "content": m["content"]} for m in row["messages"]]
 
 
-def draw_universe(spec: PoolSpec, n_real: int, tok,
-                  rng) -> tuple[list[dict], pd.DataFrame, set[str]]:
+def draw_universe(spec: PoolSpec, n_real: int, tok, rng,
+                  decon=None) -> tuple[list[dict], pd.DataFrame, set[str]]:
     tulu = load_tulu()
     tulu = tulu[~tulu["source"].isin(DROP_SOURCES)].reset_index(drop=True)
     kod = annotate(load_kodcode(["style", "subset", "question_id", "question", "solution",
@@ -168,7 +177,8 @@ def draw_universe(spec: PoolSpec, n_real: int, tok,
     for src, q in quotas.sort_index().items():
         part = tulu[tulu["source"] == src]
         records += [_tulu_record(d) for d in _draw_fitting(part, q, tok, spec.max_len, rng, seen,
-                                                           _msgs)]
+                                                           _msgs, decon=decon,
+                                                           source_of=lambda r: r["source"])]
     # KodCode, split across difficulties in proportion to their filtered counts
     dsz = kod["gpt_difficulty"].value_counts()
     dq = (dsz / dsz.sum() * n_kod).round().astype(int)
@@ -177,7 +187,9 @@ def draw_universe(spec: PoolSpec, n_real: int, tok,
     for diff, q in dq.sort_index().items():
         part = kod[kod["gpt_difficulty"] == diff]
         records += [_kod_record(d) for d in _draw_fitting(part, q, tok, spec.max_len, rng, seen,
-                                                          kod_msgs, validate=_kod_valid)]
+                                                          kod_msgs, validate=_kod_valid,
+                                                          decon=decon,
+                                                          source_of=lambda r: KODCODE_SOURCE)]
     # KodCode problems not used here; held-out problems are drawn from these
     # (prompt-level dedupe against the universe happens through `seen`).
     used_kod = {r["id"].split(":", 1)[1] for r in records if r["source"] == KODCODE_SOURCE}
@@ -235,7 +247,38 @@ def build_pool(spec: PoolSpec, out_dir: str) -> dict:
               + n_planted + spec.probes_per_cluster + spec.repeat_originals)
     n_universe = int(round((n_pool_real + n_hold) * (1 + spec.universe_margin)))
 
-    records, kod_rest, seen = draw_universe(spec, n_universe, tok, rng)
+    os.makedirs(out_dir, exist_ok=True)
+    gsm_dev = build_gsm8k_dev(out_dir, n=spec.gsm8k_dev, seed=spec.data_seed)
+    decon = None
+    if spec.decontaminate:
+        from curiosity.data.benchmarks import decontam_sources
+        from curiosity.data.decontam import Decontaminator
+
+        decon = Decontaminator(decontam_sources(gsm_dev))
+    # The draw is the slow part (tokenizing, decontaminating, sandbox-checking KodCode), so
+    # it is saved before the GPU steps; a rerun with the same spec resumes from it.
+    ckpt = os.path.join(out_dir, "_universe.pkl")
+    spec_key = json.dumps(asdict(spec), sort_keys=True)
+    if os.path.exists(ckpt):
+        with open(ckpt, "rb") as f:
+            saved = pickle.load(f)
+    else:
+        saved = None
+    if saved is not None and saved["spec"] == spec_key:
+        records, seen, decon_report = saved["records"], saved["seen"], saved["decon_report"]
+        rng.bit_generator.state = saved["rng_state"]
+        used = {r["id"].split(":", 1)[1] for r in records if r["source"] == KODCODE_SOURCE}
+        kod = annotate(load_kodcode(["style", "subset", "question_id", "question", "solution",
+                                     "test", "test_info", "gpt_difficulty"]))
+        kod = kod[kod["keep_base"] & kod["gpt_difficulty"].isin(spec.kodcode_difficulties)]
+        kod_rest = kod[~kod["question_id"].isin(used)].reset_index(drop=True)
+    else:
+        records, kod_rest, seen = draw_universe(spec, n_universe, tok, rng, decon)
+        decon_report = decon.report() if decon is not None else None
+        with open(ckpt, "wb") as f:
+            pickle.dump({"spec": spec_key, "records": records, "seen": seen,
+                         "decon_report": decon_report, "rng_state": rng.bit_generator.state}, f)
+        decon_report = None  # not resumed: the live counts are complete
     perm = rng.permutation(len(records))
     pool_idx, hold_idx = perm[:n_pool_real], perm[n_pool_real:]
 
@@ -345,7 +388,8 @@ def build_pool(spec: PoolSpec, out_dir: str) -> dict:
     kod_msgs = lambda r: to_messages(r["question"], r["signature"], r["solution"])  # noqa: E731
     kh = []
     for d in _draw_fitting(kod_rest, spec.kodcode_heldout, tok, spec.max_len, rng, seen,
-                           kod_msgs, validate=_kod_valid):
+                           kod_msgs, validate=_kod_valid, decon=decon,
+                           source_of=lambda r: KODCODE_SOURCE + "_heldout"):
         row = d["row"]
         kh.append({"id": f"kodcode:{row['question_id']}", "source": KODCODE_SOURCE,
                    "messages": d["messages"][:1], "test": row["test"],
@@ -366,7 +410,6 @@ def build_pool(spec: PoolSpec, out_dir: str) -> dict:
     save("eval", eval_rows, ["round_subset"])
     save("dev", dev_rows)
     pd.DataFrame(kh).to_parquet(os.path.join(out_dir, "kodcode_heldout.parquet"), index=False)
-    build_gsm8k_dev(out_dir, n=spec.gsm8k_dev, seed=spec.data_seed)
     np.savez(os.path.join(out_dir, "clusters.npz"), centroids=km.cluster_centers_,
              pool_embeddings=emb[pool_idx])
 
@@ -381,14 +424,28 @@ def build_pool(spec: PoolSpec, out_dir: str) -> dict:
         "cluster_ids": {"real": list(range(k)), "noise": noise_c, "repeat": repeat_c},
         "pool_mean_tokens": float(pool_df["n_tokens"].mean()),
         "pool_mean_asst_tokens": float(pool_df["n_asst_tokens"].mean()),
+        "decontamination": _merge_decon(decon_report, decon),
         "noise_vocab_size": int(vocab_regular),
         "uniform_guess_loss": float(np.log(vocab_regular)),
         "file_sha1": {f: _file_sha1(os.path.join(out_dir, f)) for f in sorted(os.listdir(out_dir))
+                      if not f.startswith("_")
                       if f.endswith(".parquet")},
     }
     with open(os.path.join(out_dir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
     return manifest
+
+
+def _merge_decon(saved: dict | None, decon) -> dict | None:
+    """Decontamination counts from the (possibly resumed) draw plus the held-out KodCode draw."""
+    if decon is None:
+        return saved
+    now = decon.report()
+    if saved is None:
+        return now
+    return {"n": now["n"], "benchmark_ngrams": now["benchmark_ngrams"],
+            "universe_draw": saved, "after_resume": {k: now[k] for k in
+                                                     ("flagged_by_benchmark", "flagged_by_pool_source")}}
 
 
 def _file_sha1(path: str) -> str:

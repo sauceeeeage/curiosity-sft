@@ -1,0 +1,19 @@
+# Main pool (PLAN §0.1, §2; M2). Composition approved Dec 2 (STATUS decision 14).
+name: main
+pool_size: 50000          # includes 1,000 NOISE + 1,000 REPEAT
+n_clusters: 32
+max_len: 1024
+kodcode_share: 0.10
+kodcode_difficulties: [easy, medium]
+planted_share: 0.02
+repeat_originals: 20      # x50 copies
+probes_per_cluster: 16
+n_loss_probes: 8
+n_wc_probes: 4
+eval_size: 2000
+eval_round_subset: 500    # rounds 1-7 (decision 8); full 2,000 at the end
+dev_size: 1000
+kodcode_heldout: 200
+gsm8k_dev: 500
+decontaminate: true       # 13-gram vs GSM8K test, MATH-500, HumanEval+, MBPP+, IFEval, GSM8K-train dev
+data_seed: 0

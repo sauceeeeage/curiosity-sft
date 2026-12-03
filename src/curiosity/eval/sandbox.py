@@ -72,14 +72,19 @@ def run_tests(
     timeout_s: float = 10.0,
     mem_mb: int = 2048,
     python: str = sys.executable,
+    extra_files: dict[str, str] | None = None,
 ) -> SandboxResult:
-    """Run `test_code` (pytest style, `from solution import ...`) against `solution_code`."""
+    """Run `test_code` (pytest style, `from solution import ...`) against `solution_code`.
+    `extra_files` are written next to them (e.g. a test body the test file runs)."""
     tmp = tempfile.mkdtemp(prefix="cur_sandbox_")
     try:
         with open(os.path.join(tmp, "solution.py"), "w") as f:
             f.write(solution_code)
         with open(os.path.join(tmp, "test_solution.py"), "w") as f:
             f.write(test_code)
+        for name, text in (extra_files or {}).items():
+            with open(os.path.join(tmp, name), "w") as f:
+                f.write(text)
         cmd = [
             python, "-I", "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
             "--rootdir", tmp, "test_solution.py",

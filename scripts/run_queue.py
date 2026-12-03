@@ -22,13 +22,17 @@ def main():
     ap.add_argument("--methods", nargs="+", required=True)
     ap.add_argument("--seeds", nargs="+", type=int, required=True)
     ap.add_argument("--runs-root", default="runs")
+    ap.add_argument("--configs-dir", default=None, help="default: configs/<exp>")
+    ap.add_argument("--config-name", default=None,
+                    help="config file stem when it differs from the method (tuning runs)")
     args = ap.parse_args()
     os.makedirs(f"logs/{args.exp}", exist_ok=True)
     failures = []
     t_queue = time.time()
     for seed in args.seeds:
         for method in args.methods:
-            cfg = f"configs/{args.exp}/{method}.yaml"
+            cfg = os.path.join(args.configs_dir or f"configs/{args.exp}",
+                               f"{args.config_name or method}.yaml")
             done = find_existing_run(args.runs_root, args.exp, method, seed)
             if done and os.path.exists(os.path.join(done, "summary.json")):
                 print(f"[skip] {method} s{seed}: {done}", flush=True)

@@ -30,3 +30,7 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# separate environments (vLLM, OLMES)
+/envs/*/.venv/
+/envs/olmes/src/

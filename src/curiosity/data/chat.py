@@ -76,8 +76,9 @@ def tokenize_chat(messages: list[dict], tokenizer) -> Tokenized:
     return Tokenized(ids, labels)
 
 
-def prompt_ids(messages: list[dict], tokenizer) -> list[int]:
-    """Token ids of a generation prompt (messages end with a user turn)."""
-    text = render(messages, add_generation_prompt=True)
+def prompt_ids(messages: list[dict], tokenizer, assistant_prefix: str = "") -> list[int]:
+    """Token ids of a generation prompt (messages end with a user turn), optionally with
+    the start of the assistant reply pre-filled (e.g. "Answer:" for OLMES-style GSM8K)."""
+    text = render(messages, add_generation_prompt=True) + assistant_prefix
     body = text[len("<|endoftext|>"):]
     return [tokenizer.bos_token_id] + tokenizer(body, add_special_tokens=False)["input_ids"]

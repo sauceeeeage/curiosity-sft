@@ -1,0 +1,17 @@
+# MVP config for wc-count (fast-dev integration tests; not part of the M1 runs). Shares every setting with configs/mvp/rand.yaml except the method.
+exp: mvp
+method: wc-count
+mode: lora
+pool_dir: data/pools/mvp
+max_len: 1024
+budget:
+  mode: flops
+  examples: 2000          # MVP coreset (20% of the 10k pool)
+optim:
+  lr: 1.0e-4              # placeholder until the M2 LR search
+  batch_size: 64
+  microbatch_tokens: 4096   # M0 benchmark (LoRA, 1,024 tokens, no grad checkpointing)
+rounds: 7
+selection:
+  tau: 0.5                # placeholder until the M2 τ search
+  epsilon: 0.1

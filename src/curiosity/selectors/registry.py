@@ -4,15 +4,25 @@ from __future__ import annotations
 
 from curiosity.selectors.base import Selector
 from curiosity.selectors.rand import Rand
-from curiosity.selectors.score_based import HighLoss, LPRel
+from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, WCAdam, WCCount
+from curiosity.selectors.static import MidPPL, StaticE2H, Unif
 
 
 def make_selector(method: str, cfg: dict) -> Selector:
     sel = cfg["selection"]
-    if method == "rand":
-        return Rand()
-    if method == "high-loss":
-        return HighLoss(sel["tau"], sel["epsilon"])
-    if method == "lp-rel":
-        return LPRel(sel["tau"], sel["epsilon"])
-    raise ValueError(f"selector {method!r} is not implemented yet")
+    tau, eps = sel["tau"], sel["epsilon"]
+    makers = {
+        "rand": lambda: Rand(),
+        "unif": lambda: Unif(),
+        "mid-ppl": lambda: MidPPL(),
+        "static-e2h": lambda: StaticE2H(eps),
+        "high-loss": lambda: HighLoss(tau, eps),
+        "lp-rel": lambda: LPRel(tau, eps),
+        "lp-abs": lambda: LPAbs(tau, eps),
+        "gold-ref": lambda: GoldRef(tau, eps),
+        "wc-adam": lambda: WCAdam(tau, eps),
+        "wc-count": lambda: WCCount(tau, eps, sel.get("wc_count_variant", "wc_count_x1")),
+    }
+    if method not in makers:
+        raise ValueError(f"selector {method!r} is not implemented yet")
+    return makers[method]()

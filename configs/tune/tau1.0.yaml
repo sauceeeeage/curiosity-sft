@@ -1,0 +1,14 @@
+# M2 τ search (PLAN §5): LP-rel, half budget, main pool, LR frozen from the LR search;
+# select on the dev split only. The τ = 0.5 run also logs every WC number (logging only)
+# for the WC check (PLAN §4) and is the run used for the check-5b NOISE/REPEAT report.
+exp: tune-tau1.0
+method: lp-rel
+mode: lora
+pool_dir: data/pools/main
+max_len: 1024
+budget: {mode: flops, examples: 5000}
+optim: {lr: LR_FROM_SEARCH, batch_size: 64, microbatch_tokens: 4096}
+rounds: 7
+selection: {tau: 1.0, epsilon: 0.1}
+wc_logging: false
+eval: {split: dev, tier: dev, backend: hf}

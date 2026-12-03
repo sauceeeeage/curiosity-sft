@@ -12,6 +12,7 @@ DEFAULTS: dict = {
     "method": "rand",
     "model": "allenai/OLMo-2-0425-1B",
     "tokenizer": "allenai/OLMo-2-0425-1B-SFT",  # source of the chat template
+    "reference_model": "allenai/OLMo-2-0425-1B-SFT",  # GOLD-ref floor (one-time cache)
     "mode": "lora",  # lora | full
     "lora": {"r": 64, "alpha": 128, "dropout": 0.0},
     "pool_dir": "data/pools/mvp",
@@ -38,17 +39,17 @@ DEFAULTS: dict = {
         "tau": 0.5,
         "epsilon": 0.1,
         "teacher": None,  # t_learn | t_excess (M7)
+        "wc_count_variant": "wc_count_x1",  # bf16 threshold by default; M2 may change it
     },
+    "wc_logging": False,  # compute every WC number as logging-only (M2 WC check)
     "eval": {
+        "split": "eval",  # "eval" for reporting runs, "dev" for tuning runs
         "microbatch_tokens": 16384,  # forward-only, M0 benchmark
-        "gsm8k_n": 100,  # GSM8K train (dev) problems at the end of the run (M1)
-        "kodcode_n": 50,  # held-out KodCode problems at the end of the run (M1)
-        "max_new_tokens_math": 512,
-        "max_new_tokens_code": 768,
-        "gen_batch_size": 64,
+        "tier": "every_run",  # generation-eval tier at the end (eval/suite.py); None = skip
+        "backend": "vllm",  # "vllm" (separate env, after its check) or "hf"
     },
     "debug_stop_after_round": None,  # tests only: simulate a crash after this round's checkpoint
-    "save_final": False,
+    "save_final": True,  # keep the final adapters (for finalist evals); ~190 MB per LoRA run
     "wandb": False,
     "runs_root": "runs",
 }
@@ -56,7 +57,7 @@ DEFAULTS: dict = {
 FAST_DEV = {
     "budget": {"examples": 256},
     "rounds": 2,
-    "fast_dev": {"eval_examples": 64, "probes_per_cluster": 2, "gsm8k_n": 8, "kodcode_n": 4},
+    "fast_dev": {"eval_examples": 64, "probes_per_cluster": 2},
 }
 
 
