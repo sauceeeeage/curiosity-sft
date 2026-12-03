@@ -1,0 +1,42 @@
+{
+ "n_benchmark_comparisons": 45,
+ "n_comparisons_incl_losses": 63,
+ "p_all_seeds_better_by_chance": 0.125,
+ "expected_wins_by_chance_benchmarks": 5.625,
+ "expected_wins_by_chance_all": 7.875,
+ "observed_benchmark_wins_3of3": [
+  "unif:gsm8k",
+  "mid-ppl:gsm8k",
+  "static-e2h:ifeval"
+ ],
+ "observed_benchmark_losses_0of3": [
+  "unif:ifeval",
+  "unif:kodcode",
+  "unif:mbpp_plus",
+  "high-loss:kodcode",
+  "high-loss:humaneval_plus",
+  "high-loss:mbpp_plus",
+  "mid-ppl:kodcode",
+  "static-e2h:gsm8k",
+  "static-e2h:genmath",
+  "lp-rel:ifeval",
+  "lp-rel:kodcode",
+  "lp-abs:ifeval",
+  "lp-abs:kodcode",
+  "wc-count:kodcode",
+  "wc-count:mbpp_plus",
+  "gold-ref:ifeval"
+ ],
+ "target_loss_methods_better_on_0_seeds": [
+  "unif",
+  "high-loss",
+  "mid-ppl",
+  "static-e2h",
+  "lp-rel",
+  "lp-abs",
+  "wc-adam",
+  "wc-count",
+  "gold-ref"
+ ],
+ "n_methods": 9
+}

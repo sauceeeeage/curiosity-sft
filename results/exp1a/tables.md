@@ -19,9 +19,9 @@
 
 ### Paired with RAND (method minus RAND, same seed; seeds 0–2)
 
-Loss: negative = better. Benchmarks: positive = better. "k/3" = seeds on which the method beats RAND.
+Loss: negative = better. Benchmarks: positive = better. "k/3" = seeds on which the method beats RAND. Macro target loss (every real cluster counts equally) is exploratory: added after Exp 1a; not used for any decision.
 
-| Method | Target loss | Macro target loss | GSM8K | Gen. math | IFEval | KodCode | MATH-500 | HE+ | MBPP+ |
+| Method | Target loss | Macro target loss (exploratory) | GSM8K | Gen. math | IFEval | KodCode | MATH-500 | HE+ | MBPP+ |
 |---|---|---|---|---|---|---|---|---|---|
 | UNIF | +0.0010 (0/3) | +0.0007 (2/3) | +0.6 (3/3) | -0.4 (2/3) | -2.0 (0/3) | -2.7 (0/3) | +0.2 (1/3) | +1.0 (2/3) | -0.9 (0/3) |
 | HIGH-LOSS | +0.0014 (0/3) | +0.0002 (2/3) | +0.7 (2/3) | -1.2 (1/3) | -1.0 (2/3) | -1.7 (0/3) | -0.5 (1/3) | -0.4 (0/3) | -1.4 (0/3) |
@@ -35,7 +35,7 @@ Loss: negative = better. Benchmarks: positive = better. "k/3" = seeds on which t
 
 ### Planted clusters and examples trained (seeds 0–2)
 
-| Method | NOISE share | REPEAT share | Examples | Macro target loss |
+| Method | NOISE share | REPEAT share | Examples | Macro target loss (exploratory) |
 |---|---|---|---|---|
 | RAND | 2.1 ± 0.1% | 2.1 ± 0.2% | 9,977 | 0.9357 ± 0.0012 |
 | UNIF | 2.9 ± 0.0% | 3.0 ± 0.2% | 9,904 | 0.9363 ± 0.0014 |
@@ -56,6 +56,23 @@ Loss: negative = better. Benchmarks: positive = better. "k/3" = seeds on which t
 | UNIF | 0.8586 ± 0.0005 | 31.8 ± 1.2 | 45.6 ± 2.1 | 17.7 ± 2.9 | 7.4 ± 0.7 | +0.0012 (0/5) |
 | LP-rel | 0.8620 ± 0.0006 | 31.5 ± 1.0 | 44.6 ± 3.4 | 17.7 ± 1.1 | 8.3 ± 1.3 | +0.0047 (0/5) |
 | WC-Count | 0.8589 ± 0.0005 | 31.3 ± 1.0 | 45.4 ± 1.1 | 18.4 ± 1.3 | 9.0 ± 1.1 | +0.0016 (0/5) |
+
+### Macro target loss check on seeds 3–4 (exploratory; added after Exp 1a; not used for any decision)
+
+Seeds 3–4 played no part in any choice. Method minus RAND on the same seeds; negative = better; (k/n) = seeds on which the method beats RAND.
+
+| Method | Seeds 0–2 | Seeds 3–4 | Seeds 0–4 | Minus RAND, seeds 0–2 | Minus RAND, seeds 3–4 | Minus RAND, seeds 0–4 |
+|---|---|---|---|---|---|---|
+| RAND | 0.9357 ± 0.0012 | 0.9353 ± 0.0007 | 0.9355 ± 0.0010 | – | – | – |
+| UNIF | 0.9363 ± 0.0014 | 0.9367 ± 0.0005 | 0.9365 ± 0.0010 | +0.0007 (2/3) | +0.0014 (0/2) | +0.0010 (2/5) |
+| LP-rel | 0.9397 ± 0.0006 | 0.9399 ± 0.0008 | 0.9398 ± 0.0006 | +0.0041 (0/3) | +0.0047 (0/2) | +0.0043 (0/5) |
+| WC-Count | 0.9346 ± 0.0003 | 0.9346 ± 0.0005 | 0.9346 ± 0.0003 | -0.0011 (2/3) | -0.0007 (2/2) | -0.0009 (4/5) |
+
+### Multiple comparisons (seeds 0–2)
+
+- Benchmark comparisons with RAND: 45 (63 with the two target losses). If every method were equal to RAND, each would be "better on all 3 seeds" with probability 1/8, so chance alone gives about 6 such benchmark wins (8 over all comparisons).
+- Observed benchmark wins on all 3 seeds: 3 (unif:gsm8k, mid-ppl:gsm8k, static-e2h:ifeval).
+- Target loss: 9 of 9 methods are worse than RAND on every seed.
 
 ### Additions (τ sensitivity, secondary budget, FULL)
 
