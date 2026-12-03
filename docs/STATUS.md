@@ -20,8 +20,8 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 
 | Milestone | State |
 |---|---|
-| M0 Setup and pilot | done, awaiting approval (pool composition + M0); report `docs/reports/M0.md` |
-| M1 MVP | not started |
+| M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
+| M1 MVP | in progress |
 | M2 Full-scale pipeline | not started |
 | M3 Exp 1a | not started |
 | M4 Exp 1b | not started |
@@ -29,6 +29,17 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M7 Exp 3 | not started |
 | M5 Full-FT repeat | not started (if time) |
 | M8 Joint | teammate |
+
+## M1 plan
+
+- [ ] One-time cache (keyed by model + probe-set hash): base-model round-0 probe losses and round-0 eval-subset loss; AI2-SFT reference probe losses (for the NOISE report now, GOLD-ref later); `results/one_time_costs.csv`
+- [ ] Score-based selection machinery (PLAN §5): rank-normalize, softmax with τ, ε-uniform mix, mixed batches, uniform warmup before round 1
+- [ ] Selectors: HIGH-LOSS, LP-rel (RAND exists); probing in rounds 1–7 charged for score-based methods
+- [ ] Determinism + checkpoint/resume (model adapters, optimizer, selector state, RNG states); tests
+- [ ] End-of-run generation eval: 100 GSM8K train (dev) problems, 50 held-out KodCode problems
+- [ ] One command runs all 6 MVP runs (3 methods × 2 seeds, seed-major, skip finished); one command makes MVP F1 and F2 from `runs/`
+- [ ] Report AI2-SFT's loss on the NOISE probes
+- [ ] Acceptance checks 1–7 (PLAN §14 M1); `docs/reports/M1.md`; commit; stop for approval
 
 ## M0 plan
 
@@ -39,7 +50,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Data report: per-source counts, token lengths, share lost at 1,024; Tulu sources with extractable final answers; KodCode counts by difficulty; subsets needing third-party libraries
 - [x] Minimal math answer extractor + code sandbox (with unit tests), needed by M0's checks
 - [x] KodCode learnability check: easy 24.0%, medium 11.0% → easy + medium
-- [ ] **User approves pool composition** (proposal in M0 report §3; MVP pool built provisionally with it)
+- [x] User approved pool composition (Dec 2): as proposed, 1,024 tokens for every source
 - [x] GPU benchmarks (LoRA and full FT at 1,024 and 2,048); HF generation throughput
 - [x] MVP pool (10k, K = 16, NOISE, REPEAT, splits), purity table, split-disjointness test
 - [x] Minimal training loop (RAND only) + FLOPs accounting + run dirs; `--fast-dev-run` passes with no NaNs
@@ -66,10 +77,13 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 12. **T-EXCESS precision (M7):** propose bf16 for the 7B teacher (fits for forward-only scoring) when M7 starts; 4-bit stays the default until approved.
 13. **HF auth:** the cached `hf auth login` token is used implicitly; `HF_TOKEN` stays unset. The token is never printed, copied or logged.
 
-## Pending decisions (raised in the M0 report)
+## Approved after M0 review (Dec 2, 2026)
 
-- **Pool composition** (M0 report §3): Tulu 90% with natural-mix source quotas filled from examples that fit; KodCode 10% (instruct style, easy + medium at 73:27, stdlib only, reference must pass in our sandbox); NOISE/REPEAT 2% each from single-turn hold-out examples. **Max length:** 1,024 for all sources (recommended) vs 1,536 for `personahub_math_v5` and `personahub_math_interm_algebra`.
-- **N in FLOPs formulas:** matmul parameters per token (everything except the input embedding; LoRA adapters included), N = 1,327,630,336 for the LoRA learner.
+14. **Pool composition** (M0 report §3), approved as proposed: Tulu 90% with natural-mix source quotas filled from examples that fit; KodCode 10% (train split, instruct style, easy + medium at 73:27, tests import `solution`, stdlib only, reference solution passes in our sandbox with `from solution import *` prepended to the test); NOISE and REPEAT 2% each, built from single-turn hold-out examples. **Max length 1,024 tokens for every source.**
+    - **Limitation (carry into the paper):** `personahub_math_v5` and `personahub_math_interm_algebra` keep only their shorter examples (≈ 25% and ≈ 52% fit), so long math solutions are underrepresented.
+15. **N in the FLOPs formulas:** the parameters used in matrix multiplications for each token, i.e. every weight except the input embedding table (a lookup). LoRA adapters count for a LoRA learner: N = 1,327,630,336 for OLMo-2-0425-1B + LoRA r = 64. **The same rule applies to every model that does a pass, including the 7B teacher** (matmul weights only, no input embedding).
+16. **Checkable clusters (for M2 → M4):** in M2, report the share of checkable examples in *every* cluster at K = 32, not only the count above 80%. If fewer than 4 clusters pass 80%, propose options before M4 (e.g. a 50% threshold with solve-rate probes drawn only from checkable examples).
+17. **Time slack** (≈ 15 vs ≈ 24 GPU-hours estimated): kept as a buffer. Decide on the "if time" items after Exp 1a.
 
 ## Engineering settings from M0 (not tuned hyperparameters)
 
