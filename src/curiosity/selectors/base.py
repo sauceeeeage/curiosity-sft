@@ -21,6 +21,7 @@ class Selector:
     name = "base"
     uses_rounds = False  # True if it needs (charged) probe measurements each round
     needs_wc = False  # True if it scores with weight-change numbers (extra charged backward)
+    needs_solve = False  # True if it scores with solve rates (charged generation; Exp 1b)
     progress = 0.0  # fraction of the budget F used so far; set by the loop before select()
 
     def init(self, pool, rng: np.random.Generator) -> None:

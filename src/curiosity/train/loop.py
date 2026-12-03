@@ -44,6 +44,7 @@ from curiosity.selectors.registry import make_selector
 from curiosity.train.batching import collate, pack_microbatches
 from curiosity.train.losses import per_example_loss_sums, token_losses
 from curiosity.train.model import load_learner, precision_info
+from curiosity.train.solve import check_all, generate_replies, load_solve_set, rates_by_cluster
 from curiosity.train.wc import wc_numbers
 
 STREAMS = ["metrics", "selection", "scores", "compute", "eval"]
@@ -167,7 +168,12 @@ class Run:
         ctx = {"F": self.F, "example_flops": np.array(
             [train_flops(self.n_mm, int(t), cfg["mode"]) for t in self.pool.n_tokens])}
         key = onetime.tokens_hash(self.loss_probes_full, {"max_len": cfg["max_len"]})
-        if cfg["method"] == "gold-ref":
+        if self.selector.needs_solve:  # Exp 1b: solve probes of the verifiable clusters
+            self.solve = load_solve_set(cfg["pool_dir"], self.tok)
+            if self.fast:
+                self.solve = self.solve.subset(self.solve.probe_idx < self.fast["probes_per_cluster"])
+            ctx["verifiable_clusters"] = sorted({int(c) for c in self.solve.clusters})
+        if cfg["method"] in ("gold-ref", "gold-solve"):
             hit = onetime.load("probe_loss_ref", cfg["reference_model"], key)
             if hit is None:
                 raise RuntimeError("reference probe losses missing: run scripts/one_time_ref.py "
@@ -249,6 +255,37 @@ class Run:
             self.acct.add(wc_cat, backward_flops(self.n_mm, tok, self.cfg["mode"]), tok)
         return s, c, wc
 
+    def _solve_rates(self, r: int, final: bool) -> dict[int, float]:
+        """Exp 1b solve rates (train/solve.py). Round 0 is the base model (LoRA's B starts
+        at zero), the same in every run, so it comes from the one-time cache. Rounds 1..R
+        are charged as `generation`; the end-of-run measurement is logging only. Only the
+        generation is GPU-timed; answer checking runs on the CPU afterwards."""
+        cat = "one_time" if r == 0 else ("logging" if final else "generation")
+        use_cache = r == 0 and not self.fast
+        key = self.solve.key()
+        hit = onetime.load("solve_round0", self.cfg["model"], key) if use_cache else None
+        if hit is not None:
+            passed, replies = np.array(hit["passed"], dtype=bool), hit["replies"]
+        else:
+            torch.cuda.empty_cache()
+            t0 = self.acct.gpu_s.get(cat, 0.0)
+            with self.acct.timer(cat):
+                replies, st = generate_replies(self.model, self.tok, self.solve)
+            tokens = st["prompt_tokens"] + st["generated_tokens"]
+            flops = generation_flops(self.n_mm, st["prompt_tokens"], st["generated_tokens"])
+            self.acct.add(cat, flops, tokens)
+            passed = check_all(self.solve, replies)
+            if use_cache:
+                onetime.save("solve_round0", self.cfg["model"], key,
+                             {"passed": passed.tolist(), "replies": replies, "ids": self.solve.ids,
+                              "flops": flops, "gpu_s": self.acct.gpu_s[cat] - t0, "tokens": tokens,
+                              "n_examples": len(self.solve)},
+                             used_by="round-0 solve rates: LP-solve, GOLD-solve (Exp 1b)")
+        for i, (pid, cl, ok, y) in enumerate(zip(self.solve.ids, self.solve.clusters, passed, replies)):
+            self.log.log("solve", {"round": r, "final": final, "id": pid, "cluster": int(cl),
+                                   "kind": self.solve.kinds[i], "passed": bool(ok), "reply": y})
+        return rates_by_cluster(self.solve, passed)
+
     def measure(self, r: int, final: bool = False) -> dict:
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
@@ -259,7 +296,12 @@ class Run:
         else:
             s, c = self._losses(self.probes, cat, "probe_loss_round0" if r == 0 else None)
         pl = by_cluster(self.probes, s, c)
-        sc = None if final else self.selector.score_round(r, {"probe_loss": pl, "wc": wc})
+        stats = {"probe_loss": pl, "wc": wc}
+        solve = None
+        if self.selector.needs_solve:
+            solve = self._solve_rates(r, final)
+            stats["solve_rate"] = solve
+        sc = None if final else self.selector.score_round(r, stats)
         for cl, v in pl.items():
             rec = {"round": r, "final": final, "cluster": cl, "probe_loss": v,
                    "logging_only": final or not self.selector.uses_rounds,
@@ -269,6 +311,8 @@ class Run:
                            p=float(sc["p"][cl]), active=bool(sc["active"][cl]))
             if wc is not None:
                 rec.update(wc[cl])
+            if solve is not None and cl in solve:
+                rec["solve_rate"] = solve[cl]
             self.log.log("scores", rec)
         ev = self.evalset if final else self.eval_round
         es, ec = self._losses(ev, "logging", "eval_loss_round0" if r == 0 else None)

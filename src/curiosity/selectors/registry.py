@@ -5,6 +5,7 @@ from __future__ import annotations
 from curiosity.selectors.base import Selector
 from curiosity.selectors.rand import Rand
 from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, WCAdam, WCCount
+from curiosity.selectors.solve import GoldSolve, LPSolve
 from curiosity.selectors.static import MidPPL, StaticE2H, Unif
 
 
@@ -23,6 +24,8 @@ def make_selector(method: str, cfg: dict) -> Selector:
         "gold-ref": lambda: GoldRef(tau, eps),
         "wc-adam": lambda: WCAdam(tau, eps),
         "wc-count": lambda: WCCount(tau, eps, sel.get("wc_count_variant", "wc_count_x1")),
+        "lp-solve": lambda: LPSolve(tau, eps),
+        "gold-solve": lambda: GoldSolve(tau, eps),
     }
     if method not in makers:
         raise ValueError(f"selector {method!r} is not implemented yet")
