@@ -365,6 +365,50 @@ def exp1a_figures(exp, out):
     print("\n".join(paths))
 
 
+def exp1b_figures(out):
+    """A1 (PLAN §13): Exp 1b, loss vs correctness. (a) target loss minus RAND vs compute for
+    the solve-rate measures and their loss-based parents; (b) share of training on the 9
+    verifiable clusters over training; (c) solve rate on the verifiable probes by round.
+    Reads results/exp1b/*.csv written by scripts/m4_results.py for (b) and (c)."""
+    plt = style.plt
+    runs = [r for exp, ms in [("exp1a", ["rand", "lp-rel", "gold-ref"]), ("exp1b", ["lp-solve", "gold-solve"])]
+            for r in finished_runs(exp) if r["method"] in ms and r["seed"] in (0, 1, 2)]
+    d = round_curves(runs)
+    d.to_csv(os.path.join(out, "a1_round_curves.csv"), index=False)
+    vsh = pd.read_csv(os.path.join(out, "verifiable_share.csv"))
+    vsh = vsh[vsh["window"] != "whole_run"].astype({"window": int})
+    solve = pd.read_csv(os.path.join(out, "solve_rates.csv"))
+    methods = method_order(runs)
+    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1), gridspec_kw={"wspace": 0.45})
+    for m in methods:
+        st = style.METHOD_STYLE[m]
+        kw = {"color": st["color"], "ls": st["ls"], "lw": 1.1}
+        g = d[d["method"] == m].groupby("round").agg(x=("frac_budget", "mean"), dy=("diff_vs_rand", "mean"))
+        if m != "rand":
+            axes[0].plot(g["x"], g["dy"], marker="o", ms=2, label=st["label"], **kw)
+        v = vsh[vsh["method"] == m].groupby("window")["share"].mean()
+        axes[1].plot((v.index + 0.5) / N_WINDOWS, 100 * v.to_numpy(), label=st["label"], **kw)
+        sv = solve[(solve["method"] == m) & ~solve["final"]].groupby("round")["solve_all"].mean()
+        if len(sv):
+            fin = solve[(solve["method"] == m) & solve["final"]]["solve_all"].mean()
+            axes[2].plot(list(sv.index) + [len(sv)], 100 * np.r_[sv.to_numpy(), fin], marker="o", ms=2, **kw)
+    axes[0].axhline(0, color=style.INK, lw=0.8, ls=style.METHOD_STYLE["rand"]["ls"])
+    axes[0].set_xlabel("Compute used (fraction of F)")
+    axes[0].set_ylabel("Target loss minus RAND")
+    axes[0].set_title("(a) Target loss vs RAND", loc="left", pad=3)
+    axes[1].set_xlabel("Training progress (fraction of F)")
+    axes[1].set_ylabel("Verifiable clusters (% of examples)")
+    axes[1].set_title("(b) Training on the 9 verifiable clusters", loc="left", pad=3)
+    axes[2].set_xlabel("Scoring round (last = end of run)")
+    axes[2].set_ylabel("Solve rate on solve probes (%)")
+    axes[2].set_title("(c) Solve rate", loc="left", pad=3)
+    h, lab = axes[1].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=len(lab), bbox_to_anchor=(0.5, 0.98),
+               handlelength=2.6, columnspacing=1.2)
+    paths = style.save(fig, "exp1b_a1_loss_vs_correctness")
+    print("\n".join(paths))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", required=True)
@@ -374,6 +418,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     if args.exp == "exp1a":
         return exp1a_figures(args.exp, out)
+    if args.exp == "exp1b":
+        return exp1b_figures(out)
     runs = finished_runs(args.exp)
     if not runs:
         raise SystemExit(f"no finished runs for {args.exp}")

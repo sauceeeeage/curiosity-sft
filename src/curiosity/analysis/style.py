@@ -22,7 +22,7 @@ COL_W, FULL_W = 3.3, 7.0  # inches (AAAI two-column)
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
 # Fixed for the whole project. Exp 1b/3 methods (LP-solve, GOLD-solve, T-LEARN, T-EXCESS)
-# will reuse their parent measure's hue with a different line style when they exist.
+# reuse their parent measure's hue with a different line style.
 METHOD_STYLE: dict[str, dict] = {
     "rand": {"label": "RAND", "color": INK, "ls": (0, (4, 2))},
     "lp-rel": {"label": "LP-rel", "color": "#257de0", "ls": "-"},
@@ -33,6 +33,9 @@ METHOD_STYLE: dict[str, dict] = {
     "gold-ref": {"label": "GOLD-ref", "color": "#008a17", "ls": "-"},
     "wc-count": {"label": "WC-Count", "color": "#6a4ce2", "ls": "-"},
     "static-e2h": {"label": "STATIC-E2H", "color": "#ec4647", "ls": "-"},
+    # Exp 1b: the solve-rate versions share their loss-based parent's hue, dash-dot.
+    "lp-solve": {"label": "LP-solve", "color": "#257de0", "ls": (0, (5, 1.5, 1, 1.5))},
+    "gold-solve": {"label": "GOLD-solve", "color": "#008a17", "ls": (0, (5, 1.5, 1, 1.5))},
     # UNIF (added to Exp 1a on Dec 3) and FULL are references like RAND: neutral, not a hue.
     "unif": {"label": "UNIF", "color": INK2, "ls": (0, (1, 1.2))},
     "full": {"label": "FULL", "color": INK, "ls": "-"},

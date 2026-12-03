@@ -31,6 +31,17 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | teammate |
 
+## M4 plan
+
+- [x] Merge `m4-m7-build` (c9a344e); decisions 29.7–29.9 in code (constant-LR warmup, T-LEARN 25% in total, T-EXCESS bf16); CPU suite 116 passed
+- [x] Solve probes for the main pool: 9 verifiable clusters (6 math, 3 code) × 16 = 144 (`results/main/solve_probes.json`); T-LEARN cluster features
+- [ ] Full test suite incl. GPU tests (determinism, Exp 1a regression for all 10 methods, Exp 1b, Exp 2, Exp 3)
+- [ ] M7 one-time inputs: 7B teacher probe losses (bf16), judge cluster descriptions; Exp 3 GPU tests with them
+- [ ] MID-PPL finalists (decision 29.4)
+- [ ] Exp 1b runs: LP-solve, GOLD-solve × seeds 0–2 (`scripts/m4_queue.sh`, tmux `m4`)
+- [ ] Table, A1, generation-cost breakdown (`scripts/m4_results.py`, `scripts/make_figures.py --exp exp1b`); `docs/reports/M4.md`
+- [ ] User approval; push; tag `m4`
+
 ## M3 plan
 
 - [x] Exp 1a queue: 10 methods × seeds 0–2 (30 runs), seed-major; no crashes
@@ -171,7 +182,7 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     8. **T-LEARN:** about 25% of active clusters probed per round in total: 10% at random, the rest (about 15%) its top predictions. With 34 active clusters: 9 probed (4 random, 5 top).
     9. **T-EXCESS teacher in bf16.** The one-time teacher scoring runs when no other job uses the GPU. The T-LLM judge stays 4-bit (it shares the GPU with the learner).
     10. **Finalist rule** (top 3 by mean held-out target loss, other than RAND): confirmed.
-    11. **Proposed, not approved: junk-cluster stress test** (several NOISE clusters ≈ 20% of the pool; RAND, UNIF, LP-rel, GOLD-ref, WC-Count × 2 seeds; same clean held-out set). Design and metric to be fixed and approved before anything runs; priority before M9.
+    11. **Proposed, not approved: junk-cluster stress test** (several NOISE clusters ≈ 20% of the pool; RAND, UNIF, LP-rel, GOLD-ref, WC-Count × 2 seeds; same clean held-out set). Design and metric to be fixed and approved before anything runs; priority before M9. Design for approval: `docs/proposals/junk_stress.md`.
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
