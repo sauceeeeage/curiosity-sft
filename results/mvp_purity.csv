@@ -1,0 +1,17 @@
+cluster,size,top_source,top_share,second_source,second_share,n_sources,verifiable_share,mean_tokens
+0,525,personahub_code_v2_34999,0.564,kodcode,0.286,10,0.290,422.147
+1,755,personahub_math_v5_regen_149960,0.808,tulu_v3.9_personahub_math_interm_algebra_20k,0.066,12,0.048,839.657
+2,390,tulu_v3.9_wildchat_100k,0.777,oasst1_converted,0.136,11,0.005,517.810
+3,631,tulu_v3.9_wildjailbreak_decontaminated_50k,0.518,tulu_v3.9_synthetic_finalresp_wildguardmixtrain_decontaminated_50k,0.385,9,0.000,245.036
+4,544,personahub_math_v5_regen_149960,0.467,allenai/tulu-3-sft-personas-math-grade,0.175,16,0.296,672.638
+5,816,kodcode,0.598,evol_codealpaca_heval_decontaminated,0.310,8,0.608,433.694
+6,713,personahub_math_v5_regen_149960,0.644,tulu_v3.9_personahub_math_interm_algebra_20k,0.090,11,0.175,795.101
+7,648,flan_v2_converted,0.458,personahub_ifdata_manual_seed_v3_29980,0.323,12,0.002,291.627
+8,522,tulu_v3.9_wildchat_100k,0.506,tulu_v3.9_synthetic_finalresp_wildguardmixtrain_decontaminated_50k,0.299,11,0.004,448.554
+9,627,tulu_v3.9_open_math_2_gsm8k_50k,0.576,numinamath_tir_math_decontaminated,0.158,12,0.890,331.852
+10,493,numinamath_tir_math_decontaminated,0.799,evol_codealpaca_heval_decontaminated,0.069,10,0.803,574.700
+11,743,evol_codealpaca_heval_decontaminated,0.563,tulu_v3.9_sciriff_10k,0.122,14,0.032,508.910
+12,627,tulu_v3.9_wildchat_100k,0.297,tulu_v3.9_wildjailbreak_decontaminated_50k,0.215,14,0.008,288.970
+13,629,allenai/tulu-3-sft-personas-math-grade,0.429,personahub_math_v5_regen_149960,0.211,13,0.703,503.067
+14,431,kodcode,0.508,evol_codealpaca_heval_decontaminated,0.362,8,0.510,367.097
+15,506,flan_v2_converted,0.883,tulu_v3.9_wildchat_100k,0.038,12,0.008,300.462

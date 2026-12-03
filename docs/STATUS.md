@@ -1,0 +1,87 @@
+# Status
+
+Living checklist. Protocol: `docs/PLAN.md` (one-week profile, §0, is active). Rules: `CLAUDE.md`.
+
+## Calendar
+
+Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** for the PLAN §0.3 day targets.
+
+| Day | Date | Target (PLAN §0.3) |
+|---|---|---|
+| 1 | Thu Dec 3 | M0 done; M1 started |
+| 2 | Fri Dec 4 | M1 done |
+| 3 | Sat Dec 5 | M2 done; Exp 1a overnight |
+| 4 | Sun Dec 6 | Exp 1a done; build Exp 1b/2/3 pieces |
+| 5 | Mon Dec 7 | Exp 1b, 2, 3 runs; M5 overnight if time |
+| 6 | Tue Dec 8 | M12 figures and tables |
+| 7 | Wed Dec 9 | Buffer |
+
+## Milestones
+
+| Milestone | State |
+|---|---|
+| M0 Setup and pilot | done, awaiting approval (pool composition + M0); report `docs/reports/M0.md` |
+| M1 MVP | not started |
+| M2 Full-scale pipeline | not started |
+| M3 Exp 1a | not started |
+| M4 Exp 1b | not started |
+| M6 Exp 2 | not started |
+| M7 Exp 3 | not started |
+| M5 Full-FT repeat | not started (if time) |
+| M8 Joint | teammate |
+
+## M0 plan
+
+- [x] git init, `.gitignore`, `pyproject.toml` (approved deps only), uv + Python 3.12, CUDA check
+- [x] README, package layout, this file
+- [x] Downloads: OLMo-2-0425-1B, OLMo-2-0425-1B-SFT, bge-small-en-v1.5, tulu-3-sft-mixture, KodCode-V1, GSM8K
+- [x] Verify KodCode id, fields, difficulty labels, test format
+- [x] Data report: per-source counts, token lengths, share lost at 1,024; Tulu sources with extractable final answers; KodCode counts by difficulty; subsets needing third-party libraries
+- [x] Minimal math answer extractor + code sandbox (with unit tests), needed by M0's checks
+- [x] KodCode learnability check: easy 24.0%, medium 11.0% → easy + medium
+- [ ] **User approves pool composition** (proposal in M0 report §3; MVP pool built provisionally with it)
+- [x] GPU benchmarks (LoRA and full FT at 1,024 and 2,048); HF generation throughput
+- [x] MVP pool (10k, K = 16, NOISE, REPEAT, splits), purity table, split-disjointness test
+- [x] Minimal training loop (RAND only) + FLOPs accounting + run dirs; `--fast-dev-run` passes with no NaNs
+- [x] Time-per-run estimate: ≈ 13–20 min (no cut needed)
+- [x] `docs/reports/M0.md`, commit, `gh repo create curiosity-sft --private` (no push)
+- [ ] After approval: first push, tag `m0`
+
+## Approved decisions and protocol clarifications
+
+Approved by the user on Dec 2, 2026 (M0 kickoff).
+
+1. **M0 builds early pieces it needs.** Minimal, unit-tested math answer extractor and code sandbox; a minimal training loop with RAND as the only selector. No other selectors before M1.
+2. **Tulu source names.** The sources to drop (Aya, hard-coded) are matched by what they are, not by the literal names in PLAN §2.1; the exact `source` strings are listed in the M0 report.
+3. **Training settings not fixed by PLAN §9:** AdamW betas (0.9, 0.999), weight decay 0, gradient clipping at norm 1.0, LoRA dropout 0. No sequence packing; each 64-example step is sorted by length into micro-batches to cut padding.
+   **Loss normalization:** the loss is divided by the total assistant-token count of the whole 64-example step (not averaged per micro-batch), so the split into micro-batches does not change the gradient. Covered by a unit test.
+4. **NOISE and REPEAT are inside the pool** (main: about 48k real + 1k NOISE + 1k REPEAT; MVP: about 9.6k + 200 + 200). The examples used to build them are removed from the real data. NOISE and REPEAT get their own cluster IDs; k-means runs on the real examples only.
+5. **MVP held-out eval set:** 500 examples (main pool: 2,000, per PLAN §2.4).
+6. **Budget stopping rule:** every method, RAND and MID-PPL included, stops when its charged FLOPs reach budget F, not at a fixed number of examples. MID-PPL fills its middle band until F is used.
+7. **GPU sharing.** The 4090 also drives the desktop (about 2 GB in use). The user closes heavy GPU apps during timed runs. Every run logs other processes' GPU memory at start in `env.json`. Target peak memory ≤ about 21 GB.
+8. **Target-loss eval schedule:** at rounds 1–7, a fixed stratified 500-example subset of the held-out eval set (the same for all runs); the full held-out set at the end. The Exp 3 wall-clock view counts only charged GPU time (training + charged overhead), not eval or logging.
+9. **NOISE diagnostic.** NOISE loss starts above the uniform-guessing level and falls toward it early, so LP-rel may see "progress" on NOISE in early rounds. In M1, also report AI2-SFT's loss on the NOISE probes (GOLD-ref's "nothing learnable" check depends on it). Report it; don't patch it.
+10. **KodCode prompts** include the expected function signature. The same prompt format is used in the SFT data, the learnability check and the KodCode eval. KodCode subsets/problems needing third-party libraries are dropped; the M0 report gives the counts.
+11. **Decontamination (M2)** also covers the 500 GSM8K-train dev problems, because one Tulu source is built from GSM8K train.
+12. **T-EXCESS precision (M7):** propose bf16 for the 7B teacher (fits for forward-only scoring) when M7 starts; 4-bit stays the default until approved.
+13. **HF auth:** the cached `hf auth login` token is used implicitly; `HF_TOKEN` stays unset. The token is never printed, copied or logged.
+
+## Pending decisions (raised in the M0 report)
+
+- **Pool composition** (M0 report §3): Tulu 90% with natural-mix source quotas filled from examples that fit; KodCode 10% (instruct style, easy + medium at 73:27, stdlib only, reference must pass in our sandbox); NOISE/REPEAT 2% each from single-turn hold-out examples. **Max length:** 1,024 for all sources (recommended) vs 1,536 for `personahub_math_v5` and `personahub_math_interm_algebra`.
+- **N in FLOPs formulas:** matmul parameters per token (everything except the input embedding; LoRA adapters included), N = 1,327,630,336 for the LoRA learner.
+
+## Engineering settings from M0 (not tuned hyperparameters)
+
+- LoRA, max length 1,024: no gradient checkpointing; micro-batch budget 4,096 padded tokens (peak ≈ 17–18 GB); eval/probe micro-batch budget 16,384 tokens. Micro-batching doesn't change the gradient (decision 3).
+- Full FT (M5 only): 32-bit AdamW doesn't fit; use 8-bit AdamW (bitsandbytes), PLAN §9 fallback.
+
+## Frozen hyperparameters
+
+None yet (LR and τ are frozen in M2).
+
+## GPU-hours used
+
+| Milestone | GPU-hours |
+|---|---|
+| M0 | ≈ 0.3 (learnability, benchmark, pool embedding, smoke + timing runs) |

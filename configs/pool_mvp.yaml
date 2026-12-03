@@ -1,0 +1,17 @@
+# MVP pool (PLAN §0.1, §2; M0). Pending user approval of the pool composition.
+name: mvp
+pool_size: 10000          # includes 200 NOISE + 200 REPEAT
+n_clusters: 16
+max_len: 1024
+kodcode_share: 0.10
+kodcode_difficulties: [easy, medium]
+planted_share: 0.02
+repeat_originals: 20
+probes_per_cluster: 16
+n_loss_probes: 8
+n_wc_probes: 4
+eval_size: 500            # MVP held-out eval (approved decision 5)
+eval_round_subset: 500    # MVP: the whole eval set every round
+dev_size: 500
+kodcode_heldout: 200      # M1 evaluates on 50 of these
+data_seed: 0

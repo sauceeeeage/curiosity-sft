@@ -1,0 +1,24 @@
+{
+  "rows_train_split": 484097,
+  "kept_instruct_by_difficulty": {
+    "easy": 137540,
+    "medium": 50675,
+    "hard": 38784
+  },
+  "reference_solution_check": {
+    "n": 300,
+    "pass_rate": 0.9833333333333333,
+    "status": {
+      "pass": 295,
+      "fail": 4,
+      "timeout": 1
+    },
+    "failed_ids": [
+      "Docs: Python310_16025_I",
+      "Filter_65236_I",
+      "Data_Structure_46297_I",
+      "Docs: Python310_15611_I",
+      "Filter_61186_I"
+    ]
+  }
+}

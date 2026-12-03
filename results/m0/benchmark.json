@@ -1,0 +1,186 @@
+{
+  "model": "allenai/OLMo-2-0425-1B",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "mem_cap_gb": 21.0,
+  "other_gpu_mem_mb_at_start": 2025,
+  "runs": [
+    {
+      "mode": "lora",
+      "optimizer": "adamw32",
+      "seqlen": 1024,
+      "grad_checkpointing": false,
+      "best": {
+        "micro_batch": 4,
+        "tokens_per_s": 11427.669094621388,
+        "peak_mem_gb": 17.81449728,
+        "step_s": 0.35842829942703247
+      }
+    },
+    {
+      "mode": "lora",
+      "optimizer": "adamw32",
+      "seqlen": 1024,
+      "grad_checkpointing": true,
+      "best": {
+        "micro_batch": 32,
+        "tokens_per_s": 7128.858269928229,
+        "peak_mem_gb": 12.581468672,
+        "step_s": 4.596528470516205
+      }
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw32",
+      "seqlen": 1024,
+      "grad_checkpointing": false,
+      "best": null
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw32",
+      "seqlen": 1024,
+      "grad_checkpointing": true,
+      "best": null
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw8",
+      "seqlen": 1024,
+      "grad_checkpointing": false,
+      "best": {
+        "micro_batch": 2,
+        "tokens_per_s": 8625.112111747763,
+        "peak_mem_gb": 19.548878848,
+        "step_s": 0.23744618892669678
+      }
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw8",
+      "seqlen": 1024,
+      "grad_checkpointing": true,
+      "best": {
+        "micro_batch": 16,
+        "tokens_per_s": 7458.898867979741,
+        "peak_mem_gb": 17.501672448,
+        "step_s": 2.196570873260498
+      }
+    },
+    {
+      "mode": "lora",
+      "optimizer": "adamw32",
+      "seqlen": 2048,
+      "grad_checkpointing": false,
+      "best": {
+        "micro_batch": 2,
+        "tokens_per_s": 11328.89637970424,
+        "peak_mem_gb": 17.820362752,
+        "step_s": 0.3615533113479614
+      }
+    },
+    {
+      "mode": "lora",
+      "optimizer": "adamw32",
+      "seqlen": 2048,
+      "grad_checkpointing": true,
+      "best": {
+        "micro_batch": 16,
+        "tokens_per_s": 7003.285361363537,
+        "peak_mem_gb": 12.582525952,
+        "step_s": 4.678946852684021
+      }
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw32",
+      "seqlen": 2048,
+      "grad_checkpointing": false,
+      "best": null
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw32",
+      "seqlen": 2048,
+      "grad_checkpointing": true,
+      "best": null
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw8",
+      "seqlen": 2048,
+      "grad_checkpointing": false,
+      "best": {
+        "micro_batch": 1,
+        "tokens_per_s": 8268.924602764913,
+        "peak_mem_gb": 19.549927424,
+        "step_s": 0.24767428636550903
+      }
+    },
+    {
+      "mode": "full",
+      "optimizer": "adamw8",
+      "seqlen": 2048,
+      "grad_checkpointing": true,
+      "best": {
+        "micro_batch": 8,
+        "tokens_per_s": 7290.154687397229,
+        "peak_mem_gb": 17.502729216,
+        "step_s": 2.2474145889282227
+      }
+    }
+  ],
+  "precision_lora": {
+    "trainable_dtypes": [
+      "torch.float32"
+    ],
+    "frozen_dtypes": [
+      "torch.bfloat16"
+    ],
+    "n_trainable": 48234496,
+    "n_total": 1533151232,
+    "autocast": "bfloat16",
+    "attention": "sdpa"
+  },
+  "forward_only": {
+    "1024": {
+      "micro_batch": 16,
+      "tokens_per_s": 24078.486490217645
+    },
+    "2048": {
+      "micro_batch": 16,
+      "tokens_per_s": 23194.65001333019
+    }
+  },
+  "generation_hf": [
+    {
+      "n": 128,
+      "prompt_tokens": 9086,
+      "generated_tokens": 22941,
+      "seconds": 17.22981548309326,
+      "gen_tokens_per_s": 1331.4710202503811,
+      "batch_size": 32,
+      "max_new_tokens": 384,
+      "peak_mem_gb": 5.1985792
+    },
+    {
+      "n": 128,
+      "prompt_tokens": 9086,
+      "generated_tokens": 22356,
+      "seconds": 21.42876410484314,
+      "gen_tokens_per_s": 1043.2706193703114,
+      "batch_size": 64,
+      "max_new_tokens": 384,
+      "peak_mem_gb": 7.426002944
+    },
+    {
+      "n": 128,
+      "prompt_tokens": 9086,
+      "generated_tokens": 22817,
+      "seconds": 15.496289014816284,
+      "gen_tokens_per_s": 1472.4170398593012,
+      "batch_size": 128,
+      "max_new_tokens": 384,
+      "peak_mem_gb": 11.815145984
+    }
+  ]
+}

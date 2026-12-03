@@ -1,0 +1,14 @@
+# M1 MVP, RAND (also used for the M0 --fast-dev-run smoke test).
+exp: mvp
+method: rand
+mode: lora
+pool_dir: data/pools/mvp
+max_len: 1024
+budget:
+  mode: flops
+  examples: 2000          # MVP coreset (20% of the 10k pool)
+optim:
+  lr: 1.0e-4              # placeholder until the M2 LR search
+  batch_size: 64
+  microbatch_tokens: 4096   # M0 benchmark (LoRA, 1,024 tokens, no grad checkpointing)
+rounds: 7

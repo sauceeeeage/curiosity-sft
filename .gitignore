@@ -1,0 +1,32 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Secrets
+.env
+*.env
+.claude/settings.local.json
+
+# Large / generated outputs (never commit); anchored to the repo root so that
+# e.g. src/curiosity/data/ is not ignored
+/runs/
+/cache/
+/data/
+/checkpoints/
+/logs/
+/wandb/
+*.pt
+*.safetensors
+*.bin
+*.parquet
+*.arrow
+*.npy
+*.npz
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

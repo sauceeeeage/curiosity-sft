@@ -1,0 +1,7 @@
+exp: m0timing
+method: rand
+mode: lora
+pool_dir: data/pools/mvp
+budget: {mode: flops, examples: 2000}
+optim: {lr: 1.0e-4, batch_size: 64, microbatch_tokens: 4096}
+rounds: 7

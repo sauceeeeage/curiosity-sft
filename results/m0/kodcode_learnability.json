@@ -1,0 +1,50 @@
+{
+  "model": "allenai/OLMo-2-0425-1B-SFT",
+  "n_per_difficulty": 200,
+  "max_new_tokens": 768,
+  "decoding": "greedy",
+  "harness": "from solution import * + test; 10 s timeout",
+  "easy": {
+    "solve_rate": 0.24,
+    "n": 200,
+    "status": {
+      "fail": 129,
+      "pass": 48,
+      "timeout": 1,
+      "error": 22
+    },
+    "reference_failed_and_skipped": 1,
+    "newly_generated": 1,
+    "generation": {
+      "n": 1,
+      "prompt_tokens": 128,
+      "generated_tokens": 271,
+      "seconds": 2.233400583267212,
+      "gen_tokens_per_s": 121.3396298139932,
+      "peak_mem_gb": 3.04608256
+    },
+    "no_code_block": 27
+  },
+  "medium": {
+    "solve_rate": 0.11,
+    "n": 200,
+    "status": {
+      "fail": 139,
+      "error": 38,
+      "pass": 22,
+      "timeout": 1
+    },
+    "reference_failed_and_skipped": 5,
+    "newly_generated": 5,
+    "generation": {
+      "n": 5,
+      "prompt_tokens": 1565,
+      "generated_tokens": 1091,
+      "seconds": 3.743535280227661,
+      "gen_tokens_per_s": 291.43574678255777,
+      "peak_mem_gb": 3.727527936
+    },
+    "no_code_block": 14
+  },
+  "decision": "easy + medium"
+}
