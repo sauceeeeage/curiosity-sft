@@ -23,7 +23,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
-| M3 Exp 1a | starting Dec 3 (30 runs + seeds 3–4 for 4 methods + τ sensitivity + secondary budget + FULL) |
+| M3 Exp 1a | **running** since Dec 3 03:4x (tmux `m3`, `scripts/m3_queue.sh 4e-4`): 30 runs, then seeds 3–4, τ sensitivity, secondary budget, FULL |
 | M4 Exp 1b | not started (LP-solve, GOLD-solve × 3 seeds) |
 | M6 Exp 2 | not started (4 orders × 3 seeds + constant-LR arm 2 × 2) |
 | M7 Exp 3 | not started (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
@@ -184,7 +184,7 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 ## Frozen hyperparameters
 
 - **τ = 0.5** (decision 22; deliberate deviation from the rule's 1.0).
-- **LR:** frozen after the extra 4e-4 point (decision 21); see below.
+- **LR = 4e-4** (decision 21: the extra point won by the pre-set dev-loss rule, 0.9153 vs 0.9210 at 2e-4; frozen without further extension, although again at the edge of the grid). GSM8K-dev: 40.6% (vs 40.8% at 2e-4).
 - **WC-Count variant:** `wc_count_x1_A` (decision 23).
 - Fixed by PLAN: ε = 0.1, effective batch 64, warmup 3% then linear decay to 10%, LoRA r = 64 / α = 128 / all linear layers / dropout 0, max length 1,024, AdamW (0.9, 0.999), weight decay 0, grad clip 1.0.
 

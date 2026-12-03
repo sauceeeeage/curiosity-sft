@@ -362,6 +362,15 @@ class Run:
         for stream, n in state["lines"].items():
             self.log.truncate(stream, n)
 
+    def progress(self) -> float:
+        """Fraction of the budget used. Primary mode ("flops"): charged FLOPs / F, so
+        selection overhead counts. Secondary mode ("examples"): examples trained / the data
+        budget, with overhead reported separately (PLAN §8.2). The LR schedule and the
+        scoring rounds follow this fraction."""
+        if self.cfg["budget"]["mode"] == "examples":
+            return self.n_examples / self.cfg["budget"]["examples"]
+        return self.acct.charged() / self.F
+
     # ---------- main loop ----------
     def train(self, resume: bool) -> None:
         o = self.cfg["optim"]
@@ -375,8 +384,9 @@ class Run:
                                                 "resolved": self.resolved})
             self.measure(0)
         stop_after = self.cfg.get("debug_stop_after_round")
+        by_examples = self.cfg["budget"]["mode"] == "examples"
         while True:
-            frac = self.acct.charged() / self.F
+            frac = self.progress()
             if frac >= 1.0:
                 break
             lr = lr_at(frac, o["lr"], o["warmup_frac"], o["final_lr_frac"])
@@ -384,14 +394,19 @@ class Run:
                 g["lr"] = lr
             self.selector.progress = frac
             cand = self.selector.select(o["batch_size"])
-            remaining = self.F - self.acct.charged()
             keep, used = [], 0.0
-            for i in cand:
-                f = train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
-                if used + f > remaining:
-                    break
-                keep.append(i)
-                used += f
+            if by_examples:  # secondary budget: exactly N examples, overhead not counted
+                keep = cand[: self.cfg["budget"]["examples"] - self.n_examples]
+                used = sum(train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
+                           for i in keep)
+            else:  # primary budget: stop when charged FLOPs reach F
+                remaining = self.F - self.acct.charged()
+                for i in cand:
+                    f = train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
+                    if used + f > remaining:
+                        break
+                    keep.append(i)
+                    used += f
             if not keep:
                 break
             self.selector.update(keep)
@@ -408,14 +423,14 @@ class Run:
             self.log.log("metrics", {
                 "step": self.step, "loss": loss, "grad_norm": gnorm, "lr": lr,
                 "n_examples": len(keep), "tokens": ntok, "charged_flops": self.acct.charged(),
-                "frac_budget": self.acct.charged() / self.F,
+                "frac_budget": self.acct.charged() / self.F, "progress": self.progress(),
                 "peak_mem_gb": torch.cuda.max_memory_allocated() / 1e9,
                 "elapsed_s": time.time() - self.t0})
             self.peaks["train"] = max(self.peaks.get("train", 0.0),
                                       torch.cuda.max_memory_allocated() / 1e9)
             self.step += 1
             R = self.cfg["rounds"]
-            while self.next_round <= R and self.acct.charged() >= self.next_round / (R + 1) * self.F:
+            while self.next_round <= R and self.progress() >= self.next_round / (R + 1):
                 self.measure(self.next_round)
                 self.next_round += 1
                 self.save_ckpt()
@@ -432,8 +447,9 @@ class Run:
             "steps": self.step, "examples_trained": self.n_examples, "budget_flops": self.F,
             "charged_flops": self.acct.charged(),
             "charged_over_budget": self.acct.charged() / self.F,
-            "final_lr": lr_at(self.acct.charged() / self.F, o["lr"], o["warmup_frac"],
+            "final_lr": lr_at(min(self.progress(), 1.0), o["lr"], o["warmup_frac"],
                               o["final_lr_frac"]),
+            "budget_mode": self.cfg["budget"]["mode"],
             "final_target_loss": final["target_loss"], "generation_evals": gen,
             "peak_mem_gb": self.peaks, "wall_clock_s": time.time() - self.t0,
             "compute": self.acct.summary(),

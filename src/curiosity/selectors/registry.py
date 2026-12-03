@@ -13,6 +13,7 @@ def make_selector(method: str, cfg: dict) -> Selector:
     tau, eps = sel["tau"], sel["epsilon"]
     makers = {
         "rand": lambda: Rand(),
+        "full": lambda: Rand(),  # FULL: one pass over the whole pool in random order
         "unif": lambda: Unif(),
         "mid-ppl": lambda: MidPPL(),
         "static-e2h": lambda: StaticE2H(eps),

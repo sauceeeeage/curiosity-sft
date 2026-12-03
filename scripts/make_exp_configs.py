@@ -25,10 +25,11 @@ def main():
     ap.add_argument("--backend", choices=["vllm", "hf"], required=True)
     ap.add_argument("--tier", choices=["every_run", "every_run_subset"], required=True)
     ap.add_argument("--budget", type=int, default=10000)
+    ap.add_argument("--budget-mode", choices=["flops", "examples"], default="flops")
     args = ap.parse_args()
     shared = {
         "exp": args.exp, "mode": "lora", "pool_dir": "data/pools/main", "max_len": 1024,
-        "budget": {"mode": "flops", "examples": args.budget},
+        "budget": {"mode": args.budget_mode, "examples": args.budget},
         "optim": {"lr": args.lr, "batch_size": 64, "microbatch_tokens": 4096},
         "rounds": 7,
         "selection": {"tau": args.tau, "epsilon": 0.1, "wc_count_variant": args.wc_variant},
