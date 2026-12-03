@@ -1,0 +1,17 @@
+{
+  "n": 500,
+  "seed": 0,
+  "sha1": "b30d0cdece96312f55b6c46b55b211cb7394fc8d",
+  "generator": "src/curiosity/data/genmath.py",
+  "families": {
+    "travel": 172,
+    "money": 148,
+    "counting": 180
+  },
+  "steps": {
+    "2": 109,
+    "3": 137,
+    "4": 127,
+    "5": 127
+  }
+}

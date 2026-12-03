@@ -36,11 +36,14 @@ def main():
     args = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(TOK, local_files_only=True)
     pool_dir = args.pool_dir
+    adapter = None
     if args.run_dir:
         with open(os.path.join(args.run_dir, "config.yaml")) as f:
             cfg = yaml.safe_load(f)
         name, base, pool_dir = os.path.basename(args.run_dir.rstrip("/")), cfg["model"], cfg["pool_dir"]
-        model_dir = merge_lora(base, os.path.join(args.run_dir, "final"), TOK)
+        adapter = os.path.join(args.run_dir, "final")
+        # vLLM needs merged weights; HF evaluates the unmerged adapter, exactly as trained
+        model_dir = merge_lora(base, adapter, TOK) if args.backend == "vllm" else base
     else:
         name, model_dir = args.model.replace("/", "__"), args.model
     os.makedirs(args.out_dir, exist_ok=True)
@@ -56,11 +59,16 @@ def main():
             torch.use_deterministic_algorithms(True)
             model = AutoModelForCausalLM.from_pretrained(model_dir, dtype=torch.bfloat16,
                                                          attn_implementation="sdpa",
-                                                         local_files_only=True).cuda().eval()
+                                                         local_files_only=True)
+            if adapter:
+                from peft import PeftModel
+
+                model = PeftModel.from_pretrained(model, adapter)
+            model = model.cuda().eval()
             results, stats = evaluate(args.tier, pool_dir, tok, "hf", model=model,
                                       generations_path=gen_path)
     finally:
-        if args.run_dir:
+        if args.run_dir and args.backend == "vllm":
             cleanup(model_dir)
     summary = {"model": args.model or args.run_dir, "tier": args.tier, "backend": args.backend,
                "pool_dir": pool_dir, "generation": stats,

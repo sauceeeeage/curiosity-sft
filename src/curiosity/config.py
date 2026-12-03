@@ -79,4 +79,8 @@ def load_config(path: str | None, fast_dev_run: bool = False) -> dict:
     if fast_dev_run:
         cfg = _merge(cfg, FAST_DEV)
         cfg["exp"] = f"{cfg['exp']}-fastdev"
+    # YAML 1.1 reads "5e-5" (no decimal point) as a string; make numeric fields numeric.
+    for sect, key in [("optim", "lr"), ("optim", "eps"), ("optim", "weight_decay"),
+                      ("optim", "grad_clip"), ("selection", "tau"), ("selection", "epsilon")]:
+        cfg[sect][key] = float(cfg[sect][key])
     return cfg

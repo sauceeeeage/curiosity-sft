@@ -30,6 +30,21 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M5 Full-FT repeat | not started (if time) |
 | M8 Joint | teammate |
 
+## M2 plan
+
+- [x] Main pool: 50k (48k real + 1k NOISE + 1k REPEAT), K = 32, 13-gram decontamination (GSM8K test, MATH-500, HumanEval+, MBPP+, IFEval, 500 GSM8K-train dev problems); purity and per-cluster checkable share (decision 16)
+- [x] Exp 1a selectors: UNIF, MID-PPL, STATIC-E2H, LP-abs, GOLD-ref, WC-Adam, WC-Count (+ RAND, HIGH-LOSS, LP-rel); WC numbers (all variants, A/B split); unit tests; fast-dev on the MVP pool
+- [x] Eval tiers wired: every-run (GSM8K test, generated math 500, IFEval, KodCode 200), HF-subset fallback, finalists (MATH-500, HumanEval+, MBPP+ via EvalPlus test suites in our sandbox), dev (500 GSM8K train); generated math set built
+- [x] vLLM environment + check (200 GSM8K): **gap 1.5 points (fails by 0.5)**; full-set evidence 1.14 points → decision for the user
+- [x] OLMES environment installed
+- [ ] OLMES harness check (GSM8K, AI2-SFT)
+- [ ] (running in tmux `tune`, started Dec 3 00:50; LR 5e-5 done) Tuning at half budget on dev: LR {5e-5, 1e-4, 2e-4} (RAND), τ {0.25, 0.5, 1.0} (LP-rel); freeze
+- [ ] WC check on the τ = 0.5 run (logging only); propose the WC-Count variant
+- [ ] Check-5b information (NOISE/REPEAT by round) on the τ = 0.5 run
+- [ ] (queued in tmux `after`, starts when tuning ends) One-time caches for the main pool: round-0 probe losses, AI2-SFT reference probe losses, MID-PPL pool scores; `results/one_time_costs.csv`
+- [ ] Eval numbers for the base model and AI2-SFT; merge-fidelity check (vLLM vs HF on a trained LoRA run)
+- [ ] Time per run, measured overhead, GPU-hour estimate; Exp 1a configs + queue command; `docs/reports/M2.md`
+
 ## M1 plan
 
 - [x] One-time cache (keyed by model + token-id hash): base-model round-0 probe and eval-subset losses; AI2-SFT reference probe losses; `results/one_time_costs.csv`

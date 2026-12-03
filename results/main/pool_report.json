@@ -1,0 +1,124 @@
+{
+  "sizes": {
+    "pool": 50000,
+    "pool_real": 48000,
+    "noise": 1000,
+    "repeat": 1000,
+    "probes": 544,
+    "eval": 2000,
+    "eval_round_subset": 500,
+    "dev": 1000,
+    "kodcode_heldout": 200
+  },
+  "pool_mean_tokens": 483.14436,
+  "decontamination": {
+    "n": 13,
+    "benchmark_ngrams": 277727,
+    "flagged_by_benchmark": {
+      "mbppplus": 93,
+      "humanevalplus": 37,
+      "math500": 28,
+      "gsm8k_train_dev": 102,
+      "gsm8k_test": 2
+    },
+    "flagged_by_pool_source": {
+      "ai2-adapt-dev/evol_codealpaca_heval_decontaminated": 50,
+      "ai2-adapt-dev/flan_v2_converted": 42,
+      "ai2-adapt-dev/numinamath_tir_math_decontaminated": 35,
+      "ai2-adapt-dev/personahub_code_v2_34999": 4,
+      "ai2-adapt-dev/personahub_math_v5_regen_149960": 16,
+      "ai2-adapt-dev/tulu_v3.9_open_math_2_gsm8k_50k": 41,
+      "ai2-adapt-dev/tulu_v3.9_personahub_math_interm_algebra_20k": 1,
+      "ai2-adapt-dev/tulu_v3.9_wildchat_100k": 1,
+      "kodcode": 68,
+      "kodcode_heldout": 4
+    },
+    "top_ngrams": [
+      [
+        "else dp i j max dp i 1 j dp i j 1",
+        19
+      ],
+      [
+        "x 1 y 1 x 2 y 2 and x 3 y 3",
+        10
+      ],
+      [
+        "for i in range m 1 for j in range n 1 if",
+        8
+      ],
+      [
+        "for i in range len arr for j in range i 1 len",
+        6
+      ],
+      [
+        "for i in range n for j in range i 1 n if",
+        6
+      ],
+      [
+        "0 for i in range n for j in range i 1 n",
+        6
+      ],
+      [
+        "for i in range 1 n dp i 0 dp i 1 0",
+        6
+      ],
+      [
+        "in range m 1 for i in range m 1 for j in",
+        5
+      ],
+      [
+        "the sum of the lengths of any two sides must be greater than",
+        5
+      ],
+      [
+        "j dp i j dp i 1 j 1 2 else dp i",
+        5
+      ],
+      [
+        "dp i j dp i 1 j else dp i j dp i",
+        5
+      ],
+      [
+        "if a b c or a c b or b c a return",
+        4
+      ],
+      [
+        "for i in range 2 int math sqrt n 1 if n i",
+        4
+      ],
+      [
+        "from typing import list def intersperse numbers list int delimeter int list int",
+        3
+      ],
+      [
+        "for i in range len lst if i 2 0 and lst i",
+        3
+      ]
+    ]
+  },
+  "purity_size_weighted": 0.6066041666666667,
+  "clusters_with_>=80pct_checkable_probes": 4,
+  "clusters_with_>=50pct_checkable_probes": 9,
+  "composition": {
+    "ai2-adapt-dev/coconot_converted": 567,
+    "ai2-adapt-dev/evol_codealpaca_heval_decontaminated": 5526,
+    "ai2-adapt-dev/flan_v2_converted": 4657,
+    "ai2-adapt-dev/no_robots_converted": 476,
+    "ai2-adapt-dev/numinamath_tir_math_decontaminated": 3285,
+    "ai2-adapt-dev/oasst1_converted": 357,
+    "ai2-adapt-dev/personahub_code_v2_34999": 1802,
+    "ai2-adapt-dev/personahub_ifdata_manual_seed_v3_29980": 1576,
+    "ai2-adapt-dev/personahub_math_v5_regen_149960": 7779,
+    "ai2-adapt-dev/tulu_v3.9_open_math_2_gsm8k_50k": 2570,
+    "ai2-adapt-dev/tulu_v3.9_personahub_math_interm_algebra_20k": 1010,
+    "ai2-adapt-dev/tulu_v3.9_sciriff_10k": 516,
+    "ai2-adapt-dev/tulu_v3.9_synthetic_finalresp_wildguardmixtrain_decontaminated_50k": 2558,
+    "ai2-adapt-dev/tulu_v3.9_table_gpt_5k": 263,
+    "ai2-adapt-dev/tulu_v3.9_wildchat_100k": 5154,
+    "ai2-adapt-dev/tulu_v3.9_wildjailbreak_decontaminated_50k": 2569,
+    "allenai/tulu-3-sft-personas-math-grade": 2558,
+    "kodcode": 4777,
+    "planted/noise": 1000,
+    "planted/repeat": 1000
+  }
+}

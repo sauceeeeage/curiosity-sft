@@ -5,6 +5,6 @@ mode: lora
 pool_dir: data/pools/main
 max_len: 1024
 budget: {mode: flops, examples: 5000}   # half of the 10k one-week budget
-optim: {lr: 2e-4, batch_size: 64, microbatch_tokens: 4096}
+optim: {lr: 2.0e-4, batch_size: 64, microbatch_tokens: 4096}
 rounds: 7
 eval: {split: dev, tier: dev, backend: hf}   # dev split loss + 500 GSM8K-train problems
