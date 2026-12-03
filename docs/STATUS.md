@@ -23,13 +23,24 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
-| M3 Exp 1a | **running** since Dec 3 03:4x (tmux `m3`, `scripts/m3_queue.sh 4e-4`): 30 runs, then seeds 3–4, τ sensitivity, secondary budget, FULL |
-| M4 Exp 1b | not started (LP-solve, GOLD-solve × 3 seeds) |
-| M6 Exp 2 | not started (4 orders × 3 seeds + constant-LR arm 2 × 2) |
-| M7 Exp 3 | not started (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
+| M3 Exp 1a | **report ready, awaiting approval** (Dec 3); report `docs/reports/M3.md`; 45 runs, best measure = WC-Count |
+| M4 Exp 1b | being built on branch `m4-m7-build` (decision 28); LP-solve, GOLD-solve × 3 seeds |
+| M6 Exp 2 | to be built on branch `m4-m7-build` after M4 (4 orders × 3 seeds + constant-LR arm 2 × 2) |
+| M7 Exp 3 | to be built on branch `m4-m7-build` after M6 (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
 | M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | teammate |
+
+## M3 plan
+
+- [x] Exp 1a queue: 10 methods × seeds 0–2 (30 runs), seed-major; no crashes
+- [x] Best measure by decision 26: **WC-Count** (0.8586; WC-Adam 0.8589, GOLD-ref 0.8590)
+- [x] Additions (decision 27): seeds 3–4 for RAND, UNIF, LP-rel, WC-Count; τ sensitivity (0.25, 1.0); secondary budget (exactly 10k); FULL (50k)
+- [x] Finalists (MATH-500, HumanEval+, MBPP+): top 3 by mean final target loss other than RAND (UNIF, WC-Count, HIGH-LOSS) + RAND, seeds 0–2
+- [x] Tables (`scripts/m3_results.py` → `results/exp1a/`, `results/tables/exp1a_table1.tex`), F1, F2, appendix figures (`scripts/make_figures.py --exp exp1a`)
+- [x] IFEval/EOS check requested by the user (CPU only): no EOS problem (`results/exp1a/ifeval_eos_check.json`)
+- [x] `docs/reports/M3.md`; commit
+- [ ] User approval; push; tag `m3`
 
 ## M2 plan
 
@@ -137,6 +148,15 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     5. M9 (7B scale check), after M7: QLoRA on OLMo-2-1124-7B, RAND vs LP-rel vs the best measure, 2 seeds. Measure the time per run first; ask before launching if it is over about 1.5 h per run.
     Still deferred: GRPO (M10), SPACE, GOLD-self as a selector, LOW-LOSS, M11.
 
+## Approved during M3 (Dec 3, 2026)
+
+28. **Exception to CLAUDE.md rule 1: build M4, M6 and M7 ahead, before M3 is approved**, on the branch `m4-m7-build` in its own git worktree (`../curiosity-sft-m4m7`). Rules:
+    - Don't touch the main folder, its `.venv`, the vLLM environment or the M3 queue's tmux session while the queue runs (the queue starts a fresh process per run, so edits in the main folder would change later runs).
+    - No GPU use from the branch until the queue has finished: no model loading, no GPU tests. CPU-only unit tests are fine.
+    - Don't change how existing code behaves (training loop, existing selectors, accounting, data order): Exp 2's replays and Exp 3's SELF reuse Exp 1a runs. If shared code must change, add a regression test showing that an existing Exp 1a config still gives the identical selection sequence and losses.
+    - Build in run order: M4, then M6, then M7 (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND).
+    - Nothing from the branch runs, merges or is pushed until the user approves M3. After that: merge, run the full test suite including the GPU tests, then the usual report and approval for each milestone.
+
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
 Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 min for a full-budget LoRA run (training + logging + vLLM eval); ≈ 20 min with solve-rate generation.
@@ -158,8 +178,8 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 
 | Day | Date | Plan |
 |---|---|---|
-| 1 | Thu Dec 3 | M2 approved; M3 queue starts (≈ 13.4 h: Exp 1a + additions); build M4/M6 pieces |
-| 2 | Fri Dec 4 | M3 report; M4 (≈ 2 h) and M6 (≈ 4 h) runs; build M7 pieces |
+| 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report (done); build M4/M6/M7 pieces on the branch (decision 28) |
+| 2 | Fri Dec 4 | M4 (≈ 2 h) and M6 (≈ 4 h) runs; M7 one-time teacher work |
 | 3 | Sat Dec 5 | M7 runs (≈ 4.7 h); M5 overnight (≈ 2.2 h) |
 | 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
 | 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
@@ -195,3 +215,4 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | M0 | ≈ 0.3 (learnability, benchmark, pool embedding, smoke + timing runs) |
 | M1 | ≈ 0.8 (6 MVP runs, GPU determinism tests ×2, 4k debugging run, smoke tests) |
 | M2 | ≈ 2.2 (6 tuning runs 1.1, one-time caches 0.2, reference/check evals 0.3, OLMES, smoke + GPU tests) |
+| M3 | ≈ 10.6 (45 runs 10.2 h at 12.3 min per full-budget run, FULL 44 min; finalist evals 0.4 h) |
