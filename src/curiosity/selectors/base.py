@@ -44,6 +44,15 @@ class Selector:
     def update(self, selected: list[int]) -> None:
         pass
 
+    def clusters_to_probe(self, r: int) -> list[int] | None:
+        """Clusters to probe at round r (None = all). Only T-LEARN probes a subset."""
+        return None
+
+    def pop_costs(self) -> dict:
+        """Charged work done by the selector itself since the last call (teachers only):
+        {category: (flops, tokens, gpu_seconds)}; keys starting with "_" are logged only."""
+        return {}
+
     def state_dict(self) -> dict:
         return {"rng": self.rng.bit_generator.state}
 

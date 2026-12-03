@@ -186,6 +186,24 @@ class Run:
             rp = cfg["replay"]
             ctx["replay_source"] = load_source(find_source_run(
                 rp.get("source_root", "runs"), rp["source_exp"], rp["source_method"], self.seed))
+        tcfg = cfg.get("teacher") or {}  # Exp 3 teachers
+        if cfg["method"] == "t-excess":
+            tkey = onetime.tokens_hash(self.loss_probes_full, {"max_len": cfg["max_len"],
+                                                               "precision": tcfg["excess_precision"]})
+            hit = onetime.load("probe_loss_teacher", tcfg["excess_model"], tkey)
+            if hit is None:
+                raise RuntimeError("teacher probe losses missing: run scripts/one_time_teacher.py "
+                                   f"--pool-dir {cfg['pool_dir']} --precision {tcfg['excess_precision']}")
+            ctx["teacher_loss"] = by_cluster(self.loss_probes_full, np.array(hit["sums"]),
+                                             np.array(hit["counts"]))
+        if cfg["method"] == "t-learn":
+            ctx["cluster_pca"] = np.load(os.path.join(cfg["pool_dir"], "cluster_features.npz"))["pca"]
+        if cfg["method"] in ("t-llm", "t-llm-blind"):
+            from curiosity.selectors.judge import Judge
+            from curiosity.selectors.teachers_llm import load_descriptions
+
+            ctx["judge"] = Judge(tcfg["judge_model"], tcfg["judge_precision"])
+            ctx["cluster_descriptions"] = load_descriptions(cfg["pool_dir"], tcfg["judge_model"])
         if cfg["method"] in ("mid-ppl", "order-easy-to-hard"):
             pkey = onetime.tokens_hash(self.pool, {"max_len": cfg["max_len"]})
             hit = onetime.load("pool_loss_base", cfg["model"], pkey)
@@ -221,12 +239,13 @@ class Run:
                                   else "round-0 target loss (logging), all runs"))
         return s, c
 
-    def _losses_with_wc(self, category: str):
+    def _losses_with_wc(self, category: str, P: TokenizedSet | None = None):
         """Probe losses plus WC numbers per cluster (PLAN §4). The 4 WC probes of each
         cluster get a forward pass with gradients (which also gives their probe loss) and
         a backward pass; only the backward is extra. The other loss probes are measured
-        without gradients. The optimizer state is not touched."""
-        P = self.probes
+        without gradients. The optimizer state is not touched. `P`: the probes to measure
+        (default all; T-LEARN passes the clusters it probes this round)."""
+        P = self.probes if P is None else P
         wcmask = P.frame["wc_probe"].to_numpy()
         s, c = np.zeros(len(P)), np.zeros(len(P))
         rest_idx = np.nonzero(~wcmask)[0]
@@ -260,6 +279,20 @@ class Run:
                 self.model.zero_grad(set_to_none=True)
             self.acct.add(wc_cat, backward_flops(self.n_mm, tok, self.cfg["mode"]), tok)
         return s, c, wc
+
+    def _selector_costs(self, r: int, sc: dict | None) -> None:
+        """Charge the selector's own work (teachers) and log what a teacher decided."""
+        rec = {"round": r, **(sc.get("log", {}) if sc else {})}
+        for cat, v in self.selector.pop_costs().items():
+            if cat.startswith("_"):
+                rec[cat[1:]] = v
+            else:
+                flops, tokens, gpu_s = v
+                self.acct.add(cat, flops, tokens)
+                self.acct.gpu_s[cat] += gpu_s
+                rec[f"{cat}_flops"], rec[f"{cat}_gpu_s"] = flops, gpu_s
+        if len(rec) > 1:
+            self.log.log("teacher", rec)
 
     def _solve_rates(self, r: int, final: bool) -> dict[int, float]:
         """Exp 1b solve rates (train/solve.py). Round 0 is the base model (LoRA's B starts
@@ -297,25 +330,31 @@ class Run:
         torch.cuda.reset_peak_memory_stats()
         cat = "one_time" if r == 0 else ("logging" if final else self.probe_cat)
         wc = None
+        sub = None if (r == 0 or final) else self.selector.clusters_to_probe(r)
+        P = self.probes if sub is None else self.probes.subset(np.isin(self.probes.clusters, sub))
         if r > 0 and not final and (self.selector.needs_wc or self.cfg["wc_logging"]):
-            s, c, wc = self._losses_with_wc(cat)
+            s, c, wc = self._losses_with_wc(cat, P)
         else:
-            s, c = self._losses(self.probes, cat, "probe_loss_round0" if r == 0 else None)
-        pl = by_cluster(self.probes, s, c)
+            s, c = self._losses(P, cat, "probe_loss_round0" if r == 0 else None)
+        pl = by_cluster(P, s, c)
         stats = {"probe_loss": pl, "wc": wc}
         solve = None
         if self.selector.needs_solve:
             solve = self._solve_rates(r, final)
             stats["solve_rate"] = solve
         sc = None if final else self.selector.score_round(r, stats)
-        for cl, v in pl.items():
-            rec = {"round": r, "final": final, "cluster": cl, "probe_loss": v,
+        self._selector_costs(r, sc)
+        clusters = list(pl) if sub is None or sc is None else list(range(len(sc["p"])))
+        for cl in clusters:
+            rec = {"round": r, "final": final, "cluster": cl, "probe_loss": pl.get(cl),
                    "logging_only": final or not self.selector.uses_rounds,
                    "charged_flops": self.acct.charged()}
             if sc is not None:
                 rec.update(raw_score=float(sc["raw"][cl]), rank_score=float(sc["rank"][cl]),
                            p=float(sc["p"][cl]), active=bool(sc["active"][cl]))
-            if wc is not None:
+            if sub is not None:
+                rec["probed"] = cl in pl
+            if wc is not None and cl in wc:
                 rec.update(wc[cl])
             if solve is not None and cl in solve:
                 rec["solve_rate"] = solve[cl]
