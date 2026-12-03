@@ -38,7 +38,8 @@ def make_selector(method: str, cfg: dict) -> Selector:
     makers["t-llm"] = lambda: TLLM(eps, t["k"], t["shortlist"])
     makers["t-llm-blind"] = lambda: TLLMBlind(eps, t["k"], t["shortlist"])
     for order in ORDERS:  # Exp 2 order replay; `replay.lr` picks source or constant LR
-        makers[f"order-{order}"] = (lambda o=order: Replay(o, (cfg.get("replay") or {}).get("lr", "source")))
+        makers[f"order-{order}"] = (lambda o=order: Replay(o, (cfg.get("replay") or {}).get("lr", "source"),
+                                                           cfg["optim"]["warmup_frac"]))
     if method not in makers:
         raise ValueError(f"selector {method!r} is not implemented yet")
     return makers[method]()

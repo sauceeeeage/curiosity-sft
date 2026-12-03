@@ -2,14 +2,15 @@
 
 The teacher (allenai/OLMo-2-1124-7B-SFT) uses the same tokenizer and chat template as the
 1B models (checked: identical token ids on all 544 probes), so it scores exactly the
-learner's probe tokens. Precision: 4-bit (bitsandbytes NF4) by default, as PLAN §7 says;
-bf16 needs about 15 GB and fits for forward-only scoring (STATUS decision 12 proposes it).
+learner's probe tokens. Precision: bf16 by default (approved, decision 29.9; about 15 GB,
+fits for forward-only scoring); `--precision 4bit` (bitsandbytes NF4) is PLAN §7's original.
+Run it while no other job uses the GPU.
 N for the FLOPs count follows decision 15: matmul weights only, no input embedding.
 
 Cached under cache/one_time/ (item `probe_loss_teacher`) and logged in
 results/one_time_costs.csv. Writes results/<pool>/teacher_probe_losses.csv.
 
-Usage: uv run python scripts/one_time_teacher.py --pool-dir data/pools/main [--precision bf16]
+Usage: uv run python scripts/one_time_teacher.py --pool-dir data/pools/main [--precision 4bit]
 """
 
 import argparse
@@ -49,7 +50,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pool-dir", default="data/pools/main")
     ap.add_argument("--model", default=TEACHER)
-    ap.add_argument("--precision", choices=["4bit", "bf16"], default="4bit")
+    ap.add_argument("--precision", choices=["4bit", "bf16"], default="bf16")
     ap.add_argument("--max-len", type=int, default=1024)
     args = ap.parse_args()
     torch.use_deterministic_algorithms(True, warn_only=args.precision == "4bit")

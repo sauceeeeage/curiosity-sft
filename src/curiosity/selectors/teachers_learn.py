@@ -4,10 +4,10 @@ so the learner only has to probe some clusters each round.
 SELF is the best Exp 1a measure (WC-Count, decision 26). In words, each round r:
 1. Round 1: probe every cluster (no teacher yet).
 2. From round 2 on: a ridge regression, trained on every (features → observed score) pair
-   seen so far, predicts every active cluster's score. Only some clusters are probed:
-   the 25% with the highest predictions, plus 10% chosen at random among the rest (PLAN:
-   "its top predictions, plus 10% chosen at random"). Probing fewer clusters is where the
-   compute is saved.
+   seen so far, predicts every active cluster's score. Only about 25% of the active
+   clusters are probed in total (decision 29.8): 10% chosen at random, and the rest
+   (about 15%) the clusters with the highest predictions (PLAN: "its top predictions,
+   plus 10% chosen at random"). Probing fewer clusters is where the compute is saved.
 3. Probed clusters use their measured score (and become new training pairs); the others
    use the prediction. Then the usual rank → softmax(rank/τ) + ε mix picks the data.
 
@@ -96,8 +96,9 @@ class TLearn(ScoreSelector):
         predict, flops = ridge_fit(np.array(self.X), np.array(self.y), self.alpha)
         self.cost_flops += flops + 2.0 * self.pending[r].size
         self.pred[r] = predict(self.pending[r])
-        n_top = max(1, math.ceil(self.probe_frac * len(active)))
+        n_all = max(2, math.ceil(self.probe_frac * len(active)))  # the total probed
         n_rand = max(1, math.ceil(self.random_frac * len(active)))
+        n_top = max(1, n_all - n_rand)
         order = active[np.argsort(-self.pred[r][active], kind="stable")]
         top = list(order[:n_top])
         rest = [c for c in active if c not in top]

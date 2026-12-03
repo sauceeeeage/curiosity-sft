@@ -25,7 +25,7 @@ teacher:
   probe_frac: 0.25
   random_frac: 0.1
   excess_model: allenai/OLMo-2-1124-7B-SFT
-  excess_precision: 4bit
+  excess_precision: bf16
   judge_model: allenai/Olmo-3-7B-Instruct
   judge_precision: 4bit
   k: 8

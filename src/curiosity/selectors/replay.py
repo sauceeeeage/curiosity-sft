@@ -12,9 +12,10 @@ The list is cut back into steps of the source's step sizes, so every order has t
 number of steps with the same number of examples per step.
 
 Learning rate: by default each step gets the learning rate the source used at that step
-(metrics.jsonl). The constant-LR arm (`replay.lr: constant`) uses one learning rate for
-every step instead: the mean of the source's per-step learning rates, so the total
-step size is the same.
+(metrics.jsonl). The constant-LR arm (`replay.lr: constant`, decision 29.7) keeps the
+source's 3% warmup and then holds one learning rate: the mean of the source's per-step
+learning rates. (The warmup ramps to that mean, so the summed step size is ~1.5% below
+the source's.)
 
 Scoring rounds (target-loss measurements, logging only) happen after the same steps as
 in the source: the replay reports the source's training progress for each step.
@@ -76,10 +77,10 @@ def reorder(steps: list[list[str]], order: str, rng: np.random.Generator,
 class Replay(Selector):
     uses_rounds = False
 
-    def __init__(self, order: str, lr_mode: str = "source"):
+    def __init__(self, order: str, lr_mode: str = "source", warmup_frac: float = 0.03):
         if order not in ORDERS or lr_mode not in ("source", "constant"):
             raise ValueError((order, lr_mode))
-        self.order, self.lr_mode = order, lr_mode
+        self.order, self.lr_mode, self.warmup = order, lr_mode, warmup_frac
         self.name = f"order-{order}"
 
     def prepare(self, ctx: dict) -> None:
@@ -92,7 +93,11 @@ class Replay(Selector):
                       for s in reorder(src["steps"], self.order, self.rng, diff)]
         self.lrs = list(src["lr"])
         if self.lr_mode == "constant":
-            self.lrs = [float(np.mean(src["lr"]))] * len(self.lrs)
+            # same warmup as the source (the loop's lr_at, on the progress before each
+            # step), then hold the mean of the source's learning rates
+            c = float(np.mean(src["lr"]))
+            before = [0.0] + list(src["progress"])[:-1]
+            self.lrs = [c * max(f, 1e-3) / self.warmup if f < self.warmup else c for f in before]
         self.src_progress = list(src["progress"])
         self.source_dir = src["dir"]
         self.pos = 0

@@ -72,8 +72,9 @@ def test_t_learn_probes_all_in_round_1_then_a_subset():
     assert np.allclose(out["raw"], true)
     sel.select(32)
     sub = sel.clusters_to_probe(2)
-    n_top, n_rand = math.ceil(0.25 * N), math.ceil(0.10 * N)
-    assert len(sub) == n_top + n_rand
+    n_all, n_rand = math.ceil(0.25 * N), math.ceil(0.10 * N)  # 25% in total, 10% of it random
+    n_top = n_all - n_rand
+    assert len(sub) == n_all
     pred = sel.pred[2]
     top = list(np.argsort(-pred, kind="stable")[:n_top])
     assert set(top) <= set(sub)

@@ -23,10 +23,10 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
-| M3 Exp 1a | **report ready, awaiting approval** (Dec 3); report `docs/reports/M3.md`; 45 runs, best measure = WC-Count |
-| M4 Exp 1b | being built on branch `m4-m7-build` (decision 28); LP-solve, GOLD-solve × 3 seeds |
-| M6 Exp 2 | to be built on branch `m4-m7-build` after M4 (4 orders × 3 seeds + constant-LR arm 2 × 2) |
-| M7 Exp 3 | to be built on branch `m4-m7-build` after M6 (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
+| M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
+| M4 Exp 1b | **in progress** (built ahead, merged Dec 3); LP-solve, GOLD-solve × 3 seeds |
+| M6 Exp 2 | built (merged Dec 3); not run (4 orders × 3 seeds + constant-LR arm 2 × 2) |
+| M7 Exp 3 | built (merged Dec 3); not run (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
 | M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | teammate |
@@ -40,7 +40,8 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Tables (`scripts/m3_results.py` → `results/exp1a/`, `results/tables/exp1a_table1.tex`), F1, F2, appendix figures (`scripts/make_figures.py --exp exp1a`)
 - [x] IFEval/EOS check requested by the user (CPU only): no EOS problem (`results/exp1a/ifeval_eos_check.json`)
 - [x] `docs/reports/M3.md`; commit
-- [ ] User approval; push; tag `m3`
+- [x] User approval (Dec 3); pushed; tagged `m3`
+- [ ] Report revisions (decision 29.1–29.5): macro target loss as an exploratory column incl. seeds 3–4; soften reason 1; multiple-comparisons sentence; MID-PPL finalists; wording
 
 ## M2 plan
 
@@ -156,6 +157,21 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     - Don't change how existing code behaves (training loop, existing selectors, accounting, data order): Exp 2's replays and Exp 3's SELF reuse Exp 1a runs. If shared code must change, add a regression test showing that an existing Exp 1a config still gives the identical selection sequence and losses.
     - Build in run order: M4, then M6, then M7 (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND).
     - Nothing from the branch runs, merges or is pushed until the user approves M3. After that: merge, run the full test suite including the GPU tests, then the usual report and approval for each milestone.
+
+## Approved after M3 review (Dec 3, 2026)
+
+29. M3 approved; branch `m4-m7-build` merged into main (commit c9a344e). Decisions:
+    1. **Macro target loss** (every cluster weighted equally): an exploratory column, labeled "added after Exp 1a; not used for any decision". Also computed on seeds 3–4 alone and on all 5 seeds for RAND, UNIF, LP-rel and WC-Count. Seeds 3–4 played no part in any choice, so they are the fair check of WC-Count's macro edge (2 of 3 seeds); it is described as a hypothesis unless it holds there.
+    2. **Reason 1 softened:** UNIF trains on clusters equally but doesn't beat RAND on the macro loss either, so the natural-mix mismatch is only a partial explanation. The report leads with the bigger pattern: selection moves the loss by 0.001–0.004; 5× more data (FULL) moves it by 0.032.
+    3. **Multiple comparisons:** the report says how many "3 of 3 seeds" benchmark wins chance alone would give, so isolated wins are not read as effects. Target loss is different: every method loses to RAND on every seed.
+    4. **MID-PPL finalists** (3 seeds) are run too: it is the one method where loss and benchmarks disagree, and the loss-based finalist rule left it out.
+    5. **Wording:** describe what the methods do, not what they "know" (e.g. WC-Count skipping NOISE and REPEAT may follow from its preference for short examples and large gradients). Keep the length caveat for WC and LP-abs.
+    6. **M4:** solve-scored and loss-scored clusters are ranked separately (grouped ranks).
+    7. **M6 constant-LR arm:** the mean of the source run's learning rates, after the same 3% warmup (the warmup ramps to that mean, then it is held).
+    8. **T-LEARN:** about 25% of active clusters probed per round in total: 10% at random, the rest (about 15%) its top predictions. With 34 active clusters: 9 probed (4 random, 5 top).
+    9. **T-EXCESS teacher in bf16.** The one-time teacher scoring runs when no other job uses the GPU. The T-LLM judge stays 4-bit (it shares the GPU with the learner).
+    10. **Finalist rule** (top 3 by mean held-out target loss, other than RAND): confirmed.
+    11. **Proposed, not approved: junk-cluster stress test** (several NOISE clusters ≈ 20% of the pool; RAND, UNIF, LP-rel, GOLD-ref, WC-Count × 2 seeds; same clean held-out set). Design and metric to be fixed and approved before anything runs; priority before M9.
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 

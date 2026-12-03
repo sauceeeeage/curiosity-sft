@@ -31,7 +31,7 @@ def main():
     ap.add_argument("--replay-lr", choices=["source", "constant"], default="source")
     ap.add_argument("--teacher-target", default=None,
                     help="Exp 3: SELF measure (the best Exp 1a measure); adds the teacher block")
-    ap.add_argument("--excess-precision", choices=["4bit", "bf16"], default="4bit")
+    ap.add_argument("--excess-precision", choices=["4bit", "bf16"], default="bf16")
     ap.add_argument("--judge-precision", choices=["4bit", "bf16"], default="4bit")
     args = ap.parse_args()
     shared = {

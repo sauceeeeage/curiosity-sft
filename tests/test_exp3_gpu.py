@@ -74,7 +74,7 @@ def test_teacher_runs_and_resumes(method, tmp_path):
         n_act = 34
         for r in (2, 3):
             probed = [x for x in sc if x["round"] == r and x.get("probed")]
-            assert len(probed) == math.ceil(0.25 * n_act) + math.ceil(0.10 * n_act)
+            assert len(probed) == math.ceil(0.25 * n_act)  # 25% in total (decision 29.8)
         assert s["compute"]["flops"]["teacher"] > 0
     if method.startswith("t-llm"):
         tl = _jsonl(a, "teacher")

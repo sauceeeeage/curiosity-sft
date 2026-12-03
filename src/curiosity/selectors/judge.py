@@ -74,10 +74,9 @@ class Judge:
         self.model.eval()
         self.tok = AutoTokenizer.from_pretrained(self.model_name, local_files_only=True)
         if self.n_mm is None:  # 4-bit weights are packed: count from the config's shapes
-            from accelerate import init_empty_weights
             from transformers import AutoConfig
 
-            with init_empty_weights():
+            with torch.device("meta"):
                 meta = AutoModelForCausalLM.from_config(AutoConfig.from_pretrained(self.model_name))
             self.n_mm = matmul_params(meta)
         torch.cuda.synchronize()

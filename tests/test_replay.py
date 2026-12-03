@@ -40,9 +40,9 @@ def _source(lrs=(1e-4, 4e-4, 2e-4), progress=(0.3, 0.6, 0.99)):
     return {"dir": "src", "steps": STEPS, "lr": list(lrs), "progress": list(progress)}
 
 
-def _make(method, lr_mode="source", seed=0):
+def _make(method, lr_mode="source", seed=0, warmup=0.03):
     sel = make_selector(method, {"selection": {"tau": 0.5, "epsilon": 0.1},
-                                 "replay": {"lr": lr_mode}})
+                                 "replay": {"lr": lr_mode}, "optim": {"warmup_frac": warmup}})
     sel.init(_Pool(), np.random.default_rng(seed))
     sel.prepare({"replay_source": _source(), "pool_loss": np.array([DIFF[i] for i in _Pool.ids])})
     return sel
@@ -56,9 +56,15 @@ def test_replay_serves_source_steps_lr_and_progress():
     assert [sel.progress_after(k) for k in range(4)] == [0.0, 0.3, 0.6, 0.99]
 
 
-def test_constant_lr_arm_uses_the_mean_source_lr():
-    sel = _make("order-shuffled", lr_mode="constant")
-    assert np.allclose([sel.lr_at_step(k) for k in range(3)], np.mean([1e-4, 4e-4, 2e-4]))
+def test_constant_lr_arm_warms_up_then_holds_the_mean_source_lr():
+    from curiosity.train.loop import lr_at
+
+    c = np.mean([1e-4, 4e-4, 2e-4])
+    sel = _make("order-shuffled", lr_mode="constant")  # 3% warmup: only step 0 (progress 0)
+    assert np.allclose([sel.lr_at_step(k) for k in range(3)], [lr_at(0.0, c, 0.03, 0.1), c, c])
+    sel = _make("order-shuffled", lr_mode="constant", warmup=0.5)  # steps 0-1 start below 50%
+    want = [lr_at(f, c, 0.5, 0.1) for f in (0.0, 0.3)] + [c]
+    assert np.allclose([sel.lr_at_step(k) for k in range(3)], want) and want[1] == c * 0.3 / 0.5
 
 
 def test_easy_to_hard_by_base_loss_and_resume():
