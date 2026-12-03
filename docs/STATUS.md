@@ -21,9 +21,9 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | Milestone | State |
 |---|---|
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
-| M1 MVP | done, awaiting approval (check 5b decision); report `docs/reports/M1.md` |
-| M2 Full-scale pipeline | not started |
-| M3 Exp 1a | not started |
+| M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
+| M2 Full-scale pipeline | in progress |
+| M3 Exp 1a | not started (30 runs: 10 methods × 3 seeds, incl. UNIF) |
 | M4 Exp 1b | not started |
 | M6 Exp 2 | not started |
 | M7 Exp 3 | not started |
@@ -40,7 +40,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] One command runs all 6 MVP runs; one command makes MVP F1 and F2 from `runs/`
 - [x] AI2-SFT's loss on the NOISE probes: 12.73 (base 13.93, uniform 11.52), so GOLD-ref's "nothing learnable" rule won't fire for NOISE
 - [x] Acceptance checks: all pass except 5b at the 2k MVP budget (passes in a 4k debugging run); `docs/reports/M1.md`; commit
-- [ ] User decision on check 5b; approval; push; tag `m1`
+- [x] Check 5b accepted as an MVP-scale effect (Dec 3); approved; pushed; tagged `m1`
 
 ## M0 plan
 
@@ -85,6 +85,19 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 15. **N in the FLOPs formulas:** the parameters used in matrix multiplications for each token, i.e. every weight except the input embedding table (a lookup). LoRA adapters count for a LoRA learner: N = 1,327,630,336 for OLMo-2-0425-1B + LoRA r = 64. **The same rule applies to every model that does a pass, including the 7B teacher** (matmul weights only, no input embedding).
 16. **Checkable clusters (for M2 → M4):** in M2, report the share of checkable examples in *every* cluster at K = 32, not only the count above 80%. If fewer than 4 clusters pass 80%, propose options before M4 (e.g. a 50% threshold with solve-rate probes drawn only from checkable examples).
 17. **Time slack** (≈ 15 vs ≈ 24 GPU-hours estimated): kept as a buffer. Decide on the "if time" items after Exp 1a.
+
+## Approved after M1 review (Dec 3, 2026)
+
+18. **Check 5b** accepted as an MVP-scale effect (hand check + 4k debugging run validate the pipeline). In M2 it is information, not a gate: on one LP-rel τ-tuning run (K = 32), report by round
+    - NOISE: probe loss, rank and share, against RAND's share and the 1/34 uniform-over-clusters level;
+    - REPEAT: probe loss, rank and share, and the round it runs out (if it does), to tell "bored" from "ran out".
+19. **Scope change: UNIF is back in Exp 1a**, 3 seeds, as a 10th method in each seed block (Exp 1a = 30 runs). Reason: M1 showed that sampling by cluster on its own shifts training toward small clusters; UNIF separates "curiosity" from "cluster balancing".
+20. **New "if time" list**, run in this order only after Tier 1 and Tier 2 are done, and cut first if we fall behind:
+    a. Secondary budget: the best Exp 1a measure trained on exactly 10k examples, 2 seeds.
+    b. FULL: the whole 50k pool, 1 seed.
+    c. Exp 2 constant-LR arm: original vs shuffled, 2 seeds.
+    d. M5 full-FT repeat, as already planned.
+    Everything else stays deferred.
 
 ## Engineering settings from M0 (not tuned hyperparameters)
 
