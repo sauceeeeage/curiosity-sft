@@ -31,6 +31,19 @@ uv run python -m curiosity.run --config configs/mvp/rand.yaml --seed 0
 
 # ~2-minute smoke test
 uv run python -m curiosity.run --config configs/mvp/rand.yaml --seed 0 --fast-dev-run
+
+# a whole experiment queue (seed-major; skips finished runs, resumes crashed ones)
+tmux new -s mvp "uv run python scripts/run_queue.py --exp mvp --methods rand high-loss lp-rel --seeds 0 1"
+
+# figures and acceptance checks, from runs/ alone
+uv run python scripts/make_figures.py --exp mvp
+uv run python scripts/m1_checks.py --exp mvp
+
+# one-time reference-model probe losses (cached; costs in results/one_time_costs.csv)
+uv run python scripts/one_time_ref.py --pool-dir data/pools/mvp
+
+# opt-in GPU tests: determinism and checkpoint/resume (~4 min)
+RUN_GPU_TESTS=1 uv run pytest tests/test_determinism_gpu.py
 ```
 
 Each run writes `runs/<YYYYMMDD>_<exp>_<method>_s<seed>/` with `config.yaml`,

@@ -1,0 +1,28 @@
+{
+  "3_flops_within_1pct": true,
+  "3_lr_decay_finished": true,
+  "3_rand_trains_more_examples": true,
+  "4_target_loss_falls_under_rand": true,
+  "4_noise_never_meaningfully_below_uniform": true,
+  "4_noise_probe_min_minus_uniform": 0.535846195681577,
+  "5_noise_share_total_by_method": {
+    "high-loss": 0.10918971132085886,
+    "lp-rel": 0.06394049209062239,
+    "rand": 0.018709102421027166
+  },
+  "5_noise_share_after_round3_by_method": {
+    "high-loss": 0.11760078919208132,
+    "lp-rel": 0.044944820804195804,
+    "rand": 0.018613151330376942
+  },
+  "5_high_loss_more_noise_than_rand": true,
+  "5_lp_rel_noise_at_or_below_rand_after_round3": false,
+  "2_seeds_differ_per_method": {
+    "high-loss": true,
+    "lp-rel": true,
+    "rand": true
+  },
+  "7_total_wall_clock_min": 27.521945146719617,
+  "rand_examples_min": 1997,
+  "others_examples_max": 1650
+}

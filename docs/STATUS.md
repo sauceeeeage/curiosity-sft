@@ -21,7 +21,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | Milestone | State |
 |---|---|
 | M0 Setup and pilot | **approved** Dec 2; tagged `m0`; report `docs/reports/M0.md` |
-| M1 MVP | in progress |
+| M1 MVP | done, awaiting approval (check 5b decision); report `docs/reports/M1.md` |
 | M2 Full-scale pipeline | not started |
 | M3 Exp 1a | not started |
 | M4 Exp 1b | not started |
@@ -32,14 +32,15 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 
 ## M1 plan
 
-- [ ] One-time cache (keyed by model + probe-set hash): base-model round-0 probe losses and round-0 eval-subset loss; AI2-SFT reference probe losses (for the NOISE report now, GOLD-ref later); `results/one_time_costs.csv`
-- [ ] Score-based selection machinery (PLAN §5): rank-normalize, softmax with τ, ε-uniform mix, mixed batches, uniform warmup before round 1
-- [ ] Selectors: HIGH-LOSS, LP-rel (RAND exists); probing in rounds 1–7 charged for score-based methods
-- [ ] Determinism + checkpoint/resume (model adapters, optimizer, selector state, RNG states); tests
-- [ ] End-of-run generation eval: 100 GSM8K train (dev) problems, 50 held-out KodCode problems
-- [ ] One command runs all 6 MVP runs (3 methods × 2 seeds, seed-major, skip finished); one command makes MVP F1 and F2 from `runs/`
-- [ ] Report AI2-SFT's loss on the NOISE probes
-- [ ] Acceptance checks 1–7 (PLAN §14 M1); `docs/reports/M1.md`; commit; stop for approval
+- [x] One-time cache (keyed by model + token-id hash): base-model round-0 probe and eval-subset losses; AI2-SFT reference probe losses; `results/one_time_costs.csv`
+- [x] Score-based selection machinery (PLAN §5): rank-normalize, softmax with τ, ε-uniform mix, mixed batches, uniform warmup before round 1
+- [x] Selectors: HIGH-LOSS, LP-rel (plus RAND); probing in rounds 1–7 charged for score-based methods
+- [x] Determinism (strict deterministic algorithms, deterministic loss sums) + checkpoint/resume; GPU tests pass
+- [x] End-of-run generation eval: 100 GSM8K train (dev) problems, 50 held-out KodCode problems
+- [x] One command runs all 6 MVP runs; one command makes MVP F1 and F2 from `runs/`
+- [x] AI2-SFT's loss on the NOISE probes: 12.73 (base 13.93, uniform 11.52), so GOLD-ref's "nothing learnable" rule won't fire for NOISE
+- [x] Acceptance checks: all pass except 5b at the 2k MVP budget (passes in a 4k debugging run); `docs/reports/M1.md`; commit
+- [ ] User decision on check 5b; approval; push; tag `m1`
 
 ## M0 plan
 
@@ -90,6 +91,12 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
 - LoRA, max length 1,024: no gradient checkpointing; micro-batch budget 4,096 padded tokens (peak ≈ 17–18 GB); eval/probe micro-batch budget 16,384 tokens. Micro-batching doesn't change the gradient (decision 3).
 - Full FT (M5 only): 32-bit AdamW doesn't fit; use 8-bit AdamW (bitsandbytes), PLAN §9 fallback.
 
+## Engineering settings from M1
+
+- Strict `torch.use_deterministic_algorithms(True)` with `CUBLAS_WORKSPACE_CONFIG=:4096:8` (deterministic SDPA backward; ≈ 5% slower training). Same config + seed → identical selection sequence, also across resume.
+- Checkpoint after every scoring round; deleted when the run finishes.
+- Probe loss per cluster = token-pooled mean assistant-token loss over its 8 loss probes.
+
 ## Frozen hyperparameters
 
 None yet (LR and τ are frozen in M2).
@@ -99,3 +106,4 @@ None yet (LR and τ are frozen in M2).
 | Milestone | GPU-hours |
 |---|---|
 | M0 | ≈ 0.3 (learnability, benchmark, pool embedding, smoke + timing runs) |
+| M1 | ≈ 0.8 (6 MVP runs, GPU determinism tests ×2, 4k debugging run, smoke tests) |

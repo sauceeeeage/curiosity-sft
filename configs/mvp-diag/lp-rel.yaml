@@ -1,0 +1,17 @@
+# M1 debugging run (check 5): LP-rel with a 2x budget, to see whether NOISE share falls once NOISE loss plateaus.
+exp: mvp-diag
+method: lp-rel
+mode: lora
+pool_dir: data/pools/mvp
+max_len: 1024
+budget:
+  mode: flops
+  examples: 4000          # 2x the MVP coreset (diagnostic only)
+optim:
+  lr: 1.0e-4              # placeholder until the M2 LR search
+  batch_size: 64
+  microbatch_tokens: 4096   # M0 benchmark (LoRA, 1,024 tokens, no grad checkpointing)
+rounds: 7
+selection:
+  tau: 0.5                # placeholder until the M2 τ search
+  epsilon: 0.1
