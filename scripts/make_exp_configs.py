@@ -25,7 +25,10 @@ def main():
     ap.add_argument("--backend", choices=["vllm", "hf"], required=True)
     ap.add_argument("--tier", choices=["every_run", "every_run_subset"], required=True)
     ap.add_argument("--budget", type=int, default=10000)
-    ap.add_argument("--budget-mode", choices=["flops", "examples"], default="flops")
+    ap.add_argument("--budget-mode", choices=["flops", "examples", "replay"], default="flops")
+    ap.add_argument("--replay-source", default=None,
+                    help="Exp 2: replay this Exp 1a method's runs (sets budget mode 'replay')")
+    ap.add_argument("--replay-lr", choices=["source", "constant"], default="source")
     args = ap.parse_args()
     shared = {
         "exp": args.exp, "mode": "lora", "pool_dir": "data/pools/main", "max_len": 1024,
@@ -36,6 +39,10 @@ def main():
         "eval": {"split": "eval", "tier": args.tier, "backend": args.backend},
         "save_final": True,
     }
+    if args.replay_source:
+        shared["budget"]["mode"] = "replay"
+        shared["replay"] = {"source_exp": "exp1a", "source_method": args.replay_source,
+                            "lr": args.replay_lr}
     os.makedirs(f"configs/{args.exp}", exist_ok=True)
     for m in args.methods:
         path = f"configs/{args.exp}/{m}.yaml"

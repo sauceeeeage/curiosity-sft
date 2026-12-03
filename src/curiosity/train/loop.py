@@ -180,7 +180,13 @@ class Run:
                                    f"--pool-dir {cfg['pool_dir']}")
             ctx["ref_loss"] = by_cluster(self.loss_probes_full, np.array(hit["sums"]),
                                          np.array(hit["counts"]))
-        if cfg["method"] == "mid-ppl":
+        if cfg.get("replay"):  # Exp 2: the source run's per-step examples, LRs and progress
+            from curiosity.selectors.replay import find_source_run, load_source
+
+            rp = cfg["replay"]
+            ctx["replay_source"] = load_source(find_source_run(
+                rp.get("source_root", "runs"), rp["source_exp"], rp["source_method"], self.seed))
+        if cfg["method"] in ("mid-ppl", "order-easy-to-hard"):
             pkey = onetime.tokens_hash(self.pool, {"max_len": cfg["max_len"]})
             hit = onetime.load("pool_loss_base", cfg["model"], pkey)
             if hit is None:
@@ -413,6 +419,8 @@ class Run:
         scoring rounds follow this fraction."""
         if self.cfg["budget"]["mode"] == "examples":
             return self.n_examples / self.cfg["budget"]["examples"]
+        if self.cfg["budget"]["mode"] == "replay":  # Exp 2: the source run's progress
+            return self.selector.progress_after(self.step)
         return self.acct.charged() / self.F
 
     # ---------- main loop ----------
@@ -429,17 +437,25 @@ class Run:
             self.measure(0)
         stop_after = self.cfg.get("debug_stop_after_round")
         by_examples = self.cfg["budget"]["mode"] == "examples"
+        replay = self.cfg["budget"]["mode"] == "replay"
         while True:
             frac = self.progress()
             if frac >= 1.0:
                 break
-            lr = lr_at(frac, o["lr"], o["warmup_frac"], o["final_lr_frac"])
+            if replay:  # Exp 2: the source run's per-step LR (or the constant-LR arm)
+                lr = self.selector.lr_at_step(self.step)
+            else:
+                lr = lr_at(frac, o["lr"], o["warmup_frac"], o["final_lr_frac"])
             for g in self.opt.param_groups:
                 g["lr"] = lr
             self.selector.progress = frac
             cand = self.selector.select(o["batch_size"])
             keep, used = [], 0.0
-            if by_examples:  # secondary budget: exactly N examples, overhead not counted
+            if replay:  # Exp 2: exactly the source's step, whatever its cost
+                keep = list(cand)
+                used = sum(train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
+                           for i in keep)
+            elif by_examples:  # secondary budget: exactly N examples, overhead not counted
                 keep = cand[: self.cfg["budget"]["examples"] - self.n_examples]
                 used = sum(train_flops(self.n_mm, int(self.pool.n_tokens[i]), self.cfg["mode"])
                            for i in keep)
@@ -491,8 +507,10 @@ class Run:
             "steps": self.step, "examples_trained": self.n_examples, "budget_flops": self.F,
             "charged_flops": self.acct.charged(),
             "charged_over_budget": self.acct.charged() / self.F,
-            "final_lr": lr_at(min(self.progress(), 1.0), o["lr"], o["warmup_frac"],
-                              o["final_lr_frac"]),
+            "final_lr": (self.selector.lr_at_step(self.step - 1)
+                         if self.cfg["budget"]["mode"] == "replay" else
+                         lr_at(min(self.progress(), 1.0), o["lr"], o["warmup_frac"],
+                               o["final_lr_frac"])),
             "budget_mode": self.cfg["budget"]["mode"],
             "final_target_loss": final["target_loss"], "generation_evals": gen,
             "peak_mem_gb": self.peaks, "wall_clock_s": time.time() - self.t0,

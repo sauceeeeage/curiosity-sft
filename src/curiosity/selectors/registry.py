@@ -6,6 +6,7 @@ from curiosity.selectors.base import Selector
 from curiosity.selectors.rand import Rand
 from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, WCAdam, WCCount
 from curiosity.selectors.solve import GoldSolve, LPSolve
+from curiosity.selectors.replay import ORDERS, Replay
 from curiosity.selectors.static import MidPPL, StaticE2H, Unif
 
 
@@ -27,6 +28,8 @@ def make_selector(method: str, cfg: dict) -> Selector:
         "lp-solve": lambda: LPSolve(tau, eps),
         "gold-solve": lambda: GoldSolve(tau, eps),
     }
+    for order in ORDERS:  # Exp 2 order replay; `replay.lr` picks source or constant LR
+        makers[f"order-{order}"] = (lambda o=order: Replay(o, (cfg.get("replay") or {}).get("lr", "source")))
     if method not in makers:
         raise ValueError(f"selector {method!r} is not implemented yet")
     return makers[method]()
