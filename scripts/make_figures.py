@@ -426,6 +426,8 @@ def exp2_figures(out):
     for r in runs:
         df = target_loss_curve(r)
         df = df[~df["final"]].assign(method=r["method"], seed=r["seed"])
+        # replays charge training only, so this is the fraction of training done
+        df["progress"] = df["charged_flops"] / r["summary"]["charged_flops"]
         rows.append(df)
     d = pd.concat(rows)
     ref = d[d["method"] == "order-original"].set_index(["seed", "round"])["target_loss"]
@@ -437,9 +439,9 @@ def exp2_figures(out):
     fin["diff"] = fin["loss"] - fin["seed"].map(base)
     fin.to_csv(os.path.join(out, "f3_final_vs_original.csv"), index=False)
 
-    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1),
-                             gridspec_kw={"wspace": 0.75, "width_ratios": [1, 1, 1.05]})
-    ends_a, ends_b = [], []
+    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.25),
+                             gridspec_kw={"wspace": 0.55, "width_ratios": [1, 1, 1.05]})
+    handles = []
     for m in orders:
         st = style.METHOD_STYLE[m]
         kw = {"color": st["color"], "ls": st["ls"], "lw": 1.1}
@@ -447,25 +449,24 @@ def exp2_figures(out):
         if g.empty:
             continue
         x = (g.index + 0.5) / N_WINDOWS
-        axes[0].plot(x, g.to_numpy(), **kw)
-        ends_a.append((x[-1], g.to_numpy()[-1], st["label"], st["color"]))
+        handles += axes[0].plot(x, g.to_numpy(), label=st["label"], **kw)
         if m != "order-original":
-            c = d[d["method"] == m].groupby("round")["diff"].mean()
-            axes[1].plot(c.index / N_WINDOWS, c.to_numpy(), marker="o", ms=2, **kw)
-            ends_b.append((c.index[-1] / N_WINDOWS, c.to_numpy()[-1], st["label"], st["color"]))
-    style.direct_labels(axes[0], ends_a, min_gap=0.025 * np.ptp(axes[0].get_ylim()))
-    style.direct_labels(axes[1], ends_b, min_gap=0.06 * np.ptp(axes[1].get_ylim()))
+            c = d[d["method"] == m].groupby("round")[["progress", "diff"]].mean()
+            axes[1].plot(c["progress"], c["diff"], marker="o", ms=2, **kw)
+    # legend above the panels (the three near-identical orders overlap, so no direct labels)
+    fig.legend(handles=handles, loc="upper center", ncol=len(handles), frameon=False,
+               bbox_to_anchor=(0.5, 1.07), handlelength=2.6, columnspacing=1.6)
     axes[1].axhline(0, color=style.INK, lw=0.8)
     axes[0].set_xlabel("Training progress")
     axes[0].set_ylabel("Base-model loss")
     axes[0].set_title("(a) Difficulty of trained data", loc="left", pad=3)
     axes[1].set_xlabel("Training progress")
     axes[1].set_ylabel("Target loss minus original")
-    axes[1].set_title("(b) Minus original order", loc="left", pad=3)
+    axes[1].set_title("(b) Minus original, per round", loc="left", pad=3)
     ax = axes[2]
     arms = [a for a in orders[1:] + ["order-original+const-lr", "order-shuffled+const-lr"] if a in set(fin["arm"])]
     names = {"order-shuffled": "shuffled", "order-reversed": "reversed", "order-easy-to-hard": "easy-to-hard",
-             "order-original+const-lr": "original, const. LR", "order-shuffled+const-lr": "shuffled, const. LR"}
+             "order-original+const-lr": "original,\nconst. LR", "order-shuffled+const-lr": "shuffled,\nconst. LR"}
     for i, a in enumerate(arms):
         v = fin.loc[fin["arm"] == a, "diff"].to_numpy()
         col = style.METHOD_STYLE[a.replace("+const-lr", "")]["color"] if "const" not in a else style.INK2
@@ -479,7 +480,7 @@ def exp2_figures(out):
     ax.set_xlabel("Final loss minus original (right = worse)")
     ax.set_title("(c) End of run, full held-out set", loc="left", pad=3)
     for a_ in axes[:2]:
-        a_.set_xlim(-0.02, 1.12)
+        a_.set_xlim(-0.02, 1.02)
     paths = style.save(fig, "exp2_f3_order")
     print("\n".join(paths))
 

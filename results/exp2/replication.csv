@@ -1,0 +1,2 @@
+method,n_seeds,target_loss_diff_mean,target_loss_diff_std,target_loss_seeds_better,target_loss_macro_diff_mean,target_loss_macro_diff_std,target_loss_macro_seeds_better,gsm8k_diff_mean,gsm8k_diff_std,gsm8k_seeds_better,genmath_diff_mean,genmath_diff_std,genmath_seeds_better,ifeval_diff_mean,ifeval_diff_std,ifeval_seeds_better,kodcode_diff_mean,kodcode_diff_std,kodcode_seeds_better
+order-original,3,0.0,0.0,0,0.0,0.0,0,0.25271670457417156,0.43771817224383913,1,-0.6666666666666691,0.757187779440035,1,-0.2464571780653131,1.0830804578710371,2,-0.5,1.3228756555322954,1

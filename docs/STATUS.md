@@ -25,12 +25,20 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
 | M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
 | M4 Exp 1b | **approved** Dec 3; tagged `m4`; report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
-| M6 Exp 2 | **running** (tmux `m6`, started Dec 3 22:24; `scripts/m6_queue.sh`): 4 orders × 3 seeds + constant-LR arm 2 × 2 |
-| Junk-cluster stress test | built and pre-registered (decision 30.1, `docs/proposals/junk_stress.md`); queued right after M6 (tmux `junk`, `scripts/junk_queue.sh`): 6 methods × 3 seeds |
+| M6 Exp 2 | **done, waiting for approval**; report `docs/reports/M6.md`; 16 runs (4 orders × 3 seeds + constant-LR arm 2 × 2), no failures; replication exact; order barely matters except a strict easy-to-hard sort (+0.080) |
+| Junk-cluster stress test | **running** (tmux `junk`, `scripts/junk_queue.sh`, restarted Dec 4 01:42 after a fix to `scripts/one_time_ref.py`, M6 report §7): 6 methods × 3 seeds; design and analysis fixed before any run (decision 30.1, `docs/proposals/junk_stress.md`) |
 | M7 Exp 3 | built (merged Dec 3); one-time inputs done; runs after the junk test (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
 | M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | teammate |
+
+## M6 plan
+
+- [x] Exp 2 runs: 4 orders × seeds 0–2, then the constant-LR arm (original, shuffled × seeds 0–1) (`scripts/m6_queue.sh`, tmux `m6`; Dec 3 22:24 – Dec 4 01:38; no failures)
+- [x] Replication check: the original replay's adapter is byte-identical to its WC-Count source on all 3 seeds; target loss diff +0.00000
+- [x] Table, F3, difficulty per eighth, easy-to-hard composition, evaluation noise (`scripts/m6_results.py`, `scripts/make_figures.py --exp exp2`); `docs/reports/M6.md`
+- [x] Finding: vLLM benchmark scores of identical adapters differ by up to 1.5 points (24–43% of replies differ); sd of a difference 0.5–0.9 points (`results/exp2/eval_noise.csv`). Proposed: no protocol change; report the noise size in the paper
+- [ ] User approval; push; tag `m6`
 
 ## M4 plan
 
@@ -222,7 +230,7 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | Day | Date | Plan |
 |---|---|---|
 | 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
-| 2 | Fri Dec 4 | M6 runs (overnight, ≈ 3.3 h), junk test (≈ 3.8 h), M6 report; after M6 approval: M7 runs (≈ 4.7 h) |
+| 2 | Fri Dec 4 | M6 runs (done 01:38, 3.2 h); M6 report; junk test (started 01:42, ≈ 3.8 h); junk report; after M6 approval: M7 runs (≈ 4.7 h) |
 | 3 | Sat Dec 5 | M7 report; M5 (≈ 2.2 h) |
 | 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
 | 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
@@ -260,3 +268,4 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | M2 | ≈ 2.2 (6 tuning runs 1.1, one-time caches 0.2, reference/check evals 0.3, OLMES, smoke + GPU tests) |
 | M3 | ≈ 10.7 (45 runs 10.2 h at 12.3 min per full-budget run, FULL 44 min; finalist evals 0.4 h; MID-PPL finalists 0.1 h after approval) |
 | M4 | ≈ 3.0 (6 runs 1.93 h at 19.3 min; full test suite incl. GPU tests + reruns ≈ 1.0 h; one-time M7 inputs + solve probes ≈ 0.05 h) |
+| M6 | ≈ 3.2 (16 replay runs at 12.1 min, incl. vLLM eval) |

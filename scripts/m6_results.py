@@ -13,6 +13,11 @@ Writes to results/exp2/:
 - vs_original.csv      each order minus the original replay, same seed
 - constlr.csv          constant-LR arm: LR effect and order effect under constant LR
 - difficulty.csv       mean base-model loss of the examples trained in each eighth of training
+- easy_to_hard_ends.csv  which clusters the easy-to-hard order trains first and last, and where
+                       the NOISE examples land
+- eval_noise.csv       benchmark noise: the original replay's adapter is byte-identical to its
+                       source run's, so every difference between their benchmark results is
+                       evaluation noise (vLLM greedy decoding is not bitwise reproducible)
 - tables.md            markdown for docs/reports/M6.md
 
 Usage: uv run python scripts/m6_results.py
@@ -54,6 +59,94 @@ def difficulty(r: dict, base: dict) -> np.ndarray:
         ids = [i for s in sel[w * n // N_WINDOWS:(w + 1) * n // N_WINDOWS] for i in s["ids"]]
         out[w] = np.mean([base[i] for i in ids])
     return out
+
+
+TASKS = {"gsm8k_test": ("GSM8K", "correct"), "genmath": ("Gen. math", "correct"),
+         "ifeval": ("IFEval", "loose"), "kodcode_heldout": ("KodCode", "passed")}
+
+
+def _final_items(r: dict) -> dict:
+    """task -> {item id: correct?} from the final every-run benchmark records."""
+    out = {}
+    for e in _jsonl(os.path.join(r["dir"], "eval.jsonl")):
+        if e.get("final") and e.get("task") in TASKS:
+            out[e["task"]] = {i["id"]: bool(i[TASKS[e["task"]][1]]) for i in e["items"]}
+    return out
+
+
+def _replies(r: dict) -> dict:
+    out = {}
+    for g in _jsonl(os.path.join(r["dir"], "generations_every_run.jsonl")):
+        out[(g["task"], g["id"])] = g["reply"]
+    return out
+
+
+def _adapter_sha1(r: dict) -> str:
+    import hashlib
+    with open(os.path.join(r["dir"], "final", "adapter_model.safetensors"), "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()
+
+
+def _first_diff(a: str, b: str) -> float:
+    k = next((j for j, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    return k / max(len(a), len(b), 1)
+
+
+def eval_noise(runs: list, src: list) -> pd.DataFrame:
+    """Original replay vs its source run, per seed and benchmark: same adapter (checked by
+    hash), so differing replies and correctness flips are pure evaluation noise.
+    `sd_diff_pts` = sqrt(flips) / n, in points: the standard deviation of the score
+    difference between two evaluations of the same model, if each flip goes either way
+    with equal chance."""
+    rows = []
+    by_seed = {r["seed"]: r for r in src}
+    for r in runs:
+        if r["method"] != "order-original" or r["cfg"]["exp"] != "exp2" or r["seed"] not in by_seed:
+            continue
+        s = by_seed[r["seed"]]
+        same = _adapter_sha1(r) == _adapter_sha1(s)
+        a_it, b_it = _final_items(r), _final_items(s)
+        a_rep, b_rep = _replies(r), _replies(s)
+        for t, (name, _) in TASKS.items():
+            a, b = a_it[t], b_it[t]
+            ids = sorted(set(a) & set(b))
+            up = sum(a[i] and not b[i] for i in ids)
+            down = sum(b[i] and not a[i] for i in ids)
+            diff_rep = sum(a_rep.get((t, i)) != b_rep.get((t, i)) for i in ids)
+            # how far into a reply the two evaluations part ways (fraction of the longer reply)
+            pos = [_first_diff(a_rep[(t, i)], b_rep[(t, i)]) for i in ids
+                   if (t, i) in a_rep and (t, i) in b_rep and a_rep[(t, i)] != b_rep[(t, i)]]
+            rows.append({"seed": r["seed"], "benchmark": name, "same_adapter": same, "n": len(ids),
+                         "replies_differ": diff_rep, "replies_differ_frac": diff_rep / len(ids),
+                         "flips_to_correct": up, "flips_to_wrong": down,
+                         "score_diff_pts": 100 * (up - down) / len(ids),
+                         "sd_diff_pts": 100 * np.sqrt(up + down) / len(ids),
+                         "first_diff_pos_median": float(np.median(pos)) if pos else np.nan})
+    return pd.DataFrame(rows)
+
+
+def easy_to_hard_ends(runs: list, base: dict, top: int = 5) -> pd.DataFrame:
+    """Per easy-to-hard run: the `top` clusters of the first and last eighth of training
+    (share of that eighth), where its NOISE examples sit, and the last eighth's mean
+    base-model loss without them."""
+    desc = pd.read_csv("results/main/cluster_descriptions.csv").set_index("cluster")["description"]
+    rows = []
+    for r in runs:
+        if r["method"] != "order-easy-to-hard":
+            continue
+        sel = _jsonl(os.path.join(r["dir"], "selection.jsonl"))
+        ids = [i for s in sel for i in s["ids"]]
+        cl = pd.Series([c for s in sel for c in s["clusters"]])
+        n = len(ids)
+        noise_pos = [k / n for k, i in enumerate(ids) if i.startswith("noise:")]
+        last_clean = [base[i] for i in ids[7 * n // 8:] if not i.startswith("noise:")]
+        for part, sub in [("first eighth", cl[:n // 8]), ("last eighth", cl[7 * n // 8:])]:
+            for c, v in sub.value_counts(normalize=True).head(top).items():
+                rows.append({"seed": r["seed"], "part": part, "cluster": int(c), "share": v,
+                             "description": "NOISE (planted)" if c == 32 else desc.get(c, ""),
+                             "noise_examples": len(noise_pos), "noise_first_pos": min(noise_pos, default=np.nan),
+                             "last_eighth_base_loss_without_noise": float(np.mean(last_clean))})
+    return pd.DataFrame(rows)
 
 
 def _paired(sub: pd.DataFrame, ref: str) -> pd.DataFrame:
@@ -138,6 +231,9 @@ def main():
             drow.append({"arm": a, "seed": r["seed"], "window": w, "base_loss": v})
     diff = pd.DataFrame(drow)
     diff.to_csv(f"{OUT}/difficulty.csv", index=False)
+    easy_to_hard_ends(runs, base).to_csv(f"{OUT}/easy_to_hard_ends.csv", index=False)
+    noise = eval_noise(runs, src)
+    noise.to_csv(f"{OUT}/eval_noise.csv", index=False)
 
     L = ["<!-- Generated by scripts/m6_results.py -->", "",
          "### Exp 2: WC-Count's training data replayed in four orders (mean ± std over seeds)", "",
@@ -164,6 +260,18 @@ def main():
         for _, r in cl.iterrows():
             L.append(f"| {r['comparison']} | " + " | ".join(_d(r, c, nd) for c, nd in
                                                            [("target_loss", 4)] + [(b, 1) for b in BENCH]) + " |")
+    if len(noise):
+        L += ["", "### Evaluation noise: original replay vs its source run (byte-identical adapters)", "",
+              f"Adapters identical on {int(noise.groupby('seed')['same_adapter'].all().sum())} of "
+              f"{noise['seed'].nunique()} seeds. Per benchmark, summed over seeds: replies that differ, answers "
+              "that flip; then the score difference per seed, and sd = sqrt(flips)/n, the expected spread of the "
+              "difference between two evaluations of one model.", "",
+              "| Benchmark | Replies that differ | First difference (median, share of reply) | Flips (to correct / to wrong) | Score diff per seed (points) | sd of a diff (points) |",
+              "|---|---|---|---|---|---|"]
+        for b, g in noise.groupby("benchmark", sort=False):
+            L.append(f"| {b} | {g['replies_differ'].sum():,} / {g['n'].sum():,} ({100 * g['replies_differ'].sum() / g['n'].sum():.0f}%) | "
+                     f"{100 * g['first_diff_pos_median'].mean():.0f}% | {g['flips_to_correct'].sum()} / {g['flips_to_wrong'].sum()} | "
+                     + ", ".join(f"{v:+.1f}" for v in g["score_diff_pts"]) + f" | {g['sd_diff_pts'].mean():.1f} |")
     dm = diff.groupby(["arm", "window"])["base_loss"].mean().unstack()
     dm = dm.reindex([a for a in arms if a in dm.index])
     L += ["", "### Difficulty of the trained examples: mean base-model loss per eighth of training (mean over seeds)", "",

@@ -67,6 +67,8 @@ def main():
     kind = {c: "real" for c in man["cluster_ids"]["real"]}
     kind[man["cluster_ids"]["noise"]] = "NOISE"
     kind[man["cluster_ids"]["repeat"]] = "REPEAT"
+    for c, k in man["cluster_ids"].get("junk_kind", {}).items():  # junk20 pool (decision 30.1)
+        kind[int(c)] = f"junk-{k}"
     df = pd.DataFrame([{"cluster": c, "kind": kind[c], "ref_loss": ref[c],
                         "base_round0_loss": base.get(c, np.nan),
                         "base_minus_ref": base.get(c, np.nan) - ref[c]} for c in sorted(ref)])

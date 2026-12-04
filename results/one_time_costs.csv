@@ -11,3 +11,4 @@ eval_loss_round0,allenai/OLMo-2-0425-1B,738eb68445a8083e,500,242877,6.4490e+14,1
 probe_loss_teacher,allenai/OLMo-2-1124-7B-SFT,efc6a1e986b0c7f0,272,138040,1.9015e+15,20.2,T-EXCESS (Exp 3),2026-12-03T19:18:25
 cluster_descriptions,allenai/Olmo-3-7B-Instruct,4bit,34,15897,2.1897e+14,13.2,"T-LLM, T-LLM-BLIND (Exp 3)",2026-12-03T19:18:52
 solve_round0,allenai/OLMo-2-0425-1B,731b23a75f05c56b,144,75100,1.9941e+14,47.8,"round-0 solve rates: LP-solve, GOLD-solve (Exp 1b)",2026-12-03T19:43:32
+probe_loss_ref,allenai/OLMo-2-0425-1B-SFT,186a42a5df32cf8c,296,149265,3.8194e+14,5.1,GOLD-ref floor; M1 NOISE diagnostic,2026-12-04T01:38:27

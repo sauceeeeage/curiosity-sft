@@ -215,7 +215,7 @@ def build_junk_pool(main_dir: str, out_dir: str, n_remove: int = 9000, per_clust
 
     sizes = pool_out.groupby("cluster").size()
     manifest = {
-        "spec": {**spec, "junk": {"from": main_dir, "n_removed_real": n_remove, "per_junk_cluster": per_cluster,
+        "spec": {**spec, "name": os.path.basename(os.path.normpath(out_dir)), "junk": {"from": main_dir, "n_removed_real": n_remove, "per_junk_cluster": per_cluster,
                                   "seed": seed, "junk_clusters": {str(c): k for c, k in jc.items()}}},
         "sizes": {"pool": len(pool_out), "pool_real": len(keep), "repeat": len(repeat), "junk": len(junk),
                   "junk_share": len(junk) / len(pool_out), "probes": len(probes_out),

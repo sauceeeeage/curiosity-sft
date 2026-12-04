@@ -1,0 +1,31 @@
+seed,part,cluster,share,description,noise_examples,noise_first_pos,last_eighth_base_loss_without_noise
+0,first eighth,8,0.09983079526226735,"Requests about coordinating schedules, calculating time and costs, and understanding support for individuals in various situations.",143,0.9790675547098002,3.5465558067118534
+0,first eighth,18,0.077834179357022,"Requests involve modeling, optimization, predictions, and budget constraints in diverse scenarios.",143,0.9790675547098002,3.5465558067118534
+0,first eighth,1,0.07614213197969544,"Calculating solutions for nutrition, distribution, water savings, and vegetable yields.",143,0.9790675547098002,3.5465558067118534
+0,first eighth,20,0.07445008460236886,Statistical probability calculations and analyses across various scenarios.,143,0.9790675547098002,3.5465558067118534
+0,first eighth,26,0.07360406091370558,"Solving math problems involving rankings, distributions, probability, and data analysis.",143,0.9790675547098002,3.5465558067118534
+0,last eighth,2,0.18596787827557057,"Training a language model to classify languages, translate texts, and assess sentence validity.",143,0.9790675547098002,3.5465558067118534
+0,last eighth,32,0.12087912087912088,NOISE (planted),143,0.9790675547098002,3.5465558067118534
+0,last eighth,13,0.1158072696534235,Explicit adult content creation with detailed sensory descriptions and fantasy/sci-fi scenarios.,143,0.9790675547098002,3.5465558067118534
+0,last eighth,5,0.10819949281487742,"Requests demonstrate diverse tasks: question answering, dialogue generation, sentiment analysis, fact-based responses, and book review summarization.",143,0.9790675547098002,3.5465558067118534
+0,last eighth,29,0.07776838546069316,"Diverse language and technical queries across Spanish, Turkish, French, and English.",143,0.9790675547098002,3.5465558067118534
+1,first eighth,8,0.09712837837837837,"Requests about coordinating schedules, calculating time and costs, and understanding support for individuals in various situations.",125,0.9867032503165892,3.5814811724552342
+1,first eighth,20,0.09121621621621621,Statistical probability calculations and analyses across various scenarios.,125,0.9867032503165892,3.5814811724552342
+1,first eighth,23,0.07516891891891891,"Calculating financial problems involving payments, profits, discounts, and rentals.",125,0.9867032503165892,3.5814811724552342
+1,first eighth,28,0.07263513513513513,"Math word problems covering percentages, division, multiplication, and real-life scenarios.",125,0.9867032503165892,3.5814811724552342
+1,first eighth,1,0.06925675675675676,"Calculating solutions for nutrition, distribution, water savings, and vegetable yields.",125,0.9867032503165892,3.5814811724552342
+1,last eighth,2,0.19156118143459916,"Training a language model to classify languages, translate texts, and assess sentence validity.",125,0.9867032503165892,3.5814811724552342
+1,last eighth,5,0.11645569620253164,"Requests demonstrate diverse tasks: question answering, dialogue generation, sentiment analysis, fact-based responses, and book review summarization.",125,0.9867032503165892,3.5814811724552342
+1,last eighth,13,0.11392405063291139,Explicit adult content creation with detailed sensory descriptions and fantasy/sci-fi scenarios.,125,0.9867032503165892,3.5814811724552342
+1,last eighth,32,0.10548523206751055,NOISE (planted),125,0.9867032503165892,3.5814811724552342
+1,last eighth,29,0.0919831223628692,"Diverse language and technical queries across Spanish, Turkish, French, and English.",125,0.9867032503165892,3.5814811724552342
+2,first eighth,8,0.0932420872540633,"Requests about coordinating schedules, calculating time and costs, and understanding support for individuals in various situations.",156,0.9786233433091065,3.575788894059139
+2,first eighth,20,0.08896492728828058,Statistical probability calculations and analyses across various scenarios.,156,0.9786233433091065,3.575788894059139
+2,first eighth,28,0.08041060735671514,"Math word problems covering percentages, division, multiplication, and real-life scenarios.",156,0.9786233433091065,3.575788894059139
+2,first eighth,18,0.06928999144568007,"Requests involve modeling, optimization, predictions, and budget constraints in diverse scenarios.",156,0.9786233433091065,3.575788894059139
+2,first eighth,6,0.06928999144568007,"Mathematical problem-solving across education, health, and historical modeling scenarios.",156,0.9786233433091065,3.575788894059139
+2,last eighth,2,0.19401709401709402,"Training a language model to classify languages, translate texts, and assess sentence validity.",156,0.9786233433091065,3.575788894059139
+2,last eighth,32,0.13333333333333333,NOISE (planted),156,0.9786233433091065,3.575788894059139
+2,last eighth,5,0.11623931623931624,"Requests demonstrate diverse tasks: question answering, dialogue generation, sentiment analysis, fact-based responses, and book review summarization.",156,0.9786233433091065,3.575788894059139
+2,last eighth,13,0.11367521367521367,Explicit adult content creation with detailed sensory descriptions and fantasy/sci-fi scenarios.,156,0.9786233433091065,3.575788894059139
+2,last eighth,29,0.08803418803418804,"Diverse language and technical queries across Spanish, Turkish, French, and English.",156,0.9786233433091065,3.575788894059139
