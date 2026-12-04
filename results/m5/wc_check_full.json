@@ -1,0 +1,47 @@
+{
+  "run": "runs/20261204_tune-full-lr2e-5_rand_s0",
+  "saturation": {
+    "wc_count_x1": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "saturated_most_rounds": false
+    },
+    "wc_count_x10": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "saturated_most_rounds": false
+    },
+    "wc_count_sigma": {
+      "share_of_clusters_above_95pct_by_round": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "saturated_most_rounds": false
+    }
+  },
+  "mean_spearman_across_rounds": {
+    "wc_adam_vs_wc_count_x1": 0.7650114591291061,
+    "wc_adam_vs_wc_count_x10": 0.8000218269125832,
+    "wc_adam_vs_wc_count_sigma": -0.18445923824075086,
+    "wc_adam_vs_wc_sgd": 0.774440685365055
+  }
+}

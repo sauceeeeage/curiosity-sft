@@ -1,0 +1,51 @@
+{
+  "grid": [
+    1e-05,
+    2e-05,
+    4e-05
+  ],
+  "runs": [
+    {
+      "run": "runs/20261204_tune-full-lr1e-5_rand_s0",
+      "lr": 1e-05,
+      "dev_loss": 0.9192681342529225,
+      "dev_generation": {
+        "gsm8k_dev": 0.4
+      },
+      "peak_mem_gb": {
+        "measure": 15.024277504,
+        "train": 19.2382464
+      },
+      "wall_clock_s": 658.3379991054535
+    },
+    {
+      "run": "runs/20261204_tune-full-lr2e-5_rand_s0",
+      "lr": 2e-05,
+      "dev_loss": 0.9157329444317398,
+      "dev_generation": {
+        "gsm8k_dev": 0.386
+      },
+      "peak_mem_gb": {
+        "measure": 19.107495424,
+        "train": 19.2382464
+      },
+      "wall_clock_s": 915.4857683181763
+    },
+    {
+      "run": "runs/20261204_tune-full-lr4e-5_rand_s0",
+      "lr": 4e-05,
+      "dev_loss": 0.9216580765447759,
+      "dev_generation": {
+        "gsm8k_dev": 0.396
+      },
+      "peak_mem_gb": {
+        "measure": 15.024277504,
+        "train": 19.2382464
+      },
+      "wall_clock_s": 665.9615933895111
+    }
+  ],
+  "chosen_lr": 2e-05,
+  "at_grid_edge": false,
+  "rule": "lowest final dev-split loss; no extension past the grid (decision 32.3)"
+}
