@@ -154,8 +154,9 @@ def _full_cfg(tmp_path, method="wc-count", fast=True):
 
     cfg = load_config(f"configs/exp1a/{method}.yaml", fast_dev_run=fast)
     cfg["mode"] = "full"
-    # gradient checkpointing: without it the loop ran out of memory on the 24 GB card (M5 gate)
-    cfg["optim"].update({"lr": 2e-5, "microbatch_tokens": 4096, "optimizer": "adamw8bit",
+    # gradient checkpointing and 2,048-token micro-batches, as in the M5 configs: full FT holds
+    # ~16.6 GiB before any activations, and larger micro-batches ran out of memory on real data
+    cfg["optim"].update({"lr": 2e-5, "microbatch_tokens": 2048, "optimizer": "adamw8bit",
                          "grad_checkpointing": True})
     cfg["eval"]["microbatch_tokens"] = 8192
     cfg["selection"]["wc_count_variant"] = "wc_count_x1"

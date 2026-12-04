@@ -8,7 +8,7 @@ mode: full
 pool_dir: data/pools/main
 max_len: 1024
 budget: {mode: flops, examples: 5000}   # half of the 10k one-week budget
-optim: {lr: 2e-05, batch_size: 64, microbatch_tokens: 4096, optimizer: adamw8bit, grad_checkpointing: true}
+optim: {lr: 2e-05, batch_size: 64, microbatch_tokens: 2048, optimizer: adamw8bit, grad_checkpointing: true}
 rounds: 7
 wc_logging: true
 eval: {split: dev, tier: dev, backend: hf, microbatch_tokens: 8192}

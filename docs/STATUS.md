@@ -284,6 +284,12 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 
 Every milestone still stops for approval; delays in approvals push this plan back.
 
+## Engineering settings for M5 (full FT; not tuned hyperparameters)
+
+- 8-bit AdamW (bitsandbytes), fp32 weights, bf16 autocast; the final model is saved in bf16 for the vLLM eval.
+- **Gradient checkpointing on, 2,048-token micro-batches** (Dec 4). Full FT holds about 16.6 GiB before any activations (fp32 weights 5.5, gradients 5.5, 8-bit Adam states 2.8, autocast's bf16 weight copies 2.8). Without checkpointing, the first GPU gate ran out of memory (21.4 GiB in use plus fragmentation). With checkpointing and 4,096-token micro-batches, the gate passed (fast-dev peak 20.3 GB), but the first real LR-search run (1e-5) ran out of memory at step 3 in the loss's logits (4,096 tokens of 100k-way logits). The 2e-5 run was stopped by hand at step 1, as it would hit the same batch. Both are kept in `runs/_failed/`. M0 measured checkpointing at about 13% slower. Full FT only; LoRA settings unchanged.
+- GPU tests for full FT write their temp dirs to `cache/` on disk (one session writes about 20 GB, more than the 31 GB `/tmp` RAM disk holds across pytest's 3 kept sessions).
+
 ## Engineering settings from M2
 
 - Evaluation: separate vLLM environment (`envs/vllm`, vLLM 0.34) for generation; LoRA adapters merged in fp32, saved once in bf16 to a temporary dir. HF backend available as the fallback.
