@@ -24,7 +24,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
 | M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
-| M4 Exp 1b | **in progress** (built ahead, merged Dec 3); LP-solve, GOLD-solve × 3 seeds |
+| M4 Exp 1b | **report ready, awaiting approval** (Dec 3); report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
 | M6 Exp 2 | built (merged Dec 3); not run (4 orders × 3 seeds + constant-LR arm 2 × 2) |
 | M7 Exp 3 | built (merged Dec 3); not run (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
 | M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
@@ -38,8 +38,8 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Full test suite incl. GPU tests: 130 passed (incl. GPU determinism, **Exp 1a regression: all 10 methods reproduce their runs' selections and losses to the round-1 checkpoint**, Exp 2 original replay reproduces WC-Count s0), 2 failed, 3 skipped (needed M7 inputs). Both failures were tiny-budget test artifacts (one 64-example step = 13–23% of F; one example ≈ 0.3% of F): fixed the tests (16-example steps, one-example lower bound), not the loop; Exp 1b GPU tests then passed (`logs/pytest_gpu_*.log`)
 - [x] M7 one-time inputs: 7B teacher probe losses (bf16, 20 GPU-s, peak 19.6 GB), judge cluster descriptions (`results/main/cluster_descriptions.csv`); Exp 3 GPU tests: T-EXCESS, T-LEARN passed; T-LLM, T-LLM-BLIND passed after a fix (no teacher.jsonl record for rounds where the judge didn't run)
 - [x] MID-PPL finalists (decision 29.4): above RAND on HE+ and MBPP+ on 3/3 seeds, below on MATH-500 (M3 report §4)
-- [ ] Exp 1b runs: LP-solve, GOLD-solve × seeds 0–2 (`scripts/m4_queue.sh`, tmux `m4`)
-- [ ] Table, A1, generation-cost breakdown (`scripts/m4_results.py`, `scripts/make_figures.py --exp exp1b`); `docs/reports/M4.md`
+- [x] Exp 1b runs: LP-solve, GOLD-solve × seeds 0–2 (`scripts/m4_queue.sh`, tmux `m4`; 115.8 min, no failures)
+- [x] Table, A1, generation-cost breakdown, answer churn (`scripts/m4_results.py`, `scripts/make_figures.py --exp exp1b`); `docs/reports/M4.md`
 - [ ] User approval; push; tag `m4`
 
 ## M3 plan
@@ -205,7 +205,7 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 
 | Day | Date | Plan |
 |---|---|---|
-| 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report (done); build M4/M6/M7 pieces on the branch (decision 28) |
+| 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
 | 2 | Fri Dec 4 | M4 (≈ 2 h) and M6 (≈ 4 h) runs; M7 one-time teacher work |
 | 3 | Sat Dec 5 | M7 runs (≈ 4.7 h); M5 overnight (≈ 2.2 h) |
 | 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
@@ -243,3 +243,4 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | M1 | ≈ 0.8 (6 MVP runs, GPU determinism tests ×2, 4k debugging run, smoke tests) |
 | M2 | ≈ 2.2 (6 tuning runs 1.1, one-time caches 0.2, reference/check evals 0.3, OLMES, smoke + GPU tests) |
 | M3 | ≈ 10.7 (45 runs 10.2 h at 12.3 min per full-budget run, FULL 44 min; finalist evals 0.4 h; MID-PPL finalists 0.1 h after approval) |
+| M4 | ≈ 3.0 (6 runs 1.93 h at 19.3 min; full test suite incl. GPU tests + reruns ≈ 1.0 h; one-time M7 inputs + solve probes ≈ 0.05 h) |
