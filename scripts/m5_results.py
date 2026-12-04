@@ -1,0 +1,174 @@
+"""M5: the full-FT repeat (PLAN §0.1: RAND, LP-rel and WC-Count x seeds 0-1). Do the LoRA
+findings hold under full fine-tuning? Tables from runs/ only.
+
+LoRA rows are the Exp 1a runs (seeds 0-1), full-FT rows the m5-full runs (LR 2e-5, decision
+32.3; wc_count_x1, decision 32.4). Full-FT WC numbers use fp32 gradients, LoRA's bf16
+(decision 33.1; LoRA's were checked against fp32: results/diagnostics/bf16_grad_check.csv).
+
+Writes results/m5/:
+- per_run.csv                     every run (both modes)
+- table.csv                       mean and std per mode and method
+- vs_rand.csv                     method minus RAND, same seed, within each mode
+- full_minus_lora.csv             full FT minus LoRA, same method and seed
+- wc_levels.csv                   full-FT WC-Count runs: share of weights counted per round
+- compute.csv                     GPU seconds per category (charged and logging) per run
+- a2_round_curves.csv             target loss at rounds 0-7 (500-example subset) for A2
+- tables.md                       markdown for the report (incl. the small F4 table)
+Usage: uv run python scripts/m5_results.py
+"""
+
+import os
+
+import numpy as np
+import pandas as pd
+
+from curiosity.analysis.load import _jsonl, finished_runs, target_loss_curve
+from curiosity.analysis.style import METHOD_STYLE
+from curiosity.analysis.tables import paired_vs, run_rows
+
+OUT = "results/m5"
+SEEDS = [0, 1]
+METHODS = ["rand", "lp-rel", "wc-count"]
+MODES = {"lora": "exp1a", "full": "m5-full"}
+BENCH = ["gsm8k", "genmath", "ifeval", "kodcode"]
+MODE_LABEL = {"lora": "LoRA", "full": "Full FT"}
+
+
+def runs_of(mode):
+    return [r for r in finished_runs(MODES[mode]) if r["method"] in METHODS and r["seed"] in SEEDS]
+
+
+def fmt_ms(r, c, nd):
+    m, s = r.get(f"{c}_mean"), r.get(f"{c}_std")
+    if m is None or pd.isna(m):
+        return "–"
+    return f"{m:.{nd}f}" if pd.isna(s) else f"{m:.{nd}f} ± {s:.{nd}f}"
+
+
+def fmt_d(r, c, nd):
+    m = r.get(f"{c}_diff_mean")
+    if m is None or pd.isna(m):
+        return "–"
+    return f"{m:+.{nd}f} ({int(r[f'{c}_seeds_better'])}/{int(r['n_seeds'])})"
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    df = run_rows(list(MODES.values()))
+    df["mode"] = df["exp"].map({v: k for k, v in MODES.items()})
+    df = df[df["mode"].notna() & df["method"].isin(METHODS) & df["seed"].isin(SEEDS)].copy()
+    df.to_csv(f"{OUT}/per_run.csv", index=False)
+    cols = ["target_loss", "target_loss_macro"] + BENCH + ["examples", "overhead_share", "noise_share", "repeat_share"]
+    g = df.groupby(["mode", "method"])
+    t = g[cols].mean().add_suffix("_mean").join(g[cols].std(ddof=1).add_suffix("_std"))
+    t.insert(0, "n_seeds", g.size())
+    t.to_csv(f"{OUT}/table.csv")
+
+    vs = []
+    for mode in MODES:
+        sub = df[df["mode"] == mode]
+        if (sub["method"] == "rand").any() and sub["method"].nunique() > 1:
+            p = paired_vs(sub, ref="rand")
+            p.insert(0, "mode", mode)
+            vs.append(p)
+    vs = pd.concat(vs) if vs else pd.DataFrame()
+    vs.to_csv(f"{OUT}/vs_rand.csv")
+
+    fl = []
+    for m in METHODS:
+        a = df[(df["method"] == m) & (df["mode"] == "lora")].set_index("seed")
+        b = df[(df["method"] == m) & (df["mode"] == "full")].set_index("seed")
+        seeds = sorted(set(a.index) & set(b.index))
+        if seeds:
+            row = {"method": m, "n_seeds": len(seeds)}
+            for c in ["target_loss", "target_loss_macro"] + BENCH + ["examples"]:
+                d = b.loc[seeds, c] - a.loc[seeds, c]
+                row[f"{c}_diff_mean"] = d.mean()
+                row[f"{c}_seeds_better"] = int(((d < 0) if c.startswith("target_loss") else (d > 0)).sum())
+            fl.append(row)
+    fl = pd.DataFrame(fl).set_index("method") if fl else pd.DataFrame()
+    fl.to_csv(f"{OUT}/full_minus_lora.csv")
+
+    wcl, comp, curves = [], [], []
+    for mode in MODES:
+        for r in runs_of(mode):
+            c = target_loss_curve(r)
+            c = c[~c["final"]].assign(mode=mode, method=r["method"], seed=r["seed"])
+            curves.append(c)
+            s = r["summary"]["compute"]["gpu_s"]
+            comp.append({"mode": mode, "method": r["method"], "seed": r["seed"],
+                         "wall_clock_min": r["summary"]["wall_clock_s"] / 60,
+                         **{f"gpu_s_{k}": v for k, v in s.items()}})
+            if mode == "full" and r["method"] == "wc-count":
+                for e in _jsonl(os.path.join(r["dir"], "scores.jsonl")):
+                    if e.get("wc_count_x1") is not None:
+                        wcl.append({"seed": r["seed"], "round": e["round"], "cluster": e.get("cluster"),
+                                    "wc_count_x1": e["wc_count_x1"]})
+    pd.concat(curves).to_csv(f"{OUT}/a2_round_curves.csv", index=False) if curves else None
+    comp = pd.DataFrame(comp)
+    comp.to_csv(f"{OUT}/compute.csv", index=False)
+    wcl = pd.DataFrame(wcl)
+    wcl.to_csv(f"{OUT}/wc_levels.csv", index=False)
+
+    L = ["<!-- Generated by scripts/m5_results.py -->", "",
+         "### M5: full fine-tuning vs LoRA, seeds 0–1 (mean ± std)", "",
+         "| Mode | Method | Target loss | Macro target loss | GSM8K | Gen. math | IFEval | KodCode | Examples | Overhead | NOISE | REPEAT |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for mode in MODES:
+        for m in METHODS:
+            if (mode, m) not in t.index:
+                continue
+            r = t.loc[(mode, m)]
+            L.append(f"| {MODE_LABEL[mode]} | {METHOD_STYLE[m]['label']} | {fmt_ms(r, 'target_loss', 4)} | "
+                     f"{fmt_ms(r, 'target_loss_macro', 4)} | " + " | ".join(fmt_ms(r, b, 1) for b in BENCH)
+                     + f" | {r['examples_mean']:,.0f} | {100 * r['overhead_share_mean']:.1f}% | "
+                       f"{100 * r['noise_share_mean']:.1f}% | {100 * r['repeat_share_mean']:.1f}% |")
+    if len(vs):
+        L += ["", "### Method minus RAND, same seed, within each mode", "",
+              "Loss: negative = better. Benchmarks: positive = better. (k/n) = seeds on which the method beats RAND.", "",
+              "| Mode | Method | Target loss | Macro target loss | GSM8K | Gen. math | IFEval | KodCode |",
+              "|---|---|---|---|---|---|---|---|"]
+        for m, r in vs.iterrows():
+            L.append(f"| {MODE_LABEL[r['mode']]} | {METHOD_STYLE[m]['label']} | " + " | ".join(
+                [fmt_d(r, c, 4) for c in ("target_loss", "target_loss_macro")] + [fmt_d(r, b, 1) for b in BENCH]) + " |")
+    if len(fl):
+        L += ["", "### Full FT minus LoRA, same method and seed", "",
+              "(k/n) = seeds on which full FT is better.", "",
+              "| Method | Target loss | Macro target loss | GSM8K | Gen. math | IFEval | KodCode | Examples |",
+              "|---|---|---|---|---|---|---|---|"]
+        for m, r in fl.iterrows():
+            L.append(f"| {METHOD_STYLE[m]['label']} | " + " | ".join(
+                [fmt_d(r, c, 4) for c in ("target_loss", "target_loss_macro")] + [fmt_d(r, b, 1) for b in BENCH])
+                + f" | {r['examples_diff_mean']:+,.0f} |")
+    if len(vs) and set(vs["mode"]) == set(MODES):
+        L += ["", "### F4 table (small): target loss minus RAND in each mode (seeds 0–1)", "",
+              "| Method | LoRA | Full FT |", "|---|---|---|"]
+        for m in METHODS[1:]:
+            cells = []
+            for mode in MODES:
+                hit = vs[(vs.index == m) & (vs["mode"] == mode)]
+                cells.append(fmt_d(hit.iloc[0], "target_loss", 4) if len(hit) else "–")
+            L.append(f"| {METHOD_STYLE[m]['label']} | " + " | ".join(cells) + " |")
+    if len(wcl):
+        w = wcl.groupby("round")["wc_count_x1"].agg(["median", "max"])
+        L += ["", "### Full-FT WC-Count runs: share of weights counted (wc_count_x1, fp32 gradients)", "",
+              "| Round | Median over clusters and seeds | Max |", "|---|---|---|"]
+        for rd, r in w.iterrows():
+            L.append(f"| {rd} | {100 * r['median']:.1f}% | {100 * r['max']:.1f}% |")
+    if len(comp):
+        c = comp.groupby(["mode", "method"]).mean(numeric_only=True)
+        c = c.reindex([(mo, m) for mo in MODES for m in METHODS if (mo, m) in c.index])
+        keys = [k for k in ("gpu_s_train", "gpu_s_probe", "gpu_s_wc_backward", "gpu_s_logging") if k in c.columns]
+        L += ["", "### GPU time per run (mean over seeds; seconds)", "",
+              "| Mode | Method | Wall clock (min) | " + " | ".join(k[6:] for k in keys) + " |",
+              "|---|---|---|" + "---|" * len(keys)]
+        for (mode, m), r in c.iterrows():
+            L.append(f"| {MODE_LABEL[mode]} | {METHOD_STYLE[m]['label']} | {r['wall_clock_min']:.1f} | "
+                     + " | ".join("–" if pd.isna(r[k]) else f"{r[k]:.0f}" for k in keys) + " |")
+    with open(f"{OUT}/tables.md", "w") as f:
+        f.write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+if __name__ == "__main__":
+    main()
