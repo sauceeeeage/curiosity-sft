@@ -27,8 +27,8 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M4 Exp 1b | **approved** Dec 3; tagged `m4`; report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
 | M6 Exp 2 | **approved** Dec 4; tagged `m6`; report `docs/reports/M6.md`; 16 runs, no failures; replication exact; order barely matters except a strict easy-to-hard sort (+0.080) |
 | Exp 2 follow-ups (added after M6, decision 32.2) | **built and CPU-tested** on branch `exp2-followups` (worktree `../curiosity-sft-exp2f`; not merged while the junk and M7 queues run); plan and pre-set reading in `docs/proposals/exp2_followups.md`; merge + `scripts/exp2f_queue.sh` (GPU check, 8 runs) right after M7 |
-| Junk-cluster stress test | **running** (tmux `junk`, `scripts/junk_queue.sh`, restarted Dec 4 01:42 after a fix to `scripts/one_time_ref.py`, M6 report §7): 6 methods × 3 seeds; design and analysis fixed before any run (decision 30.1, `docs/proposals/junk_stress.md`) |
-| M7 Exp 3 | built (merged Dec 3); one-time inputs done; runs after the junk test (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
+| Junk-cluster stress test | **done** Dec 4 05:39 (18 runs, no failures); report `docs/reports/junk_stress.md`, for review; tables `scripts/junk_results.py` → `results/junk20/`. Junk costs RAND +0.0050 (informative); no measure beats RAND on all 3 seeds (GOLD-ref −0.0004, WC-Count −0.0006, both 2/3; LP-rel +0.0022, 0/3); UNIF is best (−0.0016 vs RAND, 3/3); mismatched-reply junk passes every loss-based measure, and GOLD-ref ranks it highest |
+| M7 Exp 3 | **running** since Dec 4 05:44 (tmux `m7`, `scripts/m7_queue.sh`, log `logs/m7_queue.log`): T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds, ≈ 4.7 h |
 | M5 Full-FT repeat | **setup built** on branch `m5-build` (8-bit AdamW, WC numbers for full FT, bf16 save + vLLM eval; CPU suite 132 passed); after the follow-ups: merge + `scripts/m5_tune_queue.sh` (GPU gate, LR search 1e-5/2e-5/4e-5, WC check), then **stop and report** before the M5 runs (decision 32.4) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | **we run J1 and J2** (decisions 31.2, 32.5–32.10). Local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled), own uv env (approved packages only); replay sampler, noise domain, 7-real-domain metrics, checks and `run_joint.sh` built (sampler tests pass). To do: SlimPajama download + tokenization during the follow-ups/M5. **Runs wait for the teammate's OK (or the user's)**; phase 1 (seed 1337; J1(a) first, with an automatic step-0 check and a stop if the final macro is > 0.05 off), phase 2 (seed 1338) if time |
@@ -40,7 +40,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Table, F3, difficulty per eighth, easy-to-hard composition, evaluation noise (`scripts/m6_results.py`, `scripts/make_figures.py --exp exp2`); `docs/reports/M6.md`
 - [x] Finding: vLLM benchmark scores of identical adapters differ by up to 1.5 points (24–43% of replies differ); sd of a difference 0.5–0.9 points (`results/exp2/eval_noise.csv`). Proposed: no protocol change; report the noise size in the paper
 - [x] User approval (Dec 4); pushed; tagged `m6`
-- [ ] Repeat-evaluation check (decision 32.1): WC-Count s0's adapter evaluated 3 more times (`scripts/eval_repeat.sh`, analysis `scripts/eval_repeat_results.py`); chained between the junk test and M7 (`scripts/after_junk.sh`, tmux `m7`)
+- [x] Repeat-evaluation check (decision 32.1): WC-Count s0's adapter evaluated 3 more times (`scripts/eval_repeat.sh`, Dec 4 05:39–05:44; `scripts/eval_repeat_results.py` → `results/eval_repeat/`). The 3 repeats differ from each other as much as the run and its replay (21–46% of replies); score std 0.2–0.8 points, range up to 2.0. The noise comes from the vLLM evaluation itself. Written up as an addendum to M6 report §5.
 
 ## M4 plan
 
@@ -267,7 +267,7 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | Day | Date | Plan |
 |---|---|---|
 | 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
-| 2 | Fri Dec 4 | M6 runs (done 01:38, 3.2 h); M6 report; junk test (started 01:42, ≈ 3.8 h); junk report; after M6 approval: M7 runs (≈ 4.7 h) |
+| 2 | Fri Dec 4 | M6 runs (done 01:38, 3.2 h); M6 report; junk test (01:42–05:39, 3.9 h); junk report; repeat-eval check (05:39–05:44); M7 runs (from 05:44, ≈ 4.7 h); then Exp 2 follow-ups (≈ 1.7 h) with the SlimPajama prep; then M5 LR search |
 | 3 | Sat Dec 5 | M7 report; M5 (≈ 2.2 h) |
 | 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
 | 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
@@ -306,3 +306,5 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | M3 | ≈ 10.7 (45 runs 10.2 h at 12.3 min per full-budget run, FULL 44 min; finalist evals 0.4 h; MID-PPL finalists 0.1 h after approval) |
 | M4 | ≈ 3.0 (6 runs 1.93 h at 19.3 min; full test suite incl. GPU tests + reruns ≈ 1.0 h; one-time M7 inputs + solve probes ≈ 0.05 h) |
 | M6 | ≈ 3.2 (16 replay runs at 12.1 min, incl. vLLM eval) |
+| Junk-cluster stress test | ≈ 3.9 (18 runs at 12–13 min incl. one-time probe losses; first start failed after 11 s) |
+| Repeat-evaluation check | ≈ 0.1 (3 vLLM evaluations) |
