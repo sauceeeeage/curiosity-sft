@@ -78,9 +78,15 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 - **The LLM judges are worse than everything, in every view and on every seed.**
   - T-LLM +0.0099 and T-LLM-BLIND +0.0056 vs RAND (0/3).
   - They concentrate the data (effective clusters 23.3 and 27.5, against RAND's 32.7). They pick the duplicated REPEAT cluster almost whenever it is offered (T-LLM: 18 of 19 times). And 54–58% of their picks come from the first third of a randomly ordered list.
-  - Showing the judge the learner's numbers made it worse (T-LLM behind BLIND on every seed). But T-LLM also lists its own previous picks first, so the cause isn't separable yet.
+  - Showing the judge the learner's numbers made it worse (T-LLM behind BLIND on every seed). But T-LLM also lists its own previous picks first, so the cause isn't separable from M7 alone.
   - Part of the deficit may come from the design itself, which puts 90% of each round's data on the judge's 8 picks.
-  - *Pending:* T-LLM-SHUFFLED ablation (decision 33.4).
+  - **The shuffled-list ablation doesn't separate the two causes either** [pre-set readings, decision 33.4; 3 seeds].
+    - T-LLM-SHUFFLED (T-LLM with its shortlist in random order) is lower than T-LLM on 1/3 seeds (−0.0016) and higher than BLIND on 2/3 (+0.0027). Neither rule (3/3) holds.
+    - It is still +0.0083 behind RAND (0/3).
+    - Sources: `docs/reports/exp3_followups.md`, `results/exp3-followups/tables.md`, runs `runs/20261204_exp3_t-llm-shuffled_s*`.
+  - **[exploratory]** The list order isn't what drives the judge's re-picking. Shuffled, it still re-picks a cluster from its last two rounds 65% of the time, though such clusters are only 46% of its list (T-LLM: 66% vs 44%).
+  - **[exploratory]** Position bias appears only without the numbers: picks from the first third of a random-order list are 35% for SHUFFLED (chance 33%), against 54% for BLIND.
+  - **[post-hoc]** Across the 9 LLM-judge runs, the more a run trained on the duplicated REPEAT cluster, the worse its loss (ρ = +0.77, p = 0.02). The one SHUFFLED seed that never picked REPEAT is the best of the 9, but still behind RAND. Confounded with the number of examples trained (ρ = −0.50).
 - **The views agree** [pre-set views].
   - At equal wall-clock (GPU time) and with one-time costs added, the order stays the same: T-LEARN ≈ T-EXCESS ≈ RAND, then SELF, then BLIND, then T-LLM.
   - The exception: T-EXCESS's one-time 7B teacher cost (7.4% of F) drops it to SELF's level (+0.0014 vs RAND).
@@ -139,7 +145,6 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 ## Still to come
 
 - WC-Count natural-mix warmup ablation, full FT (decision 34.4; after M8 phase 1).
-- T-LLM-SHUFFLED ablation.
 - M8 J1/J2.
 - Optional LP-abs replay; M9 (7B scale check).
 - M12 figure and table polish.

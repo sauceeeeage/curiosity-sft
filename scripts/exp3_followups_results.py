@@ -10,7 +10,7 @@ docs/proposals/exp3_followups.md, written before the runs). Tables from runs/ on
    higher than BLIND on all 3 seeds.
 
 Writes results/exp3-followups/{tlearn_5seeds.csv, tlearn_5seeds_per_seed.csv,
-tllm_shuffled.csv, tllm_shuffled_paired.csv, judge.csv, tables.md}.
+tllm_shuffled.csv, tllm_shuffled_paired.csv, judge.csv, judge_runs.csv, tables.md}.
 Usage: uv run python scripts/exp3_followups_results.py
 """
 
@@ -19,6 +19,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
 
 from curiosity.analysis.load import finished_runs
 from curiosity.analysis.tables import paired_vs, run_rows
@@ -141,20 +142,33 @@ def tllm_shuffled(L: list[str]) -> None:
     jd = pd.DataFrame([judge_diag(r) for r in runs])
     jd.to_csv(f"{OUT}/judge.csv", index=False)
     L += ["Judge diagnostics (as in M7; seeds 0–2):", "",
-          "| Method | Picks from the first third of a random-order list | Picks repeated from the last 2 rounds | "
-          "REPEAT picked / shortlisted | NOISE picked / shortlisted | Failed attempts |",
+          "| Method | Picks from the first third of a random-order list | Picks repeated from the last 2 rounds "
+          "(their share of the shortlist) | REPEAT picked / shortlisted | NOISE picked / shortlisted | Failed attempts |",
           "|---|---|---|---|---|---|"]
     for m in meths:
         j = jd[jd["method"] == m]
         n_rand = j["picks_random_order"].sum()
         ft = (j["picks_in_first_third_random_order"] * j["picks_random_order"]).sum() / n_rand if n_rand else np.nan
         rep = j["t_llm_picks_repeated_from_last_2_rounds"].mean()
+        sh = j["t_llm_shortlist_share_from_last_2_rounds"].mean()
         L.append(f"| {label(m)} | {100 * ft:.0f}% of {int(n_rand)} | "
-                 + ("–" if pd.isna(rep) else f"{100 * rep:.0f}%")
+                 + ("–" if pd.isna(rep) else f"{100 * rep:.0f}% ({100 * sh:.0f}%)")
                  + f" | {int(j['repeat_picked'].sum())} / {int(j['repeat_in_shortlist'].sum())} | "
                    f"{int(j['noise_picked'].sum())} / {int(j['noise_in_shortlist'].sum())} | "
                    f"{int(j['failed_attempts'].sum())} of {int(j['attempts'].sum())} |")
-    L.append("")
+    # [post-hoc] per-run view: how much each judge run trained on the duplicated REPEAT cluster
+    pr = df[df["method"].isin(meths)][["method", "seed", "target_loss", "repeat_share", "examples"]]
+    pr = pr.sort_values(["method", "seed"])
+    pr.to_csv(f"{OUT}/judge_runs.csv", index=False)
+    rho, pval = spearmanr(pr["repeat_share"], pr["target_loss"])
+    rho_n, _ = spearmanr(pr["examples"], pr["target_loss"])
+    L += ["", "[post-hoc] Per run (LLM judges, seeds 0–2): target loss and the share of training examples from REPEAT.", "",
+          "| Method | Seed | Target loss | REPEAT share | Examples |", "|---|---|---|---|---|"]
+    for _, r in pr.iterrows():
+        L.append(f"| {label(r['method'])} | {r['seed']} | {r['target_loss']:.4f} | {100 * r['repeat_share']:.1f}% | "
+                 f"{r['examples']:,.0f} |")
+    L += ["", f"- [post-hoc] Spearman ρ over these {len(pr)} runs: REPEAT share vs target loss {rho:+.2f} "
+          f"(p = {pval:.2f}); examples trained vs target loss {rho_n:+.2f}.", ""]
 
 
 def main():

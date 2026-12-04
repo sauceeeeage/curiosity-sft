@@ -25,5 +25,47 @@ Per seed (T-LEARN minus the reference):
 
 ### 2. T-LLM-SHUFFLED ablation (decision 33.4)
 
-(Waiting: T-LLM-SHUFFLED has seeds []; the reading needs seeds 0–2.)
+Seeds 0–2, mean ± std.
+
+| Method | Target loss | Macro target loss | GSM8K | Gen. math | IFEval | KodCode | Examples | REPEAT | NOISE | Effective clusters |
+|---|---|---|---|---|---|---|---|---|---|---|
+| RAND | 0.8574 ± 0.0006 | 0.9357 ± 0.0012 | 31.6 ± 1.2 | 46.1 ± 3.1 | 20.5 ± 2.2 | 10.3 ± 1.4 | 9,977 | 2.1% | 2.1% | 32.7 |
+| T-LLM | 0.8672 ± 0.0020 | 0.9478 ± 0.0023 | 34.3 ± 0.8 | 46.9 ± 1.8 | 14.0 ± 3.4 | 7.0 ± 0.0 | 8,678 | 9.1% | 1.1% | 23.3 |
+| T-LLM-BLIND | 0.8629 ± 0.0007 | 0.9430 ± 0.0018 | 32.4 ± 3.1 | 45.0 ± 1.9 | 16.6 ± 3.5 | 8.0 ± 0.0 | 9,633 | 5.2% | 2.0% | 27.5 |
+| T-LLM-SHUFFLED | 0.8657 ± 0.0036 | 0.9466 ± 0.0037 | 30.0 ± 0.7 | 41.9 ± 3.1 | 13.6 ± 2.9 | 8.5 ± 1.7 | 8,620 | 6.5% | 0.6% | 24.5 |
+
+Paired, same seed. Loss: negative = better. (k/3) = seeds on which T-LLM-SHUFFLED is better.
+
+| Comparison | Target loss | Macro target loss | GSM8K | Gen. math | IFEval | KodCode |
+|---|---|---|---|---|---|---|
+| T-LLM-SHUFFLED − T-LLM (list order) | -0.0016 (1/3) | -0.0012 (2/3) | -4.3 (0/3) | -5.0 (0/3) | -0.4 (1/3) | +1.5 (3/3) |
+| T-LLM-SHUFFLED − T-LLM-BLIND (numbers + recent picks) | +0.0027 (1/3) | +0.0036 (0/3) | -2.4 (1/3) | -3.1 (0/3) | -3.1 (0/3) | +0.5 (1/3) |
+| T-LLM-SHUFFLED − RAND | +0.0083 (0/3) | +0.0109 (0/3) | -1.5 (0/3) | -4.2 (1/3) | -6.9 (0/3) | -1.8 (0/3) |
+
+- Pre-set reading, list order: T-LLM-SHUFFLED is lower than T-LLM on 1 of 3 seeds → **not shown**.
+- Pre-set reading, numbers (with recent picks): T-LLM-SHUFFLED is higher than T-LLM-BLIND on 2 of 3 seeds → **not shown**.
+
+Judge diagnostics (as in M7; seeds 0–2):
+
+| Method | Picks from the first third of a random-order list | Picks repeated from the last 2 rounds (their share of the shortlist) | REPEAT picked / shortlisted | NOISE picked / shortlisted | Failed attempts |
+|---|---|---|---|---|---|
+| T-LLM | 58% of 24 | 66% (44%) | 18 / 19 | 1 / 14 | 0 of 21 |
+| T-LLM-BLIND | 54% of 168 | – | 10 / 17 | 3 / 12 | 0 of 21 |
+| T-LLM-SHUFFLED | 35% of 168 | 65% (46%) | 13 / 15 | 0 / 12 | 0 of 21 |
+
+[post-hoc] Per run (LLM judges, seeds 0–2): target loss and the share of training examples from REPEAT.
+
+| Method | Seed | Target loss | REPEAT share | Examples |
+|---|---|---|---|---|
+| T-LLM | 0 | 0.8673 | 7.3% | 8,228 |
+| T-LLM | 1 | 0.8692 | 9.4% | 9,181 |
+| T-LLM | 2 | 0.8652 | 10.4% | 8,625 |
+| T-LLM-BLIND | 0 | 0.8632 | 4.3% | 9,575 |
+| T-LLM-BLIND | 1 | 0.8622 | 5.0% | 9,682 |
+| T-LLM-BLIND | 2 | 0.8634 | 6.4% | 9,641 |
+| T-LLM-SHUFFLED | 0 | 0.8677 | 10.3% | 8,740 |
+| T-LLM-SHUFFLED | 1 | 0.8615 | 0.6% | 8,876 |
+| T-LLM-SHUFFLED | 2 | 0.8678 | 8.6% | 8,244 |
+
+- [post-hoc] Spearman ρ over these 9 runs: REPEAT share vs target loss +0.77 (p = 0.02); examples trained vs target loss -0.50.
 
