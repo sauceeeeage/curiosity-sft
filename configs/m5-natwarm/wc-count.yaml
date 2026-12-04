@@ -1,0 +1,28 @@
+# m5-natwarm, wc-count (decision 34.4, post-hoc ablation). A copy of configs/m5-full/wc-count.yaml;
+# only `exp` and `selection.warmup` differ (tests/test_selectors.py checks this): until round 1 it
+# draws like RAND (the pool's natural mix) instead of uniformly over clusters.
+exp: m5-natwarm
+mode: full
+pool_dir: data/pools/main
+max_len: 1024
+budget:
+  mode: flops
+  examples: 10000
+optim:
+  lr: 2.0e-05
+  batch_size: 64
+  microbatch_tokens: 2048
+  optimizer: adamw8bit
+  grad_checkpointing: true
+rounds: 7
+selection:
+  tau: 0.5
+  epsilon: 0.1
+  wc_count_variant: wc_count_x1
+  warmup: natural
+eval:
+  split: eval
+  tier: every_run
+  backend: vllm
+save_final: true
+method: wc-count

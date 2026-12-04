@@ -73,3 +73,63 @@ def test_score_selectors():
     lp2.init(pool, np.random.default_rng(99))
     lp2.load_state_dict(st)
     assert lp.select(20) == lp2.select(20)
+
+
+def _probe_stats(n):
+    return {"probe_loss": {c: 1.0 + 0.1 * c for c in range(n)}}
+
+
+def test_natural_warmup_draws_like_rand_then_scores_take_over():
+    """Decision 34.4: `warmup = "natural"` samples clusters in proportion to their unused
+    examples until round 1 (RAND's mix); from round 1 the usual score-based mix applies."""
+    clusters = np.repeat([0, 1, 2], [600, 300, 100])
+    s = HighLoss(tau=0.5, eps=0.1)
+    s.warmup = "natural"
+    s.init(FakePool(clusters), np.random.default_rng(0))
+    assert np.allclose(s.sampling_probs(), [0.6, 0.3, 0.1])
+    s.score_round(0, _probe_stats(3))  # round 0 only sets the starting point
+    picked = s.select(400)
+    share = np.bincount(clusters[picked], minlength=3) / 400
+    assert np.allclose(share, [0.6, 0.3, 0.1], atol=0.06)
+    left = np.array([600, 300, 100]) - np.bincount(clusters[picked], minlength=3)
+    assert np.allclose(s.sampling_probs(), left / left.sum())  # tracks the unused examples
+    info = s.score_round(1, _probe_stats(3))
+    assert np.allclose(s.sampling_probs(), info["p"])  # scores take over
+
+
+def test_default_warmup_is_uniform_and_unchanged():
+    clusters = np.repeat([0, 1, 2], [600, 300, 100])
+    a, b = HighLoss(tau=0.5, eps=0.1), HighLoss(tau=0.5, eps=0.1)
+    b.warmup = "uniform"
+    a.init(FakePool(clusters), np.random.default_rng(3))
+    b.init(FakePool(clusters), np.random.default_rng(3))
+    assert a.warmup == "uniform" and np.allclose(a.sampling_probs(), [1 / 3] * 3)
+    assert a.select(200) == b.select(200)
+
+
+def test_registry_warmup_option():
+    from curiosity.config import load_config
+    from curiosity.selectors.registry import make_selector
+
+    cfg = load_config("configs/exp1a/wc-count.yaml")
+    assert cfg["selection"]["warmup"] == "uniform"
+    assert make_selector("wc-count", cfg).warmup == "uniform"
+    nat = load_config("configs/m5-natwarm/wc-count.yaml")
+    assert make_selector("wc-count", nat).warmup == "natural"
+    with pytest.raises(ValueError):
+        make_selector("rand", nat)  # not a score-based selector
+    with pytest.raises(ValueError):
+        make_selector("t-llm", {**nat, "teacher": {"k": 8, "shortlist": 16}})  # own sampling
+    bad = {**nat, "selection": {**nat["selection"], "warmup": "sorted"}}
+    with pytest.raises(ValueError):
+        make_selector("wc-count", bad)
+
+
+def test_natwarm_config_differs_from_m5_wc_count_only_in_exp_and_warmup():
+    import yaml
+
+    a = yaml.safe_load(open("configs/m5-full/wc-count.yaml"))
+    b = yaml.safe_load(open("configs/m5-natwarm/wc-count.yaml"))
+    assert b.pop("exp") == "m5-natwarm" and a.pop("exp") == "m5-full"
+    assert b["selection"].pop("warmup") == "natural"
+    assert a == b

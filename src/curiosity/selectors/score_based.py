@@ -11,7 +11,9 @@ Each scoring round, a method gives every active cluster a raw score. Then, in wo
    of exploration on every active cluster.
 3. Mixed batches: for each example slot, draw a cluster from p, then an unused example
    from that cluster.
-Before round 1 (warmup), sampling is uniform over active clusters.
+Before round 1 (warmup), sampling is uniform over active clusters. Option (decision 34.4,
+post-hoc ablation): `selection.warmup: natural` draws the warmup like RAND instead, i.e. each
+cluster in proportion to its unused examples (the pool's natural mix).
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ def mix_probs(rank: np.ndarray, active: np.ndarray, tau: float, eps: float) -> n
 
 class ScoreSelector(Selector):
     uses_rounds = True
+    warmup = "uniform"  # "uniform" (every method) | "natural" (decision 34.4 ablation; set by the registry)
 
     def __init__(self, tau: float, eps: float):
         self.tau, self.eps = tau, eps
@@ -75,6 +78,9 @@ class ScoreSelector(Selector):
 
     def sampling_probs(self) -> np.ndarray:
         if self.p is None:
+            if self.warmup == "natural":  # like RAND: clusters in proportion to unused examples
+                n = np.array([len(self.sampler.queues[c]) for c in range(self.n_clusters)], dtype=float)
+                return n / n.sum()
             act = self.sampler.active()
             return act / act.sum()
         return self.p
