@@ -33,10 +33,23 @@ def main():
                     help="Exp 3: SELF measure (the best Exp 1a measure); adds the teacher block")
     ap.add_argument("--excess-precision", choices=["4bit", "bf16"], default="bf16")
     ap.add_argument("--judge-precision", choices=["4bit", "bf16"], default="4bit")
+    ap.add_argument("--pool-dir", default="data/pools/main")
+    ap.add_argument("--match-budget-of", default=None,
+                    help="pool dir whose FLOPs budget F to match: the example count is scaled by "
+                         "(that pool's mean tokens / this pool's), since F = examples x mean tokens")
     args = ap.parse_args()
+    examples = args.budget
+    if args.match_budget_of:
+        import json
+
+        mean = {}
+        for d in (args.match_budget_of, args.pool_dir):
+            with open(os.path.join(d, "manifest.json")) as f:
+                mean[d] = json.load(f)["pool_mean_tokens"]
+        examples = args.budget * mean[args.match_budget_of] / mean[args.pool_dir]
     shared = {
-        "exp": args.exp, "mode": "lora", "pool_dir": "data/pools/main", "max_len": 1024,
-        "budget": {"mode": args.budget_mode, "examples": args.budget},
+        "exp": args.exp, "mode": "lora", "pool_dir": args.pool_dir, "max_len": 1024,
+        "budget": {"mode": args.budget_mode, "examples": examples},
         "optim": {"lr": args.lr, "batch_size": 64, "microbatch_tokens": 4096},
         "rounds": 7,
         "selection": {"tau": args.tau, "epsilon": 0.1, "wc_count_variant": args.wc_variant},
