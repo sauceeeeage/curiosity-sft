@@ -186,6 +186,10 @@ class Run:
             rp = cfg["replay"]
             ctx["replay_source"] = load_source(find_source_run(
                 rp.get("source_root", "runs"), rp["source_exp"], rp["source_method"], self.seed))
+            if cfg["method"].endswith("-clean"):  # decision 32.2: NOISE and REPEAT spread at random
+                with open(os.path.join(cfg["pool_dir"], "manifest.json")) as f:
+                    cid = json.load(f)["cluster_ids"]
+                ctx["planted_clusters"] = [int(cid["noise"]), int(cid["repeat"])]
         tcfg = cfg.get("teacher") or {}  # Exp 3 teachers
         if cfg["method"] == "t-excess":
             tkey = onetime.tokens_hash(self.loss_probes_full, {"max_len": cfg["max_len"],
@@ -204,7 +208,8 @@ class Run:
 
             ctx["judge"] = Judge(tcfg["judge_model"], tcfg["judge_precision"])
             ctx["cluster_descriptions"] = load_descriptions(cfg["pool_dir"], tcfg["judge_model"])
-        if cfg["method"] in ("mid-ppl", "order-easy-to-hard"):
+        if cfg["method"] in ("mid-ppl", "order-easy-to-hard", "order-easy-to-hard-clean",
+                             "order-hard-to-easy-clean"):
             pkey = onetime.tokens_hash(self.pool, {"max_len": cfg["max_len"]})
             hit = onetime.load("pool_loss_base", cfg["model"], pkey)
             if hit is None:

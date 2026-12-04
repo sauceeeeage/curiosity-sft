@@ -8,6 +8,11 @@ The source is the Exp 1a run of `replay.source_method` with the same seed. Its e
 - reversed: last example first,
 - easy-to-hard: by the base model's loss on each example (MID-PPL's one-time scores),
   lowest first.
+Added after M6 (decision 32.2), so that a sorted order doesn't also push the planted junk
+to one end of training:
+- easy-to-hard-clean: the real examples sorted by base-model loss, lowest first, and the
+  planted NOISE and REPEAT examples at random positions (seeded by the run seed),
+- hard-to-easy-clean: the same, highest loss first.
 The list is cut back into steps of the source's step sizes, so every order has the same
 number of steps with the same number of examples per step.
 
@@ -32,7 +37,8 @@ import numpy as np
 
 from curiosity.selectors.base import Selector
 
-ORDERS = ("original", "shuffled", "reversed", "easy-to-hard")
+ORDERS = ("original", "shuffled", "reversed", "easy-to-hard", "easy-to-hard-clean", "hard-to-easy-clean")
+SORTED = ("easy-to-hard", "easy-to-hard-clean", "hard-to-easy-clean")  # need base-model losses
 
 
 def find_source_run(runs_root: str, exp: str, method: str, seed: int) -> str:
@@ -55,7 +61,8 @@ def load_source(run_dir: str) -> dict:
 
 
 def reorder(steps: list[list[str]], order: str, rng: np.random.Generator,
-            difficulty: dict[str, float] | None = None) -> list[list[str]]:
+            difficulty: dict[str, float] | None = None,
+            planted: set[str] | None = None) -> list[list[str]]:
     flat = [i for s in steps for i in s]
     if order == "original":
         new = flat
@@ -65,6 +72,15 @@ def reorder(steps: list[list[str]], order: str, rng: np.random.Generator,
         new = flat[::-1]
     elif order == "easy-to-hard":
         new = sorted(flat, key=lambda i: difficulty[i])  # stable: ties keep source order
+    elif order in ("easy-to-hard-clean", "hard-to-easy-clean"):
+        sign = 1.0 if order == "easy-to-hard-clean" else -1.0
+        real = sorted((i for i in flat if i not in planted), key=lambda i: sign * difficulty[i])
+        junk = [i for i in flat if i in planted]
+        junk = [junk[j] for j in rng.permutation(len(junk))]
+        slot = np.zeros(len(flat), bool)  # the positions that get a planted example
+        slot[rng.choice(len(flat), size=len(junk), replace=False)] = True
+        it_real, it_junk = iter(real), iter(junk)
+        new = [next(it_junk) if s else next(it_real) for s in slot]
     else:
         raise ValueError(f"unknown order {order!r}")
     out, pos = [], 0
@@ -86,11 +102,14 @@ class Replay(Selector):
     def prepare(self, ctx: dict) -> None:
         src = ctx["replay_source"]
         index = {i: k for k, i in enumerate(self.pool.ids)}
-        diff = None
-        if self.order == "easy-to-hard":
+        diff = planted = None
+        if self.order in SORTED:
             diff = {i: float(ctx["pool_loss"][index[i]]) for s in src["steps"] for i in s}
+        if self.order.endswith("-clean"):
+            pc = set(ctx["planted_clusters"])
+            planted = {i for s in src["steps"] for i in s if int(self.pool.clusters[index[i]]) in pc}
         self.steps = [[index[i] for i in s]
-                      for s in reorder(src["steps"], self.order, self.rng, diff)]
+                      for s in reorder(src["steps"], self.order, self.rng, diff, planted)]
         self.lrs = list(src["lr"])
         if self.lr_mode == "constant":
             # same warmup as the source (the loop's lr_at, on the progress before each
