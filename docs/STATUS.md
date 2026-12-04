@@ -30,7 +30,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M7 Exp 3 | built (merged Dec 3); one-time inputs done; runs after the junk test (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
 | M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
-| M8 Joint | teammate |
+| M8 Joint | **we run J1 and J2** (decision 31.2; the teammate won't); read-only inventory of `../nanogpt` done (`docs/proposals/m8_joint.md`), waiting for the user before building |
 
 ## M6 plan
 
@@ -207,6 +207,17 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     2. The old worktree folder `../curiosity-sft-m4m7` was removed (symlinks deleted first; nothing unique in it). The branch `m4-m7-build` is kept.
     3. The M4 report gains one observation, labelled as a pattern across experiments, not a pre-set test: the three measures built on round-to-round change (LP-rel, LP-abs, LP-solve) are the three worst curiosity measures across Exp 1a and 1b. The level-based ones (GOLD-ref, GOLD-solve) do better on target loss in both the loss and the correctness versions (3 of 3 seeds each).
 
+## Updates during M6 review (Dec 4, 2026)
+
+31. From the user (Dec 4):
+    1. **Queue order after the junk test:** M7 → the Exp 2 follow-ups → M5 → M8 → the optional LP-abs replay → M9. If we fall behind, cut from the end.
+    2. **M8 joint experiments: we run J1 and J2 ourselves** (the teammate won't), from the copy of their repo at `../nanogpt` (the user's permission to read it and run J1 and J2 from it). Rules:
+       - `../nanogpt` itself stays untouched: no edits, checkouts or commits there. Work happens in a separate git worktree (or local clone) on a new branch, e.g. `../nanoGPT-joint`. Nothing is ever pushed to their remote.
+       - Its own Python environment; ours is not changed. Packages beyond our approved list are named to the user before installing.
+       - Only J1 and J2 (PLAN §15). The teammate's own planned follow-ups (transfer ablations, two-stage curriculum) are not implemented.
+       - No GPU use and no heavy CPU or disk work (dataset download, tokenization) while M7 runs, because Exp 3's wall-clock view uses M7's run times. That work happens during the Exp 2 follow-ups or M5.
+       - First a read-only inventory and a short report to the user, before building anything (done Dec 4: `docs/proposals/m8_joint.md`). If the pg log were missing, we would run pg ourselves (2 seeds) and replay our own sequences; it is present.
+
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
 Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 min for a full-budget LoRA run (training + logging + vLLM eval); ≈ 20 min with solve-rate generation.
@@ -224,8 +235,9 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | M7 Exp 3: T-LEARN, T-EXCESS (+ 7B teacher one-time) | 6 | 1.9 |
 | M7 Exp 3: T-LLM, T-LLM-BLIND (+ cluster descriptions) | 6 | 2.8 (judge load/unload per round; to be measured) |
 | M5 full-FT repeat | 6 | 2.2 |
+| M8 J1 + J2 on the teammate's code (decision 31.2; `docs/proposals/m8_joint.md`) | 8 | ≈ 12.5 (1.3–1.8 h per run; measured first) |
 | M9 7B QLoRA scale check | 6 | ≈ 7 (very rough; measured first) |
-| **Total** | | **≈ 37** |
+| **Total** | | **≈ 50** |
 
 | Day | Date | Plan |
 |---|---|---|
