@@ -528,6 +528,58 @@ def exp3_figures(out):
     print("\n".join(paths))
 
 
+def m5_figures(out):
+    """A2 (PLAN §13): full FT vs LoRA. (a) LoRA and (b) full FT: target loss on the 500-example
+    subset vs compute (mean over seeds 0-1); (c) final full-set target loss minus RAND (same
+    seed and mode), one dot per seed (open = LoRA, filled = full FT) and a bar for the mean.
+    Reads results/m5/a2_round_curves.csv and per_run.csv (scripts/m5_results.py)."""
+    plt = style.plt
+    d = pd.read_csv(os.path.join(out, "a2_round_curves.csv"))
+    pr = pd.read_csv(os.path.join(out, "per_run.csv"))
+    methods = [m for m in ("rand", "lp-rel", "wc-count") if m in set(d["method"])]
+    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1),
+                             gridspec_kw={"width_ratios": [1, 1, 1.05], "wspace": 0.45})
+    axes[1].sharey(axes[0])
+    for ax, mode, title in ((axes[0], "lora", "(a) LoRA"), (axes[1], "full", "(b) Full fine-tuning")):
+        for m in methods:
+            st = style.METHOD_STYLE[m]
+            g = d[(d["mode"] == mode) & (d["method"] == m)].groupby("round").agg(
+                x=("frac_budget", "mean"), y=("target_loss", "mean"))
+            if len(g):
+                ax.plot(g["x"], g["y"], color=st["color"], ls=st["ls"], lw=1.1, label=st["label"])
+        ax.set_xlabel("Compute used (fraction of F)")
+        ax.set_xlim(-0.02, 0.9)
+        ax.set_title(title, loc="left", pad=3)
+    axes[0].set_ylabel("Target loss (held-out subset)")
+    plt.setp(axes[1].get_yticklabels(), visible=False)
+    ax = axes[2]
+    ref = pr[pr["method"] == "rand"].set_index(["mode", "seed"])["target_loss"]
+    rows = [(m, mode) for m in methods if m != "rand" for mode in ("lora", "full")]
+    ticks = []
+    for i, (m, mode) in enumerate(rows):
+        st = style.METHOD_STYLE[m]
+        g = pr[(pr["method"] == m) & (pr["mode"] == mode)]
+        v = np.array([t - ref.get((mode, s), np.nan) for t, s in zip(g["target_loss"], g["seed"])])
+        v = v[~np.isnan(v)]
+        ticks.append(f"{st['label']}, {'LoRA' if mode == 'lora' else 'full FT'}")
+        if not len(v):
+            continue
+        ax.plot([v.mean(), v.mean()], [i - 0.3, i + 0.3], color=st["color"], lw=2.0, solid_capstyle="round")
+        ax.scatter(v, np.full(len(v), i), s=12, zorder=3, linewidths=0.9,
+                   facecolors="white" if mode == "lora" else st["color"], edgecolors=st["color"])
+    ax.axvline(0, color=style.INK, lw=0.8, ls=style.METHOD_STYLE["rand"]["ls"])
+    ax.set_yticks(range(len(rows)), ticks)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Final loss minus RAND (right = worse)")
+    ax.set_title("(c) End of run, same mode", loc="left", pad=3)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3,
+               bbox_to_anchor=(0.37, 0.98), handlelength=2.0, columnspacing=1.2)
+    paths = style.save(fig, "m5_a2_full_vs_lora")
+    print("\n".join(paths))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", required=True)
@@ -543,6 +595,8 @@ def main():
         return exp2_figures(out)
     if args.exp == "exp3":
         return exp3_figures(out)
+    if args.exp == "m5":
+        return m5_figures(out)
     runs = finished_runs(args.exp)
     if not runs:
         raise SystemExit(f"no finished runs for {args.exp}")
