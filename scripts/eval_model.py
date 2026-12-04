@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--backend", choices=["vllm", "hf"], default="vllm")
     ap.add_argument("--pool-dir", default="data/pools/main")
     ap.add_argument("--out-dir", default="results/evals")
+    ap.add_argument("--suffix", default="", help="appended to the output names (repeat evaluations)")
     args = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(TOK, local_files_only=True)
     pool_dir = args.pool_dir
@@ -48,7 +49,7 @@ def main():
         name, model_dir = args.model.replace("/", "__"), args.model
     os.makedirs(args.out_dir, exist_ok=True)
     os.makedirs("cache/generations", exist_ok=True)
-    stem = f"{name}__{args.tier}__{args.backend}"
+    stem = f"{name}__{args.tier}__{args.backend}{args.suffix}"
     gen_path = os.path.join("cache/generations", stem + ".jsonl")
     try:
         if args.backend == "vllm":
