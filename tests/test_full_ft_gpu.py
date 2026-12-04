@@ -208,3 +208,54 @@ def test_full_ft_is_deterministic_to_round_1(tmp_path):
     # the fast-dev budget has 2 steps in all; step 2's loss already depends on step 1's
     # 8-bit AdamW update, so 2 steps cover the optimizer
     assert len(losses[0]) >= 2 and losses[0] == losses[1]
+
+
+@opt_in
+def test_full_ft_wc_microbatched_matches_one_batch(tmp_path, monkeypatch):
+    """The full-FT WC pass (train mode, checkpointing, training micro-batches, gradient
+    accumulated as the mean over the cluster's WC-probe tokens) gives the same probe losses
+    and gradient as the one-batch path. Short fast-dev probes, so the one-batch path fits.
+    - bf16 (as in the runs), micro-batches big enough for a whole cluster (the same batch
+      shapes): a tight match. This checks the bookkeeping (indices, token counts, scaling).
+    - fp32 (autocast off), small micro-batches (probes split across several): a tight match.
+      This checks the accumulation itself. It can't be checked in bf16: there, the gradients
+      of the embeddings and layer-0 attention depend on the batch shape, because PyTorch
+      picks a different attention kernel for a padded batch than for one sequence (Dec 4,
+      one wildjailbreak cluster: layer-0 gradient norm 0.70 in fp32, 0.89 padded, 3.5 alone).
+    Train vs eval mode is bit-identical (no dropout in OLMo 2)."""
+    import contextlib
+
+    import numpy as np
+
+    from curiosity.train.loop import Run
+
+    torch.use_deterministic_algorithms(True)
+    cfg = _full_cfg(tmp_path, method="wc-count")
+    r = Run(cfg, 0, str(tmp_path / "run"))
+    out = {}
+    try:
+        r.setup()
+        for name, mode, mb, fp32 in (("bf16_one_batch", "lora", 2048, False),
+                                     ("bf16_same_shape", "full", 1 << 16, False),
+                                     ("fp32_one_batch", "lora", 2048, True),
+                                     ("fp32_small_mb", "full", 256, True)):
+            r.cfg["mode"], r.cfg["optim"]["microbatch_tokens"] = mode, mb  # "lora": one-batch path
+            with monkeypatch.context() as m:
+                if fp32:
+                    m.setattr(torch, "autocast", lambda *a, **k: contextlib.nullcontext())
+                out[name] = r._losses_with_wc("logging")
+            torch.cuda.empty_cache()
+    finally:
+        del r
+        gc.collect()
+        torch.cuda.empty_cache()
+    for ref, name in (("bf16_one_batch", "bf16_same_shape"), ("fp32_one_batch", "fp32_small_mb")):
+        s0, c0, wc0 = out[ref]
+        s, c, wc = out[name]
+        assert c0.sum() > 0 and len(wc0) > 0
+        assert np.array_equal(c, c0), name
+        np.testing.assert_allclose(s, s0, rtol=1e-4, err_msg=name)
+        assert wc.keys() == wc0.keys(), name
+        for cl in wc0:
+            for k in ("wc_adam", "wc_sgd"):
+                assert wc[cl][k] == pytest.approx(wc0[cl][k], rel=1e-3), (name, cl, k)

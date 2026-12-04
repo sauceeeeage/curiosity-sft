@@ -274,6 +274,12 @@ class Run:
         self.model.eval()
         for cl in np.unique(P.clusters):
             idx = np.nonzero(wcmask & (P.clusters == cl))[0]
+            if self.cfg["mode"] == "full":  # M5; the LoRA path below is unchanged
+                tok = int(P.n_tokens[idx].sum())
+                wc[int(cl)] = self._wc_cluster_full(P, idx, s, c, category, wc_cat, lr)
+                self.acct.add(category, forward_flops(self.n_mm, tok), tok)
+                self.acct.add(wc_cat, backward_flops(self.n_mm, tok, self.cfg["mode"]), tok)
+                continue
             ids, mask, lab = collate([P.input_ids[i] for i in idx], [P.labels[i] for i in idx],
                                      self.pad_id)
             tok = int(P.n_tokens[idx].sum())
@@ -291,6 +297,52 @@ class Run:
                 self.model.zero_grad(set_to_none=True)
             self.acct.add(wc_cat, backward_flops(self.n_mm, tok, self.cfg["mode"]), tok)
         return s, c, wc
+
+    def _wc_cluster_full(self, P: TokenizedSet, idx: np.ndarray, s: np.ndarray, c: np.ndarray,
+                         category: str, wc_cat: str, lr: float) -> dict:
+        """Full FT (M5): one cluster's WC probes, run like a training step without the update.
+
+        In one batch with gradients they don't fit in 24 GB next to the fp32 weights and the
+        optimizer states. So they go through in the training micro-batches, in train mode
+        (HF applies gradient checkpointing only there; OLMo 2 has no dropout, so the outputs
+        are the same as in eval mode). Each micro-batch's backward uses (sum of its token
+        losses) / (the cluster's WC-probe tokens), so the accumulated gradient is that of the
+        mean loss over all the cluster's WC-probe tokens, as in the one-batch path.
+        FlashAttention is excluded here (forward and the checkpointed recompute): under bf16 it
+        gives far-off gradients for the embeddings and layer-0 attention on some examples, and
+        a micro-batch can hold a single probe, which PyTorch would send to it. The one-batch
+        path always has a padded batch, which gets the memory-efficient kernel
+        (scripts/bf16_grad_check.py; Dec 4). Fills the probes' loss sums `s` and token counts
+        `c`; returns the WC numbers."""
+        from torch.nn.attention import SDPBackend, sdpa_kernel
+
+        no_flash = [SDPBackend.EFFICIENT_ATTENTION, SDPBackend.MATH]
+
+        n_tok = sum(int((np.asarray(P.labels[i][1:]) != -100).sum()) for i in idx)
+        seen = 0
+        self.model.train()
+        for g in pack_microbatches([int(P.n_tokens[i]) for i in idx],
+                                   self.cfg["optim"]["microbatch_tokens"]):
+            sel = idx[np.asarray(g)]
+            ids, mask, lab = collate([P.input_ids[i] for i in sel], [P.labels[i] for i in sel],
+                                     self.pad_id)
+            with self.acct.timer(category), sdpa_kernel(no_flash):
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    losses, _ = token_losses(self.model, ids, mask, lab)
+                tmask = lab[:, 1:] != -100
+                full = torch.zeros(tmask.shape, device=losses.device)
+                full[tmask] = losses.detach()
+                s[sel], c[sel] = full.sum(1).cpu().numpy(), tmask.sum(1).cpu().numpy()
+            with self.acct.timer(wc_cat), sdpa_kernel(no_flash):
+                (losses.sum() / n_tok).backward()
+            seen += losses.numel()
+            del losses, full
+        assert seen == n_tok, (seen, n_tok)
+        self.model.eval()
+        with self.acct.timer(wc_cat):
+            out = wc_numbers(self.model, self.opt, lr)
+            self.model.zero_grad(set_to_none=True)
+        return out
 
     def _selector_costs(self, r: int, sc: dict | None) -> None:
         """Charge the selector's own work (teachers) and log what a teacher decided."""
