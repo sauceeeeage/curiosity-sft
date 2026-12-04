@@ -35,8 +35,8 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 
 - [x] Merge `m4-m7-build` (c9a344e); decisions 29.7–29.9 in code (constant-LR warmup, T-LEARN 25% in total, T-EXCESS bf16); CPU suite 116 passed
 - [x] Solve probes for the main pool: 9 verifiable clusters (6 math, 3 code) × 16 = 144 (`results/main/solve_probes.json`); T-LEARN cluster features
-- [ ] Full test suite incl. GPU tests (determinism, Exp 1a regression for all 10 methods, Exp 1b, Exp 2, Exp 3)
-- [ ] M7 one-time inputs: 7B teacher probe losses (bf16), judge cluster descriptions; Exp 3 GPU tests with them
+- [x] Full test suite incl. GPU tests: 130 passed (incl. GPU determinism, **Exp 1a regression: all 10 methods reproduce their runs' selections and losses to the round-1 checkpoint**, Exp 2 original replay reproduces WC-Count s0), 2 failed, 3 skipped (needed M7 inputs). Both failures were tiny-budget test artifacts (one 64-example step = 13–23% of F; one example ≈ 0.3% of F): fixed the tests (16-example steps, one-example lower bound), not the loop; Exp 1b GPU tests then passed (`logs/pytest_gpu_*.log`)
+- [x] M7 one-time inputs: 7B teacher probe losses (bf16, 20 GPU-s, peak 19.6 GB), judge cluster descriptions (`results/main/cluster_descriptions.csv`); Exp 3 GPU tests: T-EXCESS, T-LEARN passed; T-LLM, T-LLM-BLIND passed after a fix (no teacher.jsonl record for rounds where the judge didn't run)
 - [ ] MID-PPL finalists (decision 29.4)
 - [ ] Exp 1b runs: LP-solve, GOLD-solve × seeds 0–2 (`scripts/m4_queue.sh`, tmux `m4`)
 - [ ] Table, A1, generation-cost breakdown (`scripts/m4_results.py`, `scripts/make_figures.py --exp exp1b`); `docs/reports/M4.md`
