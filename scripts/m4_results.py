@@ -13,6 +13,8 @@ Writes to results/exp1b/:
 - solve_rates.csv      solve rate on the verifiable probes per run and round (math, code, all)
 - verifiable_share.csv share of trained examples from the 9 verifiable clusters, by window
 - solve_churn.csv      answers that flip wrong->right / right->wrong between scoring rounds
+- measures_across_exp1.csv, level_vs_change.csv  every curiosity measure of Exp 1a/1b ranked
+                       by target loss; level-based minus change-based (decision 30.3)
 - tables.md            markdown for docs/reports/M4.md
 and results/tables/exp1b_table.tex (booktabs).
 
@@ -165,6 +167,43 @@ def write_markdown(t, pv, cost, solve, vshare, path, churn=None):
         f.write("\n".join(L) + "\n")
 
 
+SIGNAL = {"lp-rel": "change in loss", "lp-abs": "change in loss", "lp-solve": "change in solve rate",
+          "gold-ref": "level (loss vs reference)", "gold-solve": "level (solve rate)",
+          "wc-adam": "weight change", "wc-count": "weight change"}
+
+
+def measures_across(path_csv: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Pattern across experiments (decision 30.3; noticed after the fact, not a pre-set
+    test): every curiosity measure of Exp 1a and 1b, seeds 0-2, ranked by target loss, with
+    the kind of signal it scores; plus level-based minus change-based on the same seed."""
+    df = run_rows(["exp1a", "exp1b"])
+    df = df[df["method"].isin(list(SIGNAL)) & df["seed"].isin(SEEDS)]
+    t = mean_std(df).sort_values("target_loss_mean")
+    t.insert(0, "signal", [SIGNAL[m] for m in t.index])
+    t.to_csv(path_csv)
+    rows = []
+    for a, b in [("gold-ref", "lp-rel"), ("gold-solve", "lp-solve")]:
+        p = paired_vs(df[df["method"].isin([a, b])], ref=b).loc[[a]]
+        p.index = pd.MultiIndex.from_tuples([(a, b)], names=["method", "vs"])
+        rows.append(p)
+    return t, pd.concat(rows)
+
+
+def measures_markdown(t: pd.DataFrame, lv: pd.DataFrame) -> list[str]:
+    L = ["", "### Pattern across Exp 1a and 1b: curiosity measures ranked by target loss (seeds 0–2; noticed after the fact, not a pre-set test)", "",
+         "| Rank | Measure | Scores | Target loss | GSM8K | Gen. math | IFEval | KodCode |", "|---|---|---|---|---|---|---|---|"]
+    for i, (m, r) in enumerate(t.iterrows(), 1):
+        L.append(f"| {i} | {_label(m)} | {r['signal']} | {_ms(r, 'target_loss', 4)} | "
+                 + " | ".join(_ms(r, c, 1) for c in ["gsm8k", "genmath", "ifeval", "kodcode"]) + " |")
+    L += ["", "| Level-based minus change-based (same seed) | Target loss | GSM8K | Gen. math | IFEval | KodCode |",
+          "|---|---|---|---|---|---|"]
+    for (a, b), r in lv.iterrows():
+        L.append(f"| {_label(a)} − {_label(b)} | " + " | ".join(
+            f"{r[f'{c}_diff_mean']:+.{nd}f} ({int(r[f'{c}_seeds_better'])}/{int(r['n_seeds'])})"
+            for c, nd in [("target_loss", 4), ("gsm8k", 1), ("genmath", 1), ("ifeval", 1), ("kodcode", 1)]) + " |")
+    return L
+
+
 def latex_table(t, path):
     cols = [("target_loss", "Target loss", 4), ("gsm8k", "GSM8K", 1), ("genmath", "Gen.\\ math", 1),
             ("ifeval", "IFEval", 1), ("kodcode", "KodCode", 1)]
@@ -220,6 +259,10 @@ def main():
     churn = pd.concat([solve_churn(r) for r in runs if r["method"].endswith("solve")] or [pd.DataFrame()])
     churn.to_csv(f"{OUT}/solve_churn.csv", index=False)
     write_markdown(t, pv, cost, solve, vshare, f"{OUT}/tables.md", churn)
+    mt, lv = measures_across(f"{OUT}/measures_across_exp1.csv")
+    lv.to_csv(f"{OUT}/level_vs_change.csv")
+    with open(f"{OUT}/tables.md", "a") as f:
+        f.write("\n".join(measures_markdown(mt, lv)) + "\n")
     latex_table(t, "results/tables/exp1b_table.tex")
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 40)

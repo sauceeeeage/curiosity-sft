@@ -46,3 +46,20 @@ Share of the FLOPs budget F, and GPU minutes. Generation = greedy solve-rate dec
 |---|---|---|---|---|---|
 | LP-solve | 144 | 13.4 | 11.7 | 17.5% | 5.0 |
 | GOLD-solve | 144 | 13.6 | 11.6 | 17.5% | 6.0 |
+
+### Pattern across Exp 1a and 1b: curiosity measures ranked by target loss (seeds 0–2; noticed after the fact, not a pre-set test)
+
+| Rank | Measure | Scores | Target loss | GSM8K | Gen. math | IFEval | KodCode |
+|---|---|---|---|---|---|---|---|
+| 1 | WC-Count | weight change | 0.8586 ± 0.0003 | 31.7 ± 1.1 | 45.7 ± 1.1 | 18.8 ± 1.1 | 9.0 ± 0.5 |
+| 2 | WC-Adam | weight change | 0.8589 ± 0.0002 | 32.2 ± 1.3 | 46.5 ± 1.0 | 18.9 ± 2.7 | 8.7 ± 2.0 |
+| 3 | GOLD-ref | level (loss vs reference) | 0.8590 ± 0.0001 | 30.5 ± 2.1 | 44.8 ± 4.1 | 15.7 ± 1.0 | 9.8 ± 1.9 |
+| 4 | GOLD-solve | level (solve rate) | 0.8605 ± 0.0005 | 30.9 ± 1.1 | 45.2 ± 1.4 | 18.7 ± 2.0 | 8.2 ± 0.3 |
+| 5 | LP-abs | change in loss | 0.8614 ± 0.0002 | 31.9 ± 1.7 | 45.2 ± 1.8 | 18.9 ± 1.8 | 7.5 ± 1.8 |
+| 6 | LP-rel | change in loss | 0.8617 ± 0.0003 | 31.4 ± 1.4 | 44.1 ± 2.5 | 17.1 ± 1.0 | 7.7 ± 1.3 |
+| 7 | LP-solve | change in solve rate | 0.8627 ± 0.0002 | 32.0 ± 1.5 | 46.3 ± 3.1 | 17.3 ± 1.7 | 8.8 ± 0.3 |
+
+| Level-based minus change-based (same seed) | Target loss | GSM8K | Gen. math | IFEval | KodCode |
+|---|---|---|---|---|---|
+| GOLD-ref − LP-rel | -0.0027 (3/3) | -1.0 (1/3) | +0.7 (1/3) | -1.5 (0/3) | +2.2 (3/3) |
+| GOLD-solve − LP-solve | -0.0022 (3/3) | -1.1 (0/3) | -1.1 (1/3) | +1.4 (3/3) | -0.7 (0/3) |

@@ -24,9 +24,10 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M1 MVP | **approved** Dec 3; tagged `m1`; report `docs/reports/M1.md` |
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
 | M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
-| M4 Exp 1b | **report ready, awaiting approval** (Dec 3); report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
-| M6 Exp 2 | built (merged Dec 3); not run (4 orders × 3 seeds + constant-LR arm 2 × 2) |
-| M7 Exp 3 | built (merged Dec 3); not run (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
+| M4 Exp 1b | **approved** Dec 3; tagged `m4`; report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
+| M6 Exp 2 | **running** (tmux `m6`, started Dec 3 22:24; `scripts/m6_queue.sh`): 4 orders × 3 seeds + constant-LR arm 2 × 2 |
+| Junk-cluster stress test | built and pre-registered (decision 30.1, `docs/proposals/junk_stress.md`); queued right after M6 (tmux `junk`, `scripts/junk_queue.sh`): 6 methods × 3 seeds |
+| M7 Exp 3 | built (merged Dec 3); one-time inputs done; runs after the junk test (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
 | M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
 | M8 Joint | teammate |
@@ -40,7 +41,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] MID-PPL finalists (decision 29.4): above RAND on HE+ and MBPP+ on 3/3 seeds, below on MATH-500 (M3 report §4)
 - [x] Exp 1b runs: LP-solve, GOLD-solve × seeds 0–2 (`scripts/m4_queue.sh`, tmux `m4`; 115.8 min, no failures)
 - [x] Table, A1, generation-cost breakdown, answer churn (`scripts/m4_results.py`, `scripts/make_figures.py --exp exp1b`); `docs/reports/M4.md`
-- [ ] User approval; push; tag `m4`
+- [x] User approval (Dec 3); pushed; tagged `m4`
 
 ## M3 plan
 
@@ -182,7 +183,21 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     8. **T-LEARN:** about 25% of active clusters probed per round in total: 10% at random, the rest (about 15%) its top predictions. With 34 active clusters: 9 probed (4 random, 5 top).
     9. **T-EXCESS teacher in bf16.** The one-time teacher scoring runs when no other job uses the GPU. The T-LLM judge stays 4-bit (it shares the GPU with the learner).
     10. **Finalist rule** (top 3 by mean held-out target loss, other than RAND): confirmed.
-    11. **Proposed, not approved: junk-cluster stress test** (several NOISE clusters ≈ 20% of the pool; RAND, UNIF, LP-rel, GOLD-ref, WC-Count × 2 seeds; same clean held-out set). Design and metric to be fixed and approved before anything runs; priority before M9. Design for approval: `docs/proposals/junk_stress.md`.
+    11. Junk-cluster stress test proposed here; approved as decision 30.1.
+
+## Approved after M4 review (Dec 3, 2026)
+
+30. M4 approved; pushed and tagged `m4`. Decisions:
+    1. **Junk-cluster stress test, design A** (`docs/proposals/junk_stress.md`, fixed before any junk run):
+       - Pool `junk20`: 39k clean real examples + REPEAT, plus 2 random-token and 2 mismatched-reply junk clusters of 2,500 each (20% of the pool together). The same clean held-out set, probes, benchmarks and FLOPs budget F as Exp 1a.
+       - Methods RAND, UNIF, HIGH-LOSS (the check that the junk attracts a naive method), LP-rel, GOLD-ref and WC-Count; 3 seeds.
+       - The frozen τ and ε are kept; the ≈ 4–5% junk floor they imply is accepted.
+       - **Primary metric:** final target loss on the full clean held-out set.
+       - **Main comparisons:** each curiosity measure (LP-rel, GOLD-ref, WC-Count) vs RAND and vs UNIF, same seed ("beats" = lower on all 3 seeds).
+       - **The result is reported whatever it is.**
+       - Prepared while M6 runs, without using the GPU. Runs right after M6, then M7.
+    2. The old worktree folder `../curiosity-sft-m4m7` was removed (symlinks deleted first; nothing unique in it). The branch `m4-m7-build` is kept.
+    3. The M4 report gains one observation, labelled as a pattern across experiments, not a pre-set test: the three measures built on round-to-round change (LP-rel, LP-abs, LP-solve) are the three worst curiosity measures across Exp 1a and 1b. The level-based ones (GOLD-ref, GOLD-solve) do better on target loss in both the loss and the correctness versions (3 of 3 seeds each).
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
@@ -197,17 +212,18 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | M3 FULL (50k pool) | 1 | 0.8 |
 | M4 Exp 1b (3 seeds) | 6 | 2.0 |
 | M6 Exp 2 (4 orders × 3 seeds) + constant-LR arm (2 × 2) | 16 | 4.0 |
+| Junk-cluster stress test (decision 30.1) | 18 | 3.8 |
 | M7 Exp 3: T-LEARN, T-EXCESS (+ 7B teacher one-time) | 6 | 1.9 |
 | M7 Exp 3: T-LLM, T-LLM-BLIND (+ cluster descriptions) | 6 | 2.8 (judge load/unload per round; to be measured) |
 | M5 full-FT repeat | 6 | 2.2 |
 | M9 7B QLoRA scale check | 6 | ≈ 7 (very rough; measured first) |
-| **Total** | | **≈ 33** |
+| **Total** | | **≈ 37** |
 
 | Day | Date | Plan |
 |---|---|---|
 | 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
-| 2 | Fri Dec 4 | M4 (≈ 2 h) and M6 (≈ 4 h) runs; M7 one-time teacher work |
-| 3 | Sat Dec 5 | M7 runs (≈ 4.7 h); M5 overnight (≈ 2.2 h) |
+| 2 | Fri Dec 4 | M6 runs (overnight, ≈ 3.3 h), junk test (≈ 3.8 h), M6 report; after M6 approval: M7 runs (≈ 4.7 h) |
+| 3 | Sat Dec 5 | M7 report; M5 (≈ 2.2 h) |
 | 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
 | 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
 | 6 | Tue Dec 8 | M12 paper assets, RESULTS.md |
