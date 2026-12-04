@@ -34,6 +34,9 @@ def main():
     ap.add_argument("--excess-precision", choices=["4bit", "bf16"], default="bf16")
     ap.add_argument("--judge-precision", choices=["4bit", "bf16"], default="4bit")
     ap.add_argument("--pool-dir", default="data/pools/main")
+    ap.add_argument("--mode", choices=["lora", "full"], default="lora",
+                    help="M5: full FT adds 8-bit AdamW, gradient checkpointing and 2,048-token "
+                         "micro-batches (STATUS, engineering settings for M5)")
     ap.add_argument("--match-budget-of", default=None,
                     help="pool dir whose FLOPs budget F to match: the example count is scaled by "
                          "(that pool's mean tokens / this pool's), since F = examples x mean tokens")
@@ -48,7 +51,7 @@ def main():
                 mean[d] = json.load(f)["pool_mean_tokens"]
         examples = args.budget * mean[args.match_budget_of] / mean[args.pool_dir]
     shared = {
-        "exp": args.exp, "mode": "lora", "pool_dir": args.pool_dir, "max_len": 1024,
+        "exp": args.exp, "mode": args.mode, "pool_dir": args.pool_dir, "max_len": 1024,
         "budget": {"mode": args.budget_mode, "examples": examples},
         "optim": {"lr": args.lr, "batch_size": 64, "microbatch_tokens": 4096},
         "rounds": 7,
@@ -56,6 +59,9 @@ def main():
         "eval": {"split": "eval", "tier": args.tier, "backend": args.backend},
         "save_final": True,
     }
+    if args.mode == "full":  # M5; LoRA configs are unchanged
+        shared["optim"].update({"microbatch_tokens": 2048, "optimizer": "adamw8bit",
+                                "grad_checkpointing": True})
     if args.teacher_target:  # Exp 3 (PLAN §7): one block shared by every teacher
         shared["teacher"] = {"target": args.teacher_target, "probe_frac": 0.25, "random_frac": 0.10,
                              "excess_model": "allenai/OLMo-2-1124-7B-SFT",
