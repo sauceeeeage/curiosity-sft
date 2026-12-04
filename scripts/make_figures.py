@@ -411,6 +411,79 @@ def exp1b_figures(out):
     print("\n".join(paths))
 
 
+def exp2_figures(out):
+    """F3 (PLAN §13): Exp 2 order replay of WC-Count's data. (a) mean base-model loss of
+    the examples trained in each eighth of training, per order (what each order does);
+    (b) target loss minus the original replay over training (same seed); (c) final
+    full-held-out loss minus the original replay, one dot per seed, incl. the constant-LR
+    arm. Reads results/exp2/*.csv written by scripts/m6_results.py for (a)."""
+    plt = style.plt
+    orders = ["order-original", "order-shuffled", "order-reversed", "order-easy-to-hard"]
+    runs = [r for r in finished_runs("exp2") if r["method"] in orders]
+    crun = finished_runs("exp2-constlr")
+    diff = pd.read_csv(os.path.join(out, "difficulty.csv"))
+    rows = []
+    for r in runs:
+        df = target_loss_curve(r)
+        df = df[~df["final"]].assign(method=r["method"], seed=r["seed"])
+        rows.append(df)
+    d = pd.concat(rows)
+    ref = d[d["method"] == "order-original"].set_index(["seed", "round"])["target_loss"]
+    d["diff"] = d["target_loss"].to_numpy() - ref.reindex(list(zip(d["seed"], d["round"]))).to_numpy()
+    d.to_csv(os.path.join(out, "f3_round_curves.csv"), index=False)
+    fin = pd.DataFrame([{"arm": r["method"] + ("+const-lr" if r in crun else ""), "seed": r["seed"],
+                         "loss": r["summary"]["final_target_loss"]} for r in runs + crun])
+    base = fin[fin["arm"] == "order-original"].set_index("seed")["loss"]
+    fin["diff"] = fin["loss"] - fin["seed"].map(base)
+    fin.to_csv(os.path.join(out, "f3_final_vs_original.csv"), index=False)
+
+    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1),
+                             gridspec_kw={"wspace": 0.75, "width_ratios": [1, 1, 1.05]})
+    ends_a, ends_b = [], []
+    for m in orders:
+        st = style.METHOD_STYLE[m]
+        kw = {"color": st["color"], "ls": st["ls"], "lw": 1.1}
+        g = diff[diff["arm"] == m].groupby("window")["base_loss"].mean()
+        if g.empty:
+            continue
+        x = (g.index + 0.5) / N_WINDOWS
+        axes[0].plot(x, g.to_numpy(), **kw)
+        ends_a.append((x[-1], g.to_numpy()[-1], st["label"], st["color"]))
+        if m != "order-original":
+            c = d[d["method"] == m].groupby("round")["diff"].mean()
+            axes[1].plot(c.index / N_WINDOWS, c.to_numpy(), marker="o", ms=2, **kw)
+            ends_b.append((c.index[-1] / N_WINDOWS, c.to_numpy()[-1], st["label"], st["color"]))
+    style.direct_labels(axes[0], ends_a, min_gap=0.025 * np.ptp(axes[0].get_ylim()))
+    style.direct_labels(axes[1], ends_b, min_gap=0.06 * np.ptp(axes[1].get_ylim()))
+    axes[1].axhline(0, color=style.INK, lw=0.8)
+    axes[0].set_xlabel("Training progress")
+    axes[0].set_ylabel("Base-model loss")
+    axes[0].set_title("(a) Difficulty of trained data", loc="left", pad=3)
+    axes[1].set_xlabel("Training progress")
+    axes[1].set_ylabel("Target loss minus original")
+    axes[1].set_title("(b) Minus original order", loc="left", pad=3)
+    ax = axes[2]
+    arms = [a for a in orders[1:] + ["order-original+const-lr", "order-shuffled+const-lr"] if a in set(fin["arm"])]
+    names = {"order-shuffled": "shuffled", "order-reversed": "reversed", "order-easy-to-hard": "easy-to-hard",
+             "order-original+const-lr": "original, const. LR", "order-shuffled+const-lr": "shuffled, const. LR"}
+    for i, a in enumerate(arms):
+        v = fin.loc[fin["arm"] == a, "diff"].to_numpy()
+        col = style.METHOD_STYLE[a.replace("+const-lr", "")]["color"] if "const" not in a else style.INK2
+        ax.plot([v.mean(), v.mean()], [i - 0.32, i + 0.32], color=col, lw=2.0, solid_capstyle="round")
+        ax.scatter(v, np.full(len(v), i), s=9, color=col, edgecolors="white", linewidths=0.5, zorder=3)
+    ax.axvline(0, color=style.INK, lw=0.8)
+    ax.set_yticks(range(len(arms)), [names[a] for a in arms])
+    ax.set_ylim(-0.6, len(arms) - 0.4)
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Final loss minus original (right = worse)")
+    ax.set_title("(c) End of run, full held-out set", loc="left", pad=3)
+    for a_ in axes[:2]:
+        a_.set_xlim(-0.02, 1.12)
+    paths = style.save(fig, "exp2_f3_order")
+    print("\n".join(paths))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", required=True)
@@ -422,6 +495,8 @@ def main():
         return exp1a_figures(args.exp, out)
     if args.exp == "exp1b":
         return exp1b_figures(out)
+    if args.exp == "exp2":
+        return exp2_figures(out)
     runs = finished_runs(args.exp)
     if not runs:
         raise SystemExit(f"no finished runs for {args.exp}")

@@ -36,6 +36,12 @@ METHOD_STYLE: dict[str, dict] = {
     # Exp 1b: the solve-rate versions share their loss-based parent's hue, dash-dot.
     "lp-solve": {"label": "LP-solve", "color": "#257de0", "ls": (0, (5, 1.5, 1, 1.5))},
     "gold-solve": {"label": "GOLD-solve", "color": "#008a17", "ls": (0, (5, 1.5, 1, 1.5))},
+    # Exp 2: WC-Count's own data replayed in other orders: WC-Count's hue, one line style
+    # per order (the orders are direct-labeled in F3).
+    "order-original": {"label": "original", "color": "#6a4ce2", "ls": "-"},
+    "order-shuffled": {"label": "shuffled", "color": "#6a4ce2", "ls": (0, (4, 1.5))},
+    "order-reversed": {"label": "reversed", "color": "#6a4ce2", "ls": (0, (1, 1.2))},
+    "order-easy-to-hard": {"label": "easy-to-hard", "color": "#6a4ce2", "ls": (0, (5, 1.5, 1, 1.5))},
     # UNIF (added to Exp 1a on Dec 3) and FULL are references like RAND: neutral, not a hue.
     "unif": {"label": "UNIF", "color": INK2, "ls": (0, (1, 1.2))},
     "full": {"label": "FULL", "color": INK, "ls": "-"},
