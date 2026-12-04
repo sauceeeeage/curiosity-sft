@@ -121,7 +121,8 @@ def judge_diag(r: dict) -> dict:
     random_list = []
     for e in t:
         sl, picks = e["shortlist"], e["picks"]
-        blind_or_first = r["method"] == "t-llm-blind" or e["round"] == 1
+        # T-LLM-BLIND and the T-LLM-SHUFFLED ablation (added Dec 4) show every shortlist in random order
+        blind_or_first = r["method"] in ("t-llm-blind", "t-llm-shuffled") or e["round"] == 1
         if blind_or_first:  # shortlist in random order: position is uninformative
             pos = [sl.index(p) for p in picks if p in sl]
             first_third += sum(p < len(sl) / 3 for p in pos)
@@ -131,7 +132,7 @@ def judge_diag(r: dict) -> dict:
     for e in t:
         rd = e["round"]
         earlier = set(prev.get(rd - 1, [])) | set(prev.get(rd - 2, []))
-        if r["method"] == "t-llm" and earlier:
+        if r["method"] in ("t-llm", "t-llm-shuffled") and earlier:
             rep += sum(p in earlier for p in e["picks"])
             n_late += len(e["picks"])
             rep_avail += sum(c in earlier for c in e["shortlist"]) / len(e["shortlist"])
