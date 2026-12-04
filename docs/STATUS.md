@@ -26,12 +26,20 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
 | M4 Exp 1b | **approved** Dec 3; tagged `m4`; report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
 | M6 Exp 2 | **approved** Dec 4; tagged `m6`; report `docs/reports/M6.md`; 16 runs, no failures; replication exact; order barely matters except a strict easy-to-hard sort (+0.080) |
-| Exp 2 follow-ups (added after M6, decision 32.2) | **built and CPU-tested** on branch `exp2-followups` (worktree `../curiosity-sft-exp2f`; not merged while the junk and M7 queues run); plan and pre-set reading in `docs/proposals/exp2_followups.md`; merge + `scripts/exp2f_queue.sh` (GPU check, 8 runs) right after M7 |
+| Exp 2 follow-ups (added after M6, decision 32.2) | **done** Dec 4 10:03 (GPU check + 8 runs, no failures); report `docs/reports/exp2_followups.md`, for review; tables `scripts/exp2f_results.py` → `results/exp2-followup/`. Cleaned easy-to-hard still +0.042 vs shuffled (M6: +0.080), hard-to-easy +0.025 (both 3/3 worse); constant LR makes easy-to-hard worse (+0.085, 2 seeds). Added after the runs: the loss-per-token sort is also a reply-length sort; the easy-to-hard models answer briefly or not at all (15–64% empty IFEval replies; M6's easy-to-hard too) |
 | Junk-cluster stress test | **done** Dec 4 05:39 (18 runs, no failures); report `docs/reports/junk_stress.md`, for review; tables `scripts/junk_results.py` → `results/junk20/`. Junk costs RAND +0.0050 (informative); no measure beats RAND on all 3 seeds (GOLD-ref −0.0004, WC-Count −0.0006, both 2/3; LP-rel +0.0022, 0/3); UNIF is best (−0.0016 vs RAND, 3/3); mismatched-reply junk passes every loss-based measure, and GOLD-ref ranks it highest |
-| M7 Exp 3 | **running** since Dec 4 05:44 (tmux `m7`, `scripts/m7_queue.sh`, log `logs/m7_queue.log`): T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds, ≈ 4.7 h |
-| M5 Full-FT repeat | **setup built** on branch `m5-build` (8-bit AdamW, WC numbers for full FT, bf16 save + vLLM eval; CPU suite 132 passed); after the follow-ups: merge + `scripts/m5_tune_queue.sh` (GPU gate, LR search 1e-5/2e-5/4e-5, WC check), then **stop and report** before the M5 runs (decision 32.4) |
+| M7 Exp 3 | **done, awaiting approval** (runs Dec 4 05:44–08:20, 12 runs, no failures; end-of-run subset measurement 10:03–10:15); report `docs/reports/M7.md`; tables `scripts/m7_results.py` → `results/exp3/`; F4 `figures/exp3_f4_teachers.*`. vs RAND: T-LEARN −0.0004 (3/3, but two seeds are ties), T-EXCESS +0.0000, SELF +0.0012, T-LLM +0.0099, T-LLM-BLIND +0.0056; T-LEARN and T-EXCESS beat SELF (3/3) mainly through lower overhead; proposal for approval: T-LEARN seeds 3–4 (≈ 0.45 GPU-h) |
+| M5 Full-FT repeat | **setup built** on branch `m5-build` (8-bit AdamW, WC numbers for full FT, bf16 save + vLLM eval; CPU suite 132 passed); now (Dec 4, after the follow-ups and the M7 end-of-run measurement): merge + `scripts/m5_tune_queue.sh` (GPU gate, LR search 1e-5/2e-5/4e-5, WC check), then **stop and report** before the M5 runs (decision 32.4) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
-| M8 Joint | **we run J1 and J2** (decisions 31.2, 32.5–32.10). Local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled), own uv env (approved packages only); replay sampler, noise domain, 7-real-domain metrics, checks and `run_joint.sh` built (sampler tests pass). To do: SlimPajama download + tokenization during the follow-ups/M5. **Runs wait for the teammate's OK (or the user's)**; phase 1 (seed 1337; J1(a) first, with an automatic step-0 check and a stop if the final macro is > 0.05 off), phase 2 (seed 1338) if time |
+| M8 Joint | **we run J1 and J2** (decisions 31.2, 32.5–32.10). Local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled), own uv env (approved packages only); replay sampler, noise domain, 7-real-domain metrics, checks and `run_joint.sh` built (sampler tests pass). SlimPajama-6B downloaded and tokenized during the follow-ups (done Dec 4 08:41; 11 GB; per-domain token counts match the teammate's exactly, `joint_check.py data` PASS); noise domain built (200M train / 2M val random tokens, 5% weight; 0.4 GB). **Runs wait for the teammate's OK (or the user's)**; phase 1 (seed 1337; J1(a) first, with an automatic step-0 check and a stop if the final macro is > 0.05 off), phase 2 (seed 1338) if time |
+
+## M7 plan
+
+- [x] M7 runs: T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × seeds 0–2 (`scripts/m7_queue.sh`, tmux `m7`; Dec 4 05:44–08:20, 2.6 h; no failures; nothing else on the GPU and no heavy CPU/disk work, decision 31.2)
+- [x] End-of-run target loss on the 500-example round subset for the curve views (`scripts/end_subset_loss.py`, logging only; 18 runs incl. Exp 1a RAND and WC-Count; every full-set loss reproduces the logged one)
+- [x] Tables, views (primary, wall-clock, wall-clock incl. judge load, one-time costs added), judge and T-LEARN diagnostics (`scripts/m7_results.py` → `results/exp3/`); F4 (`scripts/make_figures.py --exp exp3`); `docs/reports/M7.md`
+- [ ] User approval; push; tag `m7`
+- [ ] Proposal in the report: T-LEARN seeds 3–4 (≈ 0.45 GPU-h), only with the user's OK
 
 ## M6 plan
 
@@ -267,7 +275,7 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | Day | Date | Plan |
 |---|---|---|
 | 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
-| 2 | Fri Dec 4 | M6 runs (done 01:38, 3.2 h); M6 report; junk test (01:42–05:39, 3.9 h); junk report; repeat-eval check (05:39–05:44); M7 runs (from 05:44, ≈ 4.7 h); then Exp 2 follow-ups (≈ 1.7 h) with the SlimPajama prep; then M5 LR search |
+| 2 | Fri Dec 4 | M6 runs (done 01:38, 3.2 h); M6 report; junk test (01:42–05:39, 3.9 h); junk report; repeat-eval check (05:39–05:44); M7 runs (05:44–08:20, 2.6 h); Exp 2 follow-ups (08:24–10:03, 1.6 h) with the SlimPajama prep (done 08:41); M7 end-of-run measurement (10:03–10:15); M7 and follow-up reports; then M5 LR search |
 | 3 | Sat Dec 5 | M7 report; M5 (≈ 2.2 h) |
 | 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
 | 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
@@ -308,3 +316,5 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | M6 | ≈ 3.2 (16 replay runs at 12.1 min, incl. vLLM eval) |
 | Junk-cluster stress test | ≈ 3.9 (18 runs at 12–13 min incl. one-time probe losses; first start failed after 11 s) |
 | Repeat-evaluation check | ≈ 0.1 (3 vLLM evaluations) |
+| M7 | ≈ 2.8 (12 runs 2.6 h at 12.6–13.8 min; end-of-run subset measurement for the curve views 0.2 h) |
+| Exp 2 follow-ups | ≈ 1.6 (GPU check 2 min; 8 replay runs at 11.5–12.4 min) |

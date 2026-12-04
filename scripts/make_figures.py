@@ -510,11 +510,13 @@ def exp3_figures(out):
                                ("(a) Equal compute (charged FLOPs)", "(b) Equal time (RAND's charged GPU time)")):
         for i, m in enumerate(order):
             st = style.METHOD_STYLE[m]
-            x = d[(d["view"] == view) & (d["method"] == m)]["diff_vs_rand"].to_numpy()
+            g = d[(d["view"] == view) & (d["method"] == m)].sort_values("seed")
+            x = g["diff_vs_rand"].to_numpy()
             ax.plot([x.mean(), x.mean()], [i - 0.32, i + 0.32], color=st["color"], lw=2.0,
                     solid_capstyle="round")
-            ax.scatter(x, np.full(len(x), i), s=9, color=st["color"], edgecolors="white",
-                       linewidths=0.5, zorder=3)
+            # seeds 0, 1, 2 slightly below, on and above the row, so equal values stay visible
+            ax.scatter(x, i + 0.16 * (g["seed"].to_numpy() - 1), s=9, color=st["color"],
+                       edgecolors="white", linewidths=0.5, zorder=3)
         ax.axvline(0, color=style.INK, lw=0.8, ls=style.METHOD_STYLE["rand"]["ls"])
         ax.set_xlim(lo - pad, hi + pad)
         ax.grid(axis="y", visible=False)

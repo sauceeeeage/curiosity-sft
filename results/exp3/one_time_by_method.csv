@@ -1,0 +1,7 @@
+method,items,one_time_flops,one_time_gpu_s
+rand,none,0.0,0.0
+wc-count,probe_loss_round0,366530000000000.0,6.7
+t-learn,probe_loss_round0,366530000000000.0,6.7
+t-excess,probe_loss_round0 + probe_loss_teacher,2268030000000000.0,26.9
+t-llm,probe_loss_round0 + cluster_descriptions,585500000000000.0,19.9
+t-llm-blind,cluster_descriptions,218970000000000.0,13.2
