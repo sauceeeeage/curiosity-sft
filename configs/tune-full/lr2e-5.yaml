@@ -1,0 +1,14 @@
+# M5 full-FT LR search (STATUS decision 32.3): RAND, half budget, main pool; the lowest final
+# dev-split loss wins, with no extension past the grid {1e-5, 2e-5, 4e-5}. Full FT keeps fp32
+# weights with 8-bit AdamW (32-bit states don't fit in 24 GB, M0).
+# This run also logs every WC number (logging only) for the full-FT WC check (decision 32.4).
+exp: tune-full-lr2e-5
+method: rand
+mode: full
+pool_dir: data/pools/main
+max_len: 1024
+budget: {mode: flops, examples: 5000}   # half of the 10k one-week budget
+optim: {lr: 2e-05, batch_size: 64, microbatch_tokens: 2048, optimizer: adamw8bit}
+rounds: 7
+wc_logging: true
+eval: {split: dev, tier: dev, backend: hf, microbatch_tokens: 8192}
