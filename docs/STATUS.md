@@ -25,12 +25,13 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M2 Full-scale pipeline | **approved** Dec 3; tagged `m2`; report `docs/reports/M2.md` |
 | M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
 | M4 Exp 1b | **approved** Dec 3; tagged `m4`; report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
-| M6 Exp 2 | **done, waiting for approval**; report `docs/reports/M6.md`; 16 runs (4 orders × 3 seeds + constant-LR arm 2 × 2), no failures; replication exact; order barely matters except a strict easy-to-hard sort (+0.080) |
+| M6 Exp 2 | **approved** Dec 4; tagged `m6`; report `docs/reports/M6.md`; 16 runs, no failures; replication exact; order barely matters except a strict easy-to-hard sort (+0.080) |
+| Exp 2 follow-ups (added after M6, decision 32.2) | to build: cleaned easy-to-hard and hard-to-easy (source LR × 3 seeds), cleaned easy-to-hard under constant LR (× 2 seeds); queued after M7 |
 | Junk-cluster stress test | **running** (tmux `junk`, `scripts/junk_queue.sh`, restarted Dec 4 01:42 after a fix to `scripts/one_time_ref.py`, M6 report §7): 6 methods × 3 seeds; design and analysis fixed before any run (decision 30.1, `docs/proposals/junk_stress.md`) |
 | M7 Exp 3 | built (merged Dec 3); one-time inputs done; runs after the junk test (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
-| M5 Full-FT repeat | not started (active since Dec 3: RAND, LP-rel, best × 2 seeds) |
+| M5 Full-FT repeat | setup per decision 32.3–32.4 (LR search 1e-5/2e-5/4e-5 on RAND at half budget; WC-Count saturation check reported before the M5 runs); runs after the Exp 2 follow-ups (RAND, LP-rel, best × 2 seeds) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
-| M8 Joint | **we run J1 and J2** (decision 31.2; the teammate won't); read-only inventory of `../nanogpt` done (`docs/proposals/m8_joint.md`), waiting for the user before building |
+| M8 Joint | **we run J1 and J2** (decisions 31.2, 32.5–32.10) from a local clone `../nanoGPT-joint`; setup may go ahead; **runs wait for the teammate's OK (or the user's)**; phase 1 (seed 1337, 4 runs, J1(a) first as the replication check), phase 2 (second seed) if time |
 
 ## M6 plan
 
@@ -38,7 +39,8 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Replication check: the original replay's adapter is byte-identical to its WC-Count source on all 3 seeds; target loss diff +0.00000
 - [x] Table, F3, difficulty per eighth, easy-to-hard composition, evaluation noise (`scripts/m6_results.py`, `scripts/make_figures.py --exp exp2`); `docs/reports/M6.md`
 - [x] Finding: vLLM benchmark scores of identical adapters differ by up to 1.5 points (24–43% of replies differ); sd of a difference 0.5–0.9 points (`results/exp2/eval_noise.csv`). Proposed: no protocol change; report the noise size in the paper
-- [ ] User approval; push; tag `m6`
+- [x] User approval (Dec 4); pushed; tagged `m6`
+- [ ] Repeat-evaluation check (decision 32.1): one adapter evaluated 3 more times, ≈ 3 GPU-min, between the junk test and M7
 
 ## M4 plan
 
@@ -217,6 +219,27 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
        - Only J1 and J2 (PLAN §15). The teammate's own planned follow-ups (transfer ablations, two-stage curriculum) are not implemented.
        - No GPU use and no heavy CPU or disk work (dataset download, tokenization) while M7 runs, because Exp 3's wall-clock view uses M7's run times. That work happens during the Exp 2 follow-ups or M5.
        - First a read-only inventory and a short report to the user, before building anything (done Dec 4: `docs/proposals/m8_joint.md`). If the pg log were missing, we would run pg ourselves (2 seeds) and replay our own sequences; it is present.
+
+## Approved after M6 review (Dec 4, 2026)
+
+32. M6 approved; pushed and tagged `m6`. Decisions:
+    1. **Repeat-evaluation check: yes** (≈ 3 GPU-min): evaluate one existing adapter 3 more times with the same vLLM evaluation, to confirm that the benchmark noise comes from the evaluation itself.
+    2. **Exp 2 follow-ups, labelled "added after M6".** Replays of WC-Count's examples in which the NOISE and REPEAT examples are spread at random positions (so the end of a sorted run isn't junk):
+       a. **easy-to-hard, cleaned:** real examples sorted by base-model loss, lowest first; source LR; seeds 0–2.
+       b. **hard-to-easy, cleaned:** the same sort, highest first; source LR; seeds 0–2.
+       c. **easy-to-hard, cleaned, constant LR** (the same value and warmup as the existing constant-LR arm); seeds 0–1; compared with the existing shuffled constant-LR runs. The original order has no difficulty trend, so the existing arm couldn't test whether LR decay hides a curriculum effect.
+       For each: loss, benchmarks, and what was trained early vs late per domain, to tell "easy-first hurts" from "bunching domains causes forgetting".
+    3. **M5 full-FT LR search:** RAND at half budget with LR 1e-5, 2e-5 and 4e-5. Lowest dev loss wins; no extension past the grid.
+    4. **WC-Count for full FT:** PLAN's original definition (all trainable weights, bf16 threshold). WC numbers are logged on one tuning run (logging only) and the PLAN §4 saturation rule is applied; if it saturates, the 10× threshold is used. **The result goes to the user before the M5 runs start.**
+    5. **M8 works from a local clone** (`git clone ../nanogpt ../nanoGPT-joint`), not a worktree.
+    6. **Packages approved for that separate environment only:** tiktoken, torch, numpy, tqdm, matplotlib, pyarrow, huggingface_hub.
+    7. **J2 metrics:** primary = macro and natural-weighted val loss over the 7 real domains, plus the share of steps spent on noise. Also reported: the noise domain's own loss and their original metrics.
+    8. **M8 design, two phases, seed 1337 to match their runs:**
+       - Phase 1 (4 runs): J1(a) their pg sequence replayed; J1(b) the same domain counts shuffled; J2 pg with noise; J2 natural with noise.
+       - **J1(a) runs first, as the replication check:** its step-0 loss should match their log, and its final losses should be close to their pg run (macro 4.25, natural-weighted 5.04). **If it is far off (more than about 0.05 macro), stop and report before running anything else in M8.**
+       - Phase 2 (4 runs): the same 4 with a second seed, if time allows.
+    9. **Queue order after the junk test:** M7 → Exp 2 follow-ups → M5 → M8 phase 1 → M8 phase 2 → optional LP-abs replay → M9. If we fall behind, cut from the end. The SlimPajama download and tokenization happen during the Exp 2 follow-ups or M5, not during M7. (Replaces 31.1.)
+    10. The user sends the teammate the §7 message. **Setup can go ahead, but the M8 runs wait for the teammate's OK (or the user's).**
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
