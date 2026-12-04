@@ -26,12 +26,12 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M3 Exp 1a | **approved** Dec 3; tagged `m3`; report `docs/reports/M3.md` (revisions per decision 29 in progress); 45 runs, best measure = WC-Count |
 | M4 Exp 1b | **approved** Dec 3; tagged `m4`; report `docs/reports/M4.md`; 6 runs; both solve variants worse than their loss-based parents and RAND |
 | M6 Exp 2 | **approved** Dec 4; tagged `m6`; report `docs/reports/M6.md`; 16 runs, no failures; replication exact; order barely matters except a strict easy-to-hard sort (+0.080) |
-| Exp 2 follow-ups (added after M6, decision 32.2) | to build: cleaned easy-to-hard and hard-to-easy (source LR × 3 seeds), cleaned easy-to-hard under constant LR (× 2 seeds); queued after M7 |
+| Exp 2 follow-ups (added after M6, decision 32.2) | **built and CPU-tested** on branch `exp2-followups` (worktree `../curiosity-sft-exp2f`; not merged while the junk and M7 queues run); plan and pre-set reading in `docs/proposals/exp2_followups.md`; merge + `scripts/exp2f_queue.sh` (GPU check, 8 runs) right after M7 |
 | Junk-cluster stress test | **running** (tmux `junk`, `scripts/junk_queue.sh`, restarted Dec 4 01:42 after a fix to `scripts/one_time_ref.py`, M6 report §7): 6 methods × 3 seeds; design and analysis fixed before any run (decision 30.1, `docs/proposals/junk_stress.md`) |
 | M7 Exp 3 | built (merged Dec 3); one-time inputs done; runs after the junk test (T-LEARN, T-EXCESS, T-LLM, T-LLM-BLIND × 3 seeds) |
-| M5 Full-FT repeat | setup per decision 32.3–32.4 (LR search 1e-5/2e-5/4e-5 on RAND at half budget; WC-Count saturation check reported before the M5 runs); runs after the Exp 2 follow-ups (RAND, LP-rel, best × 2 seeds) |
+| M5 Full-FT repeat | **setup built** on branch `m5-build` (8-bit AdamW, WC numbers for full FT, bf16 save + vLLM eval; CPU suite 132 passed); after the follow-ups: merge + `scripts/m5_tune_queue.sh` (GPU gate, LR search 1e-5/2e-5/4e-5, WC check), then **stop and report** before the M5 runs (decision 32.4) |
 | M9 7B scale check | not started (active since Dec 3, after M7; ask if > ~1.5 h per run) |
-| M8 Joint | **we run J1 and J2** (decisions 31.2, 32.5–32.10) from a local clone `../nanoGPT-joint`; setup may go ahead; **runs wait for the teammate's OK (or the user's)**; phase 1 (seed 1337, 4 runs, J1(a) first as the replication check), phase 2 (second seed) if time |
+| M8 Joint | **we run J1 and J2** (decisions 31.2, 32.5–32.10). Local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled), own uv env (approved packages only); replay sampler, noise domain, 7-real-domain metrics, checks and `run_joint.sh` built (sampler tests pass). To do: SlimPajama download + tokenization during the follow-ups/M5. **Runs wait for the teammate's OK (or the user's)**; phase 1 (seed 1337; J1(a) first, with an automatic step-0 check and a stop if the final macro is > 0.05 off), phase 2 (seed 1338) if time |
 
 ## M6 plan
 
@@ -40,7 +40,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 - [x] Table, F3, difficulty per eighth, easy-to-hard composition, evaluation noise (`scripts/m6_results.py`, `scripts/make_figures.py --exp exp2`); `docs/reports/M6.md`
 - [x] Finding: vLLM benchmark scores of identical adapters differ by up to 1.5 points (24–43% of replies differ); sd of a difference 0.5–0.9 points (`results/exp2/eval_noise.csv`). Proposed: no protocol change; report the noise size in the paper
 - [x] User approval (Dec 4); pushed; tagged `m6`
-- [ ] Repeat-evaluation check (decision 32.1): one adapter evaluated 3 more times, ≈ 3 GPU-min, between the junk test and M7
+- [ ] Repeat-evaluation check (decision 32.1): WC-Count s0's adapter evaluated 3 more times (`scripts/eval_repeat.sh`, analysis `scripts/eval_repeat_results.py`); chained between the junk test and M7 (`scripts/after_junk.sh`, tmux `m7`)
 
 ## M4 plan
 
@@ -258,9 +258,11 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | M7 Exp 3: T-LEARN, T-EXCESS (+ 7B teacher one-time) | 6 | 1.9 |
 | M7 Exp 3: T-LLM, T-LLM-BLIND (+ cluster descriptions) | 6 | 2.8 (judge load/unload per round; to be measured) |
 | M5 full-FT repeat | 6 | 2.2 |
+| Exp 2 follow-ups (decision 32.2) | 8 | ≈ 1.7 |
+| M5 full-FT LR search + GPU gate (decision 32.3) | 3 | ≈ 1.0 |
 | M8 J1 + J2 on the teammate's code (decision 31.2; `docs/proposals/m8_joint.md`) | 8 | ≈ 12.5 (1.3–1.8 h per run; measured first) |
 | M9 7B QLoRA scale check | 6 | ≈ 7 (very rough; measured first) |
-| **Total** | | **≈ 50** |
+| **Total** | | **≈ 53** |
 
 | Day | Date | Plan |
 |---|---|---|
