@@ -212,17 +212,12 @@ def test_full_ft_is_deterministic_to_round_1(tmp_path):
 
 @opt_in
 def test_full_ft_wc_microbatched_matches_one_batch(tmp_path, monkeypatch):
-    """The full-FT WC pass (train mode, checkpointing, training micro-batches, gradient
-    accumulated as the mean over the cluster's WC-probe tokens) gives the same probe losses
-    and gradient as the one-batch path. Short fast-dev probes, so the one-batch path fits.
-    - bf16 (as in the runs), micro-batches big enough for a whole cluster (the same batch
-      shapes): a tight match. This checks the bookkeeping (indices, token counts, scaling).
-    - fp32 (autocast off), small micro-batches (probes split across several): a tight match.
-      This checks the accumulation itself. It can't be checked in bf16: there, the gradients
-      of the embeddings and layer-0 attention depend on the batch shape, because PyTorch
-      picks a different attention kernel for a padded batch than for one sequence (Dec 4,
-      one wildjailbreak cluster: layer-0 gradient norm 0.70 in fp32, 0.89 padded, 3.5 alone).
-    Train vs eval mode is bit-identical (no dropout in OLMo 2)."""
+    """The full-FT WC pass (fp32, train mode with checkpointing, training micro-batches,
+    gradient accumulated as the mean over the cluster's WC-probe tokens) gives the same probe
+    losses and gradient as the one-batch path run in fp32 (autocast off), with probes split
+    across several micro-batches. In fp32 the result doesn't depend on the batching (Dec 4:
+    gradient norm 7.0762 one batch vs 7.0764 split, on a cluster where bf16 gave 7.24 vs
+    12.45). Train vs eval mode is bit-identical (no dropout in OLMo 2)."""
     import contextlib
 
     import numpy as np
@@ -235,27 +230,23 @@ def test_full_ft_wc_microbatched_matches_one_batch(tmp_path, monkeypatch):
     out = {}
     try:
         r.setup()
-        for name, mode, mb, fp32 in (("bf16_one_batch", "lora", 2048, False),
-                                     ("bf16_same_shape", "full", 1 << 16, False),
-                                     ("fp32_one_batch", "lora", 2048, True),
-                                     ("fp32_small_mb", "full", 256, True)):
-            r.cfg["mode"], r.cfg["optim"]["microbatch_tokens"] = mode, mb  # "lora": one-batch path
-            with monkeypatch.context() as m:
-                if fp32:
-                    m.setattr(torch, "autocast", lambda *a, **k: contextlib.nullcontext())
-                out[name] = r._losses_with_wc("logging")
-            torch.cuda.empty_cache()
+        r.cfg["mode"] = "lora"  # selects the one-batch path, on the same full-FT model
+        with monkeypatch.context() as m:
+            m.setattr(torch, "autocast", lambda *a, **k: contextlib.nullcontext())
+            out["fp32_one_batch"] = r._losses_with_wc("logging")
+        torch.cuda.empty_cache()
+        r.cfg["mode"], r.cfg["optim"]["microbatch_tokens"] = "full", 256
+        out["full_small_mb"] = r._losses_with_wc("logging")
     finally:
         del r
         gc.collect()
         torch.cuda.empty_cache()
-    for ref, name in (("bf16_one_batch", "bf16_same_shape"), ("fp32_one_batch", "fp32_small_mb")):
-        s0, c0, wc0 = out[ref]
-        s, c, wc = out[name]
-        assert c0.sum() > 0 and len(wc0) > 0
-        assert np.array_equal(c, c0), name
-        np.testing.assert_allclose(s, s0, rtol=1e-4, err_msg=name)
-        assert wc.keys() == wc0.keys(), name
-        for cl in wc0:
-            for k in ("wc_adam", "wc_sgd"):
-                assert wc[cl][k] == pytest.approx(wc0[cl][k], rel=1e-3), (name, cl, k)
+    s0, c0, wc0 = out["fp32_one_batch"]
+    s, c, wc = out["full_small_mb"]
+    assert c0.sum() > 0 and len(wc0) > 0
+    assert np.array_equal(c, c0)
+    np.testing.assert_allclose(s, s0, rtol=1e-4)
+    assert wc.keys() == wc0.keys()
+    for cl in wc0:
+        for k in ("wc_adam", "wc_sgd"):
+            assert wc[cl][k] == pytest.approx(wc0[cl][k], rel=1e-3), (cl, k)
