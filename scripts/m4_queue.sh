@@ -7,13 +7,24 @@
 #   3. finalist benchmarks for MID-PPL, seeds 0-2 (decision 29.4)
 #   4. Exp 1b: LP-solve and GOLD-solve x seeds 0-2
 # Every step skips finished work, so the script can be re-run after an interruption.
+# START=<stage> skips the stages before it: tests, onetime, exp3tests, finalists, exp1b.
 # Usage: bash scripts/m4_queue.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 say() { echo "[$(date +%H:%M:%S)] $*"; }
+STAGES=(tests onetime exp3tests finalists exp1b)
+START=${START:-tests}
+at() {  # true if stage $1 is at or after START
+  local i j
+  for i in "${!STAGES[@]}"; do [[ ${STAGES[$i]} == "$START" ]] && break; done
+  for j in "${!STAGES[@]}"; do [[ ${STAGES[$j]} == "$1" ]] && break; done
+  [[ $j -ge $i ]]
+}
 
-if [[ "${SKIP_FULL_SUITE:-0}" == 1 ]]; then
+if ! at tests; then
+  rc=0
+elif [[ "${SKIP_FULL_SUITE:-0}" == 1 ]]; then
   # after a full-suite run whose only failures were in the Exp 1b/3 GPU tests: rerun those
   say "rerun of the Exp 1b GPU tests (Exp 3 GPU tests run below)"
   RUN_GPU_TESTS=1 uv run pytest -rs tests/test_exp1b_gpu.py > logs/pytest_gpu_exp1b.log 2>&1
@@ -27,6 +38,7 @@ else
 fi
 if [[ $rc -ne 0 ]]; then say "TESTS FAILED (rc=$rc); stopping"; exit 1; fi
 
+if at onetime; then
 say "waiting for the 7B downloads"
 until [[ $(grep -c "rc=" logs/download_done.log 2>/dev/null) -ge 2 ]]; do sleep 30; done
 cat logs/download_done.log
@@ -41,15 +53,20 @@ say "one-time: cluster descriptions (judge, 4-bit)"
 uv run python scripts/one_time_cluster_descriptions.py --pool-dir data/pools/main \
   > logs/cluster_descriptions.log 2>&1 || { say "descriptions failed"; tail logs/cluster_descriptions.log; exit 1; }
 tail -3 logs/cluster_descriptions.log
+fi
 
-say "Exp 3 GPU tests (all four teachers)"
-RUN_GPU_TESTS=1 uv run pytest -rs tests/test_exp3_gpu.py > logs/pytest_gpu_exp3.log 2>&1
+if at exp3tests; then
+say "Exp 3 GPU tests (${EXP3_K:-all four teachers})"
+RUN_GPU_TESTS=1 uv run pytest -rs tests/test_exp3_gpu.py ${EXP3_K:+-k "$EXP3_K"} > logs/pytest_gpu_exp3.log 2>&1
 rc=$?
 tail -8 logs/pytest_gpu_exp3.log
 if [[ $rc -ne 0 ]]; then say "EXP 3 GPU TESTS FAILED (rc=$rc); stopping"; exit 1; fi
+fi
 
+if at finalists; then
 say "finalists: MID-PPL seeds 0-2"
 bash scripts/m3_finalists.sh mid-ppl
+fi
 
 say "Exp 1b: LP-solve, GOLD-solve x seeds 0-2"
 uv run python scripts/run_queue.py --exp exp1b --seeds 0 1 2 --methods lp-solve gold-solve

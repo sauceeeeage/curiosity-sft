@@ -158,6 +158,8 @@ def test_t_llm_prompt_shortlist_and_sampling():
     assert out2["log"]["shortlist"][:3] == picks  # last round's picks lead the shortlist
     costs = sel.pop_costs()
     assert costs["teacher"] == (1.0, 2, 0.5) and costs["_judge_load_s"] == 3.0
+    judge.pop_costs = lambda: {"flops": 0.0, "tokens": 0, "gpu_s": 0.0, "load_s": 0.0}
+    assert sel.pop_costs() == {}  # rounds where the judge didn't run log nothing
 
 
 def test_t_llm_blind_has_no_numbers_and_falls_back():

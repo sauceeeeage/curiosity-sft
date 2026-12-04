@@ -85,7 +85,8 @@ def test_teacher_runs_and_resumes(method, tmp_path):
         tl = _jsonl(a, "teacher")
         assert len(tl) == 3 and all(len(x["picks"]) in (8, 24) for x in tl)
         assert all(x["judge_load_s"] > 0 for x in tl) and s["compute"]["flops"]["teacher"] > 0
-        assert s["compute"]["flops"].get("probe", 0) == (0 if method == "t-llm-blind" else s["compute"]["flops"]["probe"])
+        # T-LLM's probing is charged; T-LLM-BLIND sees no numbers, so its probing is logging only
+        assert (s["compute"]["flops"].get("probe", 0) > 0) == (method == "t-llm")
     with pytest.raises(SimulatedCrash):
         _run(_cfg(tmp_path / "b", method, debug_stop_after_round=2))
     b = _run(_cfg(tmp_path / "b", method))

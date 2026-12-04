@@ -155,7 +155,11 @@ class TLLM(Selector):
                         "prompt": prompt}}
 
     def pop_costs(self) -> dict:
+        """The judge's costs since the last call; {} when the judge didn't run (round 0 and
+        the end-of-run measurement), so teacher.jsonl holds only the judge's rounds."""
         c = self.judge.pop_costs()
+        if not c["flops"] and not c["load_s"]:
+            return {}
         return {"teacher": (c["flops"], c["tokens"], c["gpu_s"]), "_judge_load_s": c["load_s"]}
 
     def sampling_probs(self) -> np.ndarray:
