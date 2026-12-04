@@ -308,12 +308,12 @@ class Run:
         are the same as in eval mode). Each micro-batch's backward uses (sum of its token
         losses) / (the cluster's WC-probe tokens), so the accumulated gradient is that of the
         mean loss over all the cluster's WC-probe tokens, as in the one-batch path.
-        FlashAttention is excluded here (forward and the checkpointed recompute): under bf16 it
-        gives far-off gradients for the embeddings and layer-0 attention on some examples, and
-        a micro-batch can hold a single probe, which PyTorch would send to it. The one-batch
-        path always has a padded batch, which gets the memory-efficient kernel
-        (scripts/bf16_grad_check.py; Dec 4). Fills the probes' loss sums `s` and token counts
-        `c`; returns the WC numbers."""
+        This pass runs in fp32 (no autocast; training stays bf16). Under bf16, the gradients of
+        the embeddings and layer-0 attention can be far off on some examples (full FT, base
+        model: 2 of 34 clusters 44-58% too small; LoRA's WC gradients are within 3% of fp32;
+        scripts/bf16_grad_check.py, Dec 4). FlashAttention (bf16-only) is excluded explicitly,
+        forward and checkpointed recompute alike. Fills the probes' loss sums `s` and token
+        counts `c`; returns the WC numbers."""
         from torch.nn.attention import SDPBackend, sdpa_kernel
 
         no_flash = [SDPBackend.EFFICIENT_ATTENTION, SDPBackend.MATH]
@@ -327,8 +327,7 @@ class Run:
             ids, mask, lab = collate([P.input_ids[i] for i in sel], [P.labels[i] for i in sel],
                                      self.pad_id)
             with self.acct.timer(category), sdpa_kernel(no_flash):
-                with torch.autocast("cuda", dtype=torch.bfloat16):
-                    losses, _ = token_losses(self.model, ids, mask, lab)
+                losses, _ = token_losses(self.model, ids, mask, lab)  # fp32: no autocast
                 tmask = lab[:, 1:] != -100
                 full = torch.zeros(tmask.shape, device=losses.device)
                 full[tmask] = losses.detach()
