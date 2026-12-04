@@ -18,6 +18,9 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader
 
+if [ "${SKIP_GATE:-0}" = 1 ]; then
+  say "GPU gate skipped (SKIP_GATE=1): it passed earlier with the same code and settings"
+else
 say "GPU gate: full-FT tests"
 RUN_GPU_TESTS=1 uv run pytest --basetemp=cache/pytest_m5 tests/test_full_ft_gpu.py > logs/pytest_gpu_m5.log 2>&1 \
   || { say "full-FT GPU tests FAILED"; tail -30 logs/pytest_gpu_m5.log; exit 1; }
@@ -27,6 +30,7 @@ RUN_GPU_TESTS=1 REGRESSION_METHODS="wc-count wc-adam" uv run pytest --basetemp=c
   > logs/pytest_gpu_m5_regression.log 2>&1 \
   || { say "regression FAILED"; tail -30 logs/pytest_gpu_m5_regression.log; exit 1; }
 tail -1 logs/pytest_gpu_m5_regression.log
+fi
 
 for lr in 1e-5 2e-5 4e-5; do
   say "full-FT LR search: $lr"

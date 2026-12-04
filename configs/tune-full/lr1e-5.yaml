@@ -10,4 +10,4 @@ budget: {mode: flops, examples: 5000}   # half of the 10k one-week budget
 optim: {lr: 1e-05, batch_size: 64, microbatch_tokens: 2048, optimizer: adamw8bit, grad_checkpointing: true}
 rounds: 7
 
-eval: {split: dev, tier: dev, backend: hf, microbatch_tokens: 8192}
+eval: {split: dev, tier: dev, backend: vllm, microbatch_tokens: 8192}   # vLLM: the HF generation eval with the fp32 model and optimizer still in memory ran out of memory
