@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from curiosity.selectors.base import Selector
 from curiosity.selectors.rand import Rand
-from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, WCAdam, WCCount
+from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, ScoreSelector, WCAdam, WCCount
 from curiosity.selectors.solve import GoldSolve, LPSolve
 from curiosity.selectors.replay import ORDERS, Replay
 from curiosity.selectors.teachers import TExcess
@@ -43,4 +43,11 @@ def make_selector(method: str, cfg: dict) -> Selector:
                                                            cfg["optim"]["warmup_frac"]))
     if method not in makers:
         raise ValueError(f"selector {method!r} is not implemented yet")
-    return makers[method]()
+    s = makers[method]()
+    warmup = sel.get("warmup", "uniform")
+    if warmup != "uniform":  # decision 34.4: only for selectors that use the shared warmup
+        if warmup != "natural" or not isinstance(s, ScoreSelector) \
+                or type(s).sampling_probs is not ScoreSelector.sampling_probs:
+            raise ValueError(f"selection.warmup={warmup!r} is not supported for {method!r}")
+        s.warmup = warmup
+    return s

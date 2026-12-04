@@ -40,6 +40,7 @@ DEFAULTS: dict = {
         "epsilon": 0.1,
         "teacher": None,  # t_learn | t_excess (M7)
         "wc_count_variant": "wc_count_x1",  # bf16 threshold by default; M2 may change it
+        "warmup": "uniform",  # sampling before round 1: uniform over clusters | natural (decision 34.4)
     },
     "wc_logging": False,  # compute every WC number as logging-only (M2 WC check)
     "eval": {

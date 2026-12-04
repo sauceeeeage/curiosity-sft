@@ -14,6 +14,7 @@ Writes results/m5/:
 - compute.csv                     GPU seconds per category (charged and logging) per run
 - a2_round_curves.csv             target loss at rounds 0-7 (500-example subset) for A2
 - a2_gap_by_round.csv             method minus RAND at each round (mean over seeds), per mode
+- natwarm.csv                     decision 34.4 ablation: WC-Count with a natural-mix warmup (full FT)
 - tables.md                       markdown for the report (incl. the small F4 table)
 Usage: uv run python scripts/m5_results.py
 """
@@ -51,6 +52,64 @@ def fmt_d(r, c, nd):
     if m is None or pd.isna(m):
         return "–"
     return f"{m:+.{nd}f} ({int(r[f'{c}_seeds_better'])}/{int(r['n_seeds'])})"
+
+
+def first_mix(run: dict, n_steps: int = 16) -> np.ndarray:
+    """Cluster shares of the first n_steps batches (16 x 64 = 1,024 examples, inside round 1)."""
+    c = [x for e in _jsonl(os.path.join(run["dir"], "selection.jsonl"))[:n_steps] for x in e["clusters"]]
+    return np.bincount(c, minlength=64)[:64] / len(c)
+
+
+def natwarm(L: list[str]) -> None:
+    """Decision 34.4 (post hoc): WC-Count with a natural-mix warmup, full FT, seeds 0-1, vs the
+    full-FT RAND and WC-Count (uniform warmup) runs on the same seed. Pre-set reading on the mean
+    gap to RAND: within +/-0.0005 -> the deficit is mostly the uniform warmup; +0.0010 or more ->
+    the warmup isn't the explanation; in between -> partly."""
+    L += ["", "### Ablation (decision 34.4, post hoc): WC-Count with a natural-mix warmup, full FT", ""]
+    nat = {r["seed"]: r for r in finished_runs("m5-natwarm") if r["method"] == "wc-count" and r["seed"] in SEEDS}
+    full = {(r["method"], r["seed"]): r for r in runs_of("full")}
+    if sorted(nat) != SEEDS:
+        L += [f"(Waiting: the ablation has seeds {sorted(nat)}; the reading needs seeds {SEEDS}.)"]
+        return
+    df = run_rows(["m5-natwarm", "m5-full"]).set_index(["exp", "method", "seed"])
+    rows = []
+    for sd in SEEDS:
+        rand = df.loc[("m5-full", "rand", sd)]
+        uni = df.loc[("m5-full", "wc-count", sd)]
+        nw = df.loc[("m5-natwarm", "wc-count", sd)]
+        ref = first_mix(full[("rand", sd)], 10 ** 6)  # RAND's whole run = the pool's natural mix
+        cur_n = target_loss_curve(nat[sd])
+        cur_r = target_loss_curve(full[("rand", sd)])
+        r1 = lambda c: float(c[(c["round"] == 1) & ~c["final"]]["target_loss"].iloc[0])  # noqa: E731
+        rows.append({"seed": sd, "target_loss": nw["target_loss"], "gap_vs_rand": nw["target_loss"] - rand["target_loss"],
+                     "uniform_warmup_gap_vs_rand": uni["target_loss"] - rand["target_loss"],
+                     "macro_gap_vs_rand": nw["target_loss_macro"] - rand["target_loss_macro"],
+                     "round1_subset_gap_vs_rand": r1(cur_n) - r1(cur_r),
+                     "examples": nw["examples"], "noise_share": nw["noise_share"], "repeat_share": nw["repeat_share"],
+                     "first1024_tv_to_natural": 0.5 * np.abs(first_mix(nat[sd]) - ref).sum(),
+                     "uniform_first1024_tv_to_natural": 0.5 * np.abs(first_mix(full[("wc-count", sd)]) - ref).sum(),
+                     "rand_first1024_tv_to_natural": 0.5 * np.abs(first_mix(full[("rand", sd)]) - ref).sum()})
+    t = pd.DataFrame(rows).set_index("seed")
+    t.to_csv(f"{OUT}/natwarm.csv")
+    g = t["gap_vs_rand"].mean()
+    verdict = ("mostly the uniform warmup" if abs(g) <= 0.0005 else
+               "the warmup isn't the explanation" if g >= 0.0010 else
+               "below RAND by more than 0.0005 (not covered by the rule; reported as it is)" if g < -0.0005 else
+               "partly the warmup")
+    L += ["Gaps are this run minus full-FT RAND, same seed (negative = better). The uniform-warmup gap is "
+          "the M5 WC-Count run's. TV = total-variation distance between the cluster mix of the first 1,024 "
+          "examples and the pool's natural mix (0 = identical; RAND's own first 1,024 examples give the "
+          "sampling-noise floor).", "",
+          "| Seed | Target loss | Gap vs RAND | Uniform-warmup gap | Macro gap | Round-1 subset gap | Examples | "
+          "NOISE | REPEAT | TV, natural warmup | TV, uniform warmup | TV, RAND |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for sd, r in t.iterrows():
+        L.append(f"| {sd} | {r['target_loss']:.4f} | {r['gap_vs_rand']:+.4f} | {r['uniform_warmup_gap_vs_rand']:+.4f} | "
+                 f"{r['macro_gap_vs_rand']:+.4f} | {r['round1_subset_gap_vs_rand']:+.4f} | {r['examples']:,.0f} | "
+                 f"{100 * r['noise_share']:.1f}% | {100 * r['repeat_share']:.1f}% | "
+                 f"{r['first1024_tv_to_natural']:.3f} | {r['uniform_first1024_tv_to_natural']:.3f} | "
+                 f"{r['rand_first1024_tv_to_natural']:.3f} |")
+    L += ["", f"- Mean gap vs RAND: {g:+.4f} (uniform warmup: {t['uniform_warmup_gap_vs_rand'].mean():+.4f}).",
+          f"- Pre-set reading (decision 34.4; post hoc): **{verdict}**."]
 
 
 def main():
@@ -183,6 +242,7 @@ def main():
         for (mode, m), r in c.iterrows():
             L.append(f"| {MODE_LABEL[mode]} | {METHOD_STYLE[m]['label']} | {r['wall_clock_min']:.1f} | "
                      + " | ".join("–" if pd.isna(r[k]) else f"{r[k]:.0f}" for k in keys) + " |")
+    natwarm(L)
     with open(f"{OUT}/tables.md", "w") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L))
