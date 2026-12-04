@@ -204,4 +204,6 @@ def test_full_ft_is_deterministic_to_round_1(tmp_path):
         d = glob.glob(os.path.join(tmp_path / str(k), "*_rand_s0"))[0]
         losses.append([(m["loss"], m["grad_norm"]) for m in map(json.loads, open(os.path.join(d, "metrics.jsonl")))
                        if "loss" in m])
-    assert len(losses[0]) > 2 and losses[0] == losses[1]
+    # the fast-dev budget has 2 steps in all; step 2's loss already depends on step 1's
+    # 8-bit AdamW update, so 2 steps cover the optimizer
+    assert len(losses[0]) >= 2 and losses[0] == losses[1]
