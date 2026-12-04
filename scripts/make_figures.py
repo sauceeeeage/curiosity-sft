@@ -485,6 +485,47 @@ def exp2_figures(out):
     print("\n".join(paths))
 
 
+def exp3_figures(out):
+    """F4 (PLAN §13): Exp 3 teachers. Target loss minus RAND (same seed), one dot per seed
+    and a bar for the mean: (a) primary view, equal charged FLOPs (full held-out set);
+    (b) wall-clock-matched view, at RAND's total charged GPU time (read off each run's
+    curve; rule in scripts/m7_results.py). Reads results/exp3/views.csv."""
+    plt = style.plt
+    v = pd.read_csv(os.path.join(out, "views.csv"))
+    rows = []
+    for view in ("primary", "wallclock"):
+        base = v[v["method"] == "rand"].set_index("seed")[view]
+        for _, r in v[v["method"] != "rand"].iterrows():
+            rows.append({"view": view, "method": r["method"], "seed": r["seed"],
+                         "diff_vs_rand": r[view] - base[r["seed"]]})
+    d = pd.DataFrame(rows)
+    d.to_csv(os.path.join(out, "f4_vs_rand.csv"), index=False)
+    order = ["t-llm", "t-llm-blind", "wc-count", "t-excess", "t-learn"]
+    labels = {m: ("SELF (WC-Count)" if m == "wc-count" else style.METHOD_STYLE[m]["label"]) for m in order}
+    fig, axes = plt.subplots(1, 2, figsize=(style.FULL_W, 1.75), sharey=True,
+                             gridspec_kw={"wspace": 0.08})
+    lo, hi = d["diff_vs_rand"].min(), d["diff_vs_rand"].max()
+    pad = 0.06 * (hi - lo)
+    for ax, view, title in zip(axes, ("primary", "wallclock"),
+                               ("(a) Equal compute (charged FLOPs)", "(b) Equal time (RAND's charged GPU time)")):
+        for i, m in enumerate(order):
+            st = style.METHOD_STYLE[m]
+            x = d[(d["view"] == view) & (d["method"] == m)]["diff_vs_rand"].to_numpy()
+            ax.plot([x.mean(), x.mean()], [i - 0.32, i + 0.32], color=st["color"], lw=2.0,
+                    solid_capstyle="round")
+            ax.scatter(x, np.full(len(x), i), s=9, color=st["color"], edgecolors="white",
+                       linewidths=0.5, zorder=3)
+        ax.axvline(0, color=style.INK, lw=0.8, ls=style.METHOD_STYLE["rand"]["ls"])
+        ax.set_xlim(lo - pad, hi + pad)
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("Target loss minus RAND (right = worse)")
+        ax.set_title(title, loc="left", pad=3)
+    axes[0].set_yticks(range(len(order)), [labels[m] for m in order])
+    axes[0].set_ylim(-0.6, len(order) - 0.4)
+    paths = style.save(fig, "exp3_f4_teachers")
+    print("\n".join(paths))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", required=True)
@@ -498,6 +539,8 @@ def main():
         return exp1b_figures(out)
     if args.exp == "exp2":
         return exp2_figures(out)
+    if args.exp == "exp3":
+        return exp3_figures(out)
     runs = finished_runs(args.exp)
     if not runs:
         raise SystemExit(f"no finished runs for {args.exp}")

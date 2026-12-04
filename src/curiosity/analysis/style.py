@@ -42,6 +42,14 @@ METHOD_STYLE: dict[str, dict] = {
     "order-shuffled": {"label": "shuffled", "color": "#6a4ce2", "ls": (0, (4, 1.5))},
     "order-reversed": {"label": "reversed", "color": "#6a4ce2", "ls": (0, (1, 1.2))},
     "order-easy-to-hard": {"label": "easy-to-hard", "color": "#6a4ce2", "ls": (0, (5, 1.5, 1, 1.5))},
+    # Exp 3 teachers: T-LEARN predicts WC-Count's score (WC-Count's hue), T-EXCESS uses a
+    # stronger model's loss as the floor, like GOLD-ref (GOLD-ref's hue); both dashed. The
+    # LLM judges have no parent measure and no free hue left, so they are neutral gray
+    # (solid, and dashed when blind); F4 labels every method on its axis.
+    "t-learn": {"label": "T-LEARN", "color": "#6a4ce2", "ls": (0, (4, 1.5))},
+    "t-excess": {"label": "T-EXCESS", "color": "#008a17", "ls": (0, (4, 1.5))},
+    "t-llm": {"label": "T-LLM", "color": INK2, "ls": "-"},
+    "t-llm-blind": {"label": "T-LLM-BLIND", "color": INK2, "ls": (0, (4, 1.5))},
     # UNIF (added to Exp 1a on Dec 3) and FULL are references like RAND: neutral, not a hue.
     "unif": {"label": "UNIF", "color": INK2, "ls": (0, (1, 1.2))},
     "full": {"label": "FULL", "color": INK, "ls": "-"},
