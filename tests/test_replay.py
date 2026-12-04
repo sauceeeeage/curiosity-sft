@@ -16,7 +16,7 @@ DIFF = {k: v for k, v in zip("abcdefgh", [5, 1, 7, 3, 2, 8, 6, 4])}
 
 @pytest.mark.parametrize("order", ORDERS)
 def test_reorder_keeps_examples_and_step_sizes(order):
-    out = reorder(STEPS, order, np.random.default_rng(0), DIFF)
+    out = reorder(STEPS, order, np.random.default_rng(0), DIFF, planted={"c", "f"})
     assert [len(s) for s in out] == [3, 3, 2]
     assert sorted(i for s in out for i in s) == list("abcdefgh")
 
@@ -29,6 +29,26 @@ def test_reorder_orders():
     a = reorder(STEPS, "shuffled", np.random.default_rng(1))
     assert a == reorder(STEPS, "shuffled", np.random.default_rng(1))
     assert a != STEPS
+
+
+def test_clean_sorted_orders_sort_the_real_examples_and_scatter_the_planted_ones():
+    # decision 32.2: c and f are planted (and the two hardest); the rest is sorted
+    for order, real in [("easy-to-hard-clean", list("bedhag")), ("hard-to-easy-clean", list("gahdeb"))]:
+        flat = [i for s in reorder(STEPS, order, np.random.default_rng(3), DIFF, {"c", "f"}) for i in s]
+        assert [i for i in flat if i not in "cf"] == real
+        again = [i for s in reorder(STEPS, order, np.random.default_rng(3), DIFF, {"c", "f"}) for i in s]
+        assert flat == again  # seeded
+    # with many examples, the planted ones land all over the run, not at one end
+    n, k = 2000, 100
+    steps = [[f"x{j}" for j in range(i, i + 50)] for i in range(0, n, 50)]
+    diff = {f"x{j}": float(j) for j in range(n)}
+    planted = {f"x{j}" for j in range(n - k, n)}  # the hardest examples
+    for order in ("easy-to-hard-clean", "hard-to-easy-clean"):
+        flat = [i for s in reorder(steps, order, np.random.default_rng(0), diff, planted) for i in s]
+        pos = np.array([p for p, i in enumerate(flat) if i in planted]) / n
+        assert 0.4 < pos.mean() < 0.6 and pos.min() < 0.1 and pos.max() > 0.9
+        real = [diff[i] for i in flat if i not in planted]
+        assert real == sorted(real, reverse=order.startswith("hard"))
 
 
 class _Pool:
@@ -67,6 +87,19 @@ def test_constant_lr_arm_warms_up_then_holds_the_mean_source_lr():
     assert np.allclose([sel.lr_at_step(k) for k in range(3)], want) and want[1] == c * 0.3 / 0.5
 
 
+def test_clean_order_selector_uses_the_planted_clusters():
+    class P(_Pool):
+        clusters = np.array([0, 0, 9, 0, 0, 9, 0, 0])  # c and f in a planted cluster
+    sel = make_selector("order-easy-to-hard-clean", {"selection": {"tau": 0.5, "epsilon": 0.1},
+                                                     "replay": {"lr": "source"}, "optim": {"warmup_frac": 0.03}})
+    sel.init(P(), np.random.default_rng(3))
+    sel.prepare({"replay_source": _source(), "pool_loss": np.array([DIFF[i] for i in _Pool.ids]),
+                 "planted_clusters": [9]})
+    flat = [P.ids[k] for s in sel.steps for k in s]
+    assert flat == [i for s in reorder(STEPS, "easy-to-hard-clean", np.random.default_rng(3), DIFF, {"c", "f"})
+                    for i in s]
+
+
 def test_easy_to_hard_by_base_loss_and_resume():
     a = _make("order-easy-to-hard")
     assert a.select(64) == [_Pool.ids.index(i) for i in "bed"]
@@ -97,3 +130,75 @@ def test_exp2_configs_share_exp1a_settings():
         c = yaml.safe_load(open(os.path.join("configs/exp2", name)))
         assert c["optim"] == base["optim"] and c["eval"] == base["eval"]
         assert c["budget"]["mode"] == "replay" and c["replay"]["source_method"] == "wc-count"
+
+
+# ---------- real runs (CPU): the M6 orders are unchanged; the new orders on WC-Count's data ----------
+def _real_ctx(seed):
+    import glob
+
+    import pandas as pd
+
+    from curiosity.selectors.replay import find_source_run
+
+    path = sorted(glob.glob("cache/one_time/pool_loss_base__allenai__OLMo-2-0425-1B__*.json"),
+                  key=os.path.getsize)[-1]  # the main pool's
+    with open(path) as f:
+        hit = json.load(f)
+    pool = pd.read_parquet("data/pools/main/pool.parquet", columns=["id", "cluster"])
+    cl = dict(zip(pool["id"], pool["cluster"]))
+
+    class P:
+        ids = hit["ids"]
+        clusters = np.array([cl[i] for i in hit["ids"]])
+
+    man = json.load(open("data/pools/main/manifest.json"))["cluster_ids"]
+    ctx = {"replay_source": load_source(find_source_run("runs", "exp1a", "wc-count", seed)),
+           "pool_loss": np.array(hit["sums"]) / np.maximum(np.array(hit["counts"]), 1),
+           "planted_clusters": [man["noise"], man["repeat"]]}
+    return P, ctx
+
+
+def _steps(method, seed, lr="source"):
+    P, ctx = _real_ctx(seed)
+    sel = make_selector(method, {"selection": {"tau": 0.5, "epsilon": 0.1}, "replay": {"lr": lr},
+                                 "optim": {"warmup_frac": 0.03}})
+    sel.init(P(), np.random.default_rng(seed))
+    sel.prepare(ctx)
+    return [[P.ids[k] for k in s] for s in sel.steps], P, ctx
+
+
+real = pytest.mark.skipif(not os.path.exists("data/pools/main/pool.parquet")
+                          or not any(d.endswith("_exp2_order-shuffled_s2") for d in os.listdir("runs")),
+                          reason="needs the main pool and the M6 runs")
+
+
+@real
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_m6_orders_still_give_the_m6_runs_selections(seed):
+    import glob
+
+    for method in ("order-original", "order-shuffled", "order-reversed", "order-easy-to-hard"):
+        run = sorted(glob.glob(f"runs/*_exp2_{method}_s{seed}"))[-1]
+        with open(os.path.join(run, "selection.jsonl")) as f:
+            logged = [json.loads(line)["ids"] for line in f]
+        assert _steps(method, seed)[0] == logged, method
+
+
+@real
+def test_clean_orders_on_wc_counts_data():
+    for seed in (0, 1, 2):
+        for method in ("order-easy-to-hard-clean", "order-hard-to-easy-clean"):
+            steps, P, ctx = _steps(method, seed)
+            src = ctx["replay_source"]["steps"]
+            assert [len(s) for s in steps] == [len(s) for s in src]
+            flat = [i for s in steps for i in s]
+            assert sorted(flat) == sorted(i for s in src for i in s)
+            idx = {i: k for k, i in enumerate(P.ids)}
+            planted = np.array([P.clusters[idx[i]] in ctx["planted_clusters"] for i in flat])
+            loss = np.array([ctx["pool_loss"][idx[i]] for i in flat])
+            real_loss = loss[~planted]
+            assert np.all(np.diff(real_loss) >= 0) if "easy-to-hard" in method else np.all(np.diff(real_loss) <= 0)
+            pos = np.flatnonzero(planted) / len(flat)
+            assert 200 < planted.sum() < 400 and 0.4 < pos.mean() < 0.6  # spread, not bunched at one end
+    # the constant-LR arm of the clean order: the same examples and order as the source-LR one
+    assert _steps("order-easy-to-hard-clean", 0, "constant")[0] == _steps("order-easy-to-hard-clean", 0)[0]

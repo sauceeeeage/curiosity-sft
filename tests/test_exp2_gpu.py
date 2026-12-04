@@ -53,3 +53,30 @@ def test_original_order_replay_reproduces_the_source_run(tmp_path):
         assert (a["step"], a["loss"], a["grad_norm"], a["lr"]) == (b["step"], b["loss"], b["grad_norm"], b["lr"])
     tl = lambda p: [e["target_loss"] for e in _lines(p, "eval") if e.get("task") == "target_loss"]  # noqa: E731
     assert tl(new) == tl(src)[: len(tl(new))]
+
+
+def test_clean_easy_to_hard_runs_and_serves_the_offline_order(tmp_path):
+    """Decision 32.2: the cleaned easy-to-hard replay runs through the loop (base-model pool
+    losses and planted clusters reach the selector) and trains exactly the order computed
+    offline in tests/test_replay.py, up to the round-1 checkpoint."""
+    import sys
+
+    from curiosity.train.loop import SimulatedCrash, run
+
+    sys.path.insert(0, os.path.dirname(__file__))
+    from test_replay import _steps
+
+    cfg = load_config("configs/exp2-followup/order-easy-to-hard-clean.yaml")
+    cfg["runs_root"] = str(tmp_path)
+    cfg["debug_stop_after_round"] = 1
+    torch.use_deterministic_algorithms(True)
+    try:
+        with pytest.raises(SimulatedCrash):
+            run(cfg, 0)
+    finally:
+        gc.collect()
+        torch.cuda.empty_cache()
+    new = glob.glob(os.path.join(tmp_path, "*_exp2-followup_order-easy-to-hard-clean_s0"))[0]
+    sel = [s["ids"] for s in _lines(new, "selection")]
+    want = _steps("order-easy-to-hard-clean", 0)[0]
+    assert len(sel) > 10 and sel == want[: len(sel)]
