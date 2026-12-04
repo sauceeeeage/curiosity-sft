@@ -10,6 +10,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
+# Full FT leaves little headroom: without this, 3-5 GiB of GPU memory sat reserved but unusable
+# (fragmentation) and the LR runs ran out of memory in the WC logging and the HF generation
+# eval. An allocator setting only: it doesn't change any computation (the gate's bit-exact
+# Exp 1a regression and the vLLM smoke eval run under it too).
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader
 
@@ -26,7 +31,8 @@ tail -1 logs/pytest_gpu_m5_regression.log
 for lr in 1e-5 2e-5 4e-5; do
   say "full-FT LR search: $lr"
   uv run python scripts/run_queue.py --exp "tune-full-lr$lr" --methods rand --seeds 0 \
-    --configs-dir configs/tune-full --config-name "lr$lr"
+    --configs-dir configs/tune-full --config-name "lr$lr" \
+    || { say "LR run $lr FAILED"; exit 1; }
 done
 uv run python scripts/m5_lr_choice.py
 d=$(ls -d runs/*_tune-full-lr2e-5_rand_s0 | tail -1)
