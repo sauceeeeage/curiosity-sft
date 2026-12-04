@@ -202,9 +202,64 @@ def main():
               "| Arm | Points (clusters × seeds) | Spearman ρ | p |", "|---|---|---|---|"]
         for _, r in corr.iterrows():
             L.append(f"| {LABEL[r['arm']]} | {r['n_points']} | {r['spearman_position_vs_loss']:+.2f} | {r['p_value']:.3f} |")
+    L += post_hoc(runs, arms)
     with open(f"{OUT}/tables.md", "w") as f:
         f.write("\n".join(L) + "\n")
     print("\n".join(L))
+
+
+def post_hoc(runs: dict, arms: list[str]) -> list[str]:
+    """Added after the runs (not pre-set): the easy-to-hard runs often reply with nothing.
+    - empty_replies.csv: per run and benchmark, the share of empty replies and the median
+      reply length in words; for IFEval also how many empty replies the checker passed (a
+      check: none do)
+    - reply_length_by_tenth.csv: per run, the median reply length (assistant tokens) of the
+      examples trained in each tenth of training."""
+    n_asst = pd.read_parquet("data/pools/main/pool.parquet", columns=["id", "n_asst_tokens"]) \
+        .set_index("id")["n_asst_tokens"]
+    erows, lrows = [], []
+    for (a, seed), r in runs.items():
+        gens = {g["id"]: g["reply"] for g in _jsonl(os.path.join(r["dir"], "generations_every_run.jsonl"))}
+        for e in _jsonl(os.path.join(r["dir"], "eval.jsonl")):
+            if e.get("task") not in ("gsm8k_test", "genmath", "ifeval", "kodcode_heldout"):
+                continue
+            empty = np.array([gens[it["id"]].strip() == "" for it in e["items"]])
+            row = {"arm": a, "seed": seed, "task": e["task"], "n": len(empty),
+                   "empty_share": float(empty.mean()), "score": e["score"],
+                   "median_reply_words": float(np.median([len(gens[it["id"]].split()) for it in e["items"]]))}
+            if e["task"] == "ifeval":
+                ok = np.array([it["loose"] for it in e["items"]], dtype=bool)
+                row["empty_passed"] = int((ok & empty).sum())
+            erows.append(row)
+        ids, _ = positions(r)
+        tenths = np.array_split(n_asst.loc[ids].to_numpy(), 10)
+        lrows.append({"arm": a, "seed": seed, **{f"t{k + 1}": float(np.median(t)) for k, t in enumerate(tenths)}})
+    emp = pd.DataFrame(erows).sort_values(["arm", "seed", "task"])
+    emp.to_csv(f"{OUT}/empty_replies.csv", index=False)
+    rl = pd.DataFrame(lrows).sort_values(["arm", "seed"])
+    rl.to_csv(f"{OUT}/reply_length_by_tenth.csv", index=False)
+
+    L = ["", "### Added after the runs (not pre-set): empty replies", "",
+         "Share of benchmark replies that are empty, and the median GSM8K reply length (mean over seeds). "
+         "Every empty reply is scored as a "
+         f"failure (empty IFEval replies the checker passed: {int(emp['empty_passed'].sum())}).", "",
+         "| Arm | GSM8K empty | Gen. math empty | IFEval empty | KodCode empty | GSM8K median reply (words) |",
+         "|---|---|---|---|---|---|"]
+    m = emp.groupby(["arm", "task"])[["empty_share", "median_reply_words"]].mean()
+    for a in arms:
+        if (a, "ifeval") not in m.index:
+            continue
+        cells = [f"{100 * m.loc[(a, t), 'empty_share']:.1f}%" for t in ("gsm8k_test", "genmath", "ifeval", "kodcode_heldout")]
+        L.append(f"| {LABEL[a]} | " + " | ".join(cells) + f" | {m.loc[(a, 'gsm8k_test'), 'median_reply_words']:.0f} |")
+    lm = rl.groupby("arm")[[f"t{k}" for k in range(1, 11)]].mean()
+    L += ["", "### Added after the runs (not pre-set): reply length of the trained examples over training", "",
+          "Median reply length (assistant tokens) of the examples trained in each tenth of training "
+          "(mean over seeds).", "",
+          "| Arm | " + " | ".join(f"{k}" for k in range(1, 11)) + " |", "|---|" + "---|" * 10]
+    for a in arms:
+        if a in lm.index:
+            L.append(f"| {LABEL[a]} | " + " | ".join(f"{v:.0f}" for v in lm.loc[a]) + " |")
+    return L
 
 
 if __name__ == "__main__":
