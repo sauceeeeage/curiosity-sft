@@ -13,6 +13,7 @@ Writes results/m5/:
 - wc_levels.csv                   full-FT WC-Count runs: share of weights counted per round
 - compute.csv                     GPU seconds per category (charged and logging) per run
 - a2_round_curves.csv             target loss at rounds 0-7 (500-example subset) for A2
+- a2_gap_by_round.csv             method minus RAND at each round (mean over seeds), per mode
 - tables.md                       markdown for the report (incl. the small F4 table)
 Usage: uv run python scripts/m5_results.py
 """
@@ -104,7 +105,14 @@ def main():
                     if e.get("wc_count_x1") is not None:
                         wcl.append({"seed": r["seed"], "round": e["round"], "cluster": e.get("cluster"),
                                     "wc_count_x1": e["wc_count_x1"]})
-    pd.concat(curves).to_csv(f"{OUT}/a2_round_curves.csv", index=False) if curves else None
+    gap = pd.DataFrame()
+    if curves:
+        cv = pd.concat(curves)
+        cv.to_csv(f"{OUT}/a2_round_curves.csv", index=False)
+        gm = cv.groupby(["mode", "method", "round"])["target_loss"].mean().unstack("method")
+        if "rand" in gm:
+            gap = gm[[m for m in METHODS[1:] if m in gm]].sub(gm["rand"], axis=0)
+            gap.to_csv(f"{OUT}/a2_gap_by_round.csv")
     comp = pd.DataFrame(comp)
     comp.to_csv(f"{OUT}/compute.csv", index=False)
     wcl = pd.DataFrame(wcl)
@@ -149,6 +157,16 @@ def main():
                 hit = vs[(vs.index == m) & (vs["mode"] == mode)]
                 cells.append(fmt_d(hit.iloc[0], "target_loss", 4) if len(hit) else "–")
             L.append(f"| {METHOD_STYLE[m]['label']} | " + " | ".join(cells) + " |")
+    if len(gap) and set(gap.index.get_level_values("mode")) == set(MODES):
+        cols = [(mo, m) for mo in MODES for m in gap.columns]
+        L += ["", "### A2 curves: method minus RAND on the held-out subset (500 examples) after each round "
+              "(mean over seeds 0–1)", "",
+              "Round 0 = before training. In round 1 every adaptive method samples clusters uniformly "
+              "(no scores yet).", "",
+              "| Round | " + " | ".join(f"{MODE_LABEL[mo]} {METHOD_STYLE[m]['label']}" for mo, m in cols) + " |",
+              "|---|" + "---|" * len(cols)]
+        for rd in sorted(set(gap.index.get_level_values("round"))):
+            L.append(f"| {rd} | " + " | ".join(f"{gap.loc[(mo, rd), m]:+.4f}" for mo, m in cols) + " |")
     if len(wcl):
         w = wcl.groupby("round")["wc_count_x1"].agg(["median", "max"])
         L += ["", "### Full-FT WC-Count runs: share of weights counted (wc_count_x1, fp32 gradients)", "",

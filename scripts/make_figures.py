@@ -537,9 +537,12 @@ def m5_figures(out):
     d = pd.read_csv(os.path.join(out, "a2_round_curves.csv"))
     pr = pd.read_csv(os.path.join(out, "per_run.csv"))
     methods = [m for m in ("rand", "lp-rel", "wc-count") if m in set(d["method"])]
-    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1),
-                             gridspec_kw={"width_ratios": [1, 1, 1.05], "wspace": 0.45})
-    axes[1].sharey(axes[0])
+    # (a) and (b) share the y-axis and sit close; (c) gets a wide gap for its row labels.
+    fig = plt.figure(figsize=(style.FULL_W, 2.1))
+    outer = fig.add_gridspec(1, 2, width_ratios=[2, 1.0], wspace=0.62)
+    inner = outer[0].subgridspec(1, 2, wspace=0.10)
+    a0 = fig.add_subplot(inner[0])
+    axes = [a0, fig.add_subplot(inner[1], sharey=a0), fig.add_subplot(outer[1])]
     for ax, mode, title in ((axes[0], "lora", "(a) LoRA"), (axes[1], "full", "(b) Full fine-tuning")):
         for m in methods:
             st = style.METHOD_STYLE[m]
@@ -547,9 +550,10 @@ def m5_figures(out):
                 x=("frac_budget", "mean"), y=("target_loss", "mean"))
             if len(g):
                 ax.plot(g["x"], g["y"], color=st["color"], ls=st["ls"], lw=1.1, label=st["label"])
-        ax.set_xlabel("Compute used (fraction of F)")
         ax.set_xlim(-0.02, 0.9)
         ax.set_title(title, loc="left", pad=3)
+    axes[0].set_xlabel("Compute used (fraction of F)")  # one label, centered under (a) and (b)
+    axes[0].xaxis.set_label_coords(1.05, -0.15)  # axes fraction; matches (c)'s label height
     axes[0].set_ylabel("Target loss (held-out subset)")
     plt.setp(axes[1].get_yticklabels(), visible=False)
     ax = axes[2]

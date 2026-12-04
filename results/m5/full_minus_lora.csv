@@ -1,0 +1,4 @@
+method,n_seeds,target_loss_diff_mean,target_loss_seeds_better,target_loss_macro_diff_mean,target_loss_macro_seeds_better,gsm8k_diff_mean,gsm8k_seeds_better,genmath_diff_mean,genmath_seeds_better,ifeval_diff_mean,ifeval_seeds_better,kodcode_diff_mean,kodcode_seeds_better,examples_diff_mean,examples_seeds_better
+rand,2,-0.0013015624114392499,2,-0.0021424228488163277,2,1.0235026535253962,1,-2.1000000000000014,0,0.7393715341959339,2,-1.5,0,0.0,0
+lp-rel,2,-0.0019706919970484127,2,-0.0026057415330059674,2,1.5542077331311592,2,1.6999999999999993,1,0.6469500924214424,1,2.5,2,186.0,2
+wc-count,2,-0.0007454287767250101,2,-0.0016873301461760026,2,1.4025777103866623,2,0.10000000000000142,1,1.5711645101663567,2,0.0,1,209.5,2

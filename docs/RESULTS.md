@@ -67,7 +67,10 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
   - T-LEARN −0.0004 (3/3, but per seed −0.00003, −0.0012 and −0.00003: two ties).
   - T-EXCESS +0.0000 (2/3). SELF (WC-Count) +0.0012 (0/3).
   - Sources: `results/exp3/tables.md`, F4 [`figures/exp3_f4_teachers.pdf`](../figures/exp3_f4_teachers.pdf), runs `runs/20261204_exp3_*` (RAND and SELF reuse the Exp 1a runs).
-  - *Pending:* T-LEARN seeds 3–4. Pre-set reading (decision 33.3): T-LEARN "beats RAND" only if it is lower on all 5 paired seeds; otherwise it is a tie. The same rule applies to the macro loss, labeled exploratory.
+  - **With seeds 3–4 added, T-LEARN ties RAND** [pre-set reading, decision 33.3: "beats RAND" only if lower on all 5 paired seeds]. It is lower on 3/5 seeds; mean +0.0000 (per seed −0.00003, −0.00119, −0.00003, +0.00045, +0.00095).
+  - **[exploratory, same rule]** On the macro target loss, T-LEARN is lower than RAND on 5/5 seeds (−0.0030).
+  - Against SELF (WC-Count), T-LEARN is lower on 5/5 seeds (−0.0015).
+  - Sources: `results/exp3-followups/tables.md`, runs `runs/20261204_exp3_t-learn_s{3,4}` (RAND and SELF seeds 3–4 are the Exp 1a extra seeds).
 - **Two cheap teachers beat SELF, mainly by being cheaper.**
   - T-LEARN −0.0016 and T-EXCESS −0.0012 vs SELF, both 3/3. They probe 4.7% and 10.0% of the budget, against SELF's 15.0%.
   - T-LEARN (a ridge regression predicting WC-Count's score from cheap cluster features) matches SELF's scores closely: Spearman 0.93 on the clusters it probes.
@@ -84,7 +87,15 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Full fine-tuning vs LoRA (M5)
 
-- *Running* (Dec 4): RAND, LP-rel and WC-Count with full fine-tuning, seeds 0–1, LR 2e-5.
+- **The LoRA finding holds: under full fine-tuning, neither curiosity measure beats RAND** (2 seeds; M5 report waiting for approval).
+  - RAND 0.8561; WC-Count +0.0017 and LP-rel +0.0038, both worse on 2/2 seeds. Same order and similar gaps as LoRA on the same seeds (+0.0011, +0.0045).
+  - Full FT is slightly better than LoRA for every method: −0.0007 to −0.0020 target loss (2/2 seeds each). Small next to FULL's 0.032.
+  - LP-rel still over-picks the duplicated REPEAT cluster (5.9% vs RAND's 2.0%) in both modes.
+  - Sources: `results/m5/tables.md`, A2 [`figures/m5_a2_full_vs_lora.pdf`](../figures/m5_a2_full_vs_lora.pdf), runs `runs/20261204_m5-full_*`.
+- Choosing data is relatively cheaper under full FT (a training step costs 6 instead of 4 compute units per token and parameter; forward-only probes cost the same): overhead 6.7% for LP-rel (LoRA 10.0%), 13.3% for WC-Count (15.0%). It still doesn't pay.
+- **[exploratory]** In full FT, much of the gap is already there after round 1, where every adaptive method samples clusters uniformly (0.0028 behind RAND, against 0.0006 with LoRA); later rounds don't widen it (`results/m5/a2_gap_by_round.csv`).
+- **[exploratory]** Under LoRA, WC-Count took less of the planted NOISE than RAND (1.4% vs 2.1%); under full FT it doesn't (2.2%). Two seeds; a lead only.
+- **[exploratory]** Macro target loss: full-FT WC-Count is below RAND on 2/2 seeds (−0.0007), like the tiny LoRA effect.
 - The LR was chosen on dev loss: 1e-5 0.9193, 2e-5 0.9157, 4e-5 0.9217 (`results/m5/lr_search.json`).
 - WC-Count keeps the plan's definition: it doesn't saturate in full FT (23% of weights counted in round 1, 5% by round 7; `results/m5/wc_check_full.json`).
 - **Method note for the paper:** full-FT WC numbers use fp32 gradients, while LoRA's use bf16. LoRA's bf16 WC gradients were checked against fp32: within 3%, cluster ranking ρ = 0.999 (see "Methods findings").
@@ -125,8 +136,7 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Still to come
 
-- M5 results (full FT vs LoRA, A2).
-- T-LEARN seeds 3–4 (5-seed reading).
+- M5 approval.
 - T-LLM-SHUFFLED ablation.
 - M8 J1/J2.
 - Optional LP-abs replay; M9 (7B scale check).
