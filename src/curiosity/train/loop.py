@@ -145,8 +145,15 @@ class Run:
         self.env["precision"] = precision_info(self.model)
         self.env["deterministic_algorithms"] = torch.are_deterministic_algorithms_enabled()
         self.params = [p for p in self.model.parameters() if p.requires_grad]
-        self.opt = torch.optim.AdamW(self.params, lr=o["lr"], betas=tuple(o["betas"]),
-                                     eps=o["eps"], weight_decay=o["weight_decay"], fused=True)
+        if o.get("optimizer", "adamw") == "adamw8bit":
+            # full FT (M5): 32-bit AdamW states don't fit in 24 GB (M0); PLAN §9's fallback
+            import bitsandbytes as bnb
+
+            self.opt = bnb.optim.AdamW8bit(self.params, lr=o["lr"], betas=tuple(o["betas"]),
+                                           eps=o["eps"], weight_decay=o["weight_decay"])
+        else:
+            self.opt = torch.optim.AdamW(self.params, lr=o["lr"], betas=tuple(o["betas"]),
+                                         eps=o["eps"], weight_decay=o["weight_decay"], fused=True)
         self.n_mm = matmul_params(self.model)
         mean_tokens = float(self.pool.n_tokens.mean())
         self.F = budget_flops(self.n_mm, cfg["budget"]["examples"], mean_tokens, cfg["mode"])
@@ -391,7 +398,13 @@ class Run:
         tier = "smoke" if self.fast else e["tier"]
         torch.cuda.empty_cache()
         gen_path = os.path.join(self.path, f"generations_{tier}.jsonl")
-        if e["backend"] == "vllm":
+        if e["backend"] == "vllm" and self.cfg["mode"] == "full":  # M5: the saved bf16 model
+            del self.model, self.opt, self.params
+            torch.cuda.empty_cache()
+            results, stats = evaluate(tier, self.cfg["pool_dir"], self.tok, "vllm",
+                                      model_dir=os.path.join(self.path, "final"),
+                                      generations_path=gen_path)
+        elif e["backend"] == "vllm":
             adapter = os.path.join(self.path, "final")
             del self.model, self.opt, self.params
             torch.cuda.empty_cache()
@@ -545,7 +558,13 @@ class Run:
         o = self.cfg["optim"]
         final = self.measure(self.cfg["rounds"] + 1, final=True)
         if self.cfg.get("save_final") or self.cfg["eval"]["backend"] == "vllm":
-            self.model.save_pretrained(os.path.join(self.path, "final"))
+            if self.cfg["mode"] == "full":  # M5: a bf16 copy (the weights in memory stay fp32)
+                out = os.path.join(self.path, "final")
+                self.model.save_pretrained(out, state_dict={k: v.to(torch.bfloat16)
+                                                            for k, v in self.model.state_dict().items()})
+                self.tok.save_pretrained(out)
+            else:
+                self.model.save_pretrained(os.path.join(self.path, "final"))
         gen = self.generation_evals()
         summary = {
             "steps": self.step, "examples_trained": self.n_examples, "budget_flops": self.F,
