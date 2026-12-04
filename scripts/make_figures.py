@@ -378,8 +378,8 @@ def exp1b_figures(out):
     vsh = pd.read_csv(os.path.join(out, "verifiable_share.csv"))
     vsh = vsh[vsh["window"] != "whole_run"].astype({"window": int})
     solve = pd.read_csv(os.path.join(out, "solve_rates.csv"))
-    methods = method_order(runs)
-    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1), gridspec_kw={"wspace": 0.45})
+    methods = [m for m in ["rand", "lp-rel", "lp-solve", "gold-ref", "gold-solve"] if m in {r["method"] for r in runs}]
+    fig, axes = plt.subplots(1, 3, figsize=(style.FULL_W, 2.1), gridspec_kw={"wspace": 0.55})
     for m in methods:
         st = style.METHOD_STYLE[m]
         kw = {"color": st["color"], "ls": st["ls"], "lw": 1.1}
@@ -398,11 +398,13 @@ def exp1b_figures(out):
     axes[0].set_title("(a) Target loss vs RAND", loc="left", pad=3)
     axes[1].set_xlabel("Training progress (fraction of F)")
     axes[1].set_ylabel("Verifiable clusters (% of examples)")
-    axes[1].set_title("(b) Training on the 9 verifiable clusters", loc="left", pad=3)
-    axes[2].set_xlabel("Scoring round (last = end of run)")
-    axes[2].set_ylabel("Solve rate on solve probes (%)")
+    axes[1].set_title("(b) Verifiable clusters", loc="left", pad=3)
+    n_r = int(solve.loc[~solve["final"], "round"].max()) if len(solve) else 7
+    axes[2].set_xticks(range(n_r + 2), [str(i) for i in range(n_r + 1)] + ["end"])
+    axes[2].set_xlabel("Scoring round")
+    axes[2].set_ylabel("Solve rate, 144 solve probes (%)")
     axes[2].set_title("(c) Solve rate", loc="left", pad=3)
-    h, lab = axes[1].get_legend_handles_labels()
+    h, lab = axes[1].get_legend_handles_labels()  # every method draws in (b)
     fig.legend(h, lab, loc="lower center", ncol=len(lab), bbox_to_anchor=(0.5, 0.98),
                handlelength=2.6, columnspacing=1.2)
     paths = style.save(fig, "exp1b_a1_loss_vs_correctness")
