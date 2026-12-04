@@ -8,3 +8,5 @@ eval_loss_round0,allenai/OLMo-2-0425-1B,c2a6e5a6d7fa3241,1000,481004,1.2772e+15,
 probe_loss_ref,allenai/OLMo-2-0425-1B-SFT,806bf489d40c2610,272,138040,3.5322e+14,4.8,GOLD-ref floor; M1 NOISE diagnostic,2026-12-03T01:58:53
 pool_loss_base,allenai/OLMo-2-0425-1B,db667fdc189cb360,50000,24157218,6.1813e+16,712.7,MID-PPL (middle band); Exp 2 easy-to-hard order,2026-12-03T02:11:18
 eval_loss_round0,allenai/OLMo-2-0425-1B,738eb68445a8083e,500,242877,6.4490e+14,11.2,"round-0 target loss (logging), all runs",2026-12-03T03:43:38
+probe_loss_teacher,allenai/OLMo-2-1124-7B-SFT,efc6a1e986b0c7f0,272,138040,1.9015e+15,20.2,T-EXCESS (Exp 3),2026-12-03T19:18:25
+cluster_descriptions,allenai/Olmo-3-7B-Instruct,4bit,34,15897,2.1897e+14,13.2,"T-LLM, T-LLM-BLIND (Exp 3)",2026-12-03T19:18:52

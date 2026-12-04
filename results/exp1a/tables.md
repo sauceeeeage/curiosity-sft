@@ -9,7 +9,7 @@
 | RAND | 0.8574 ± 0.0006 | 31.6 ± 1.2 | 46.1 ± 3.1 | 20.5 ± 2.2 | 10.3 ± 1.4 | 6.4 ± 0.3 | 5.3 ± 0.7 | 11.5 ± 0.8 | 9,977 | 0.0% |
 | UNIF | 0.8584 ± 0.0006 | 32.1 ± 1.4 | 45.7 ± 1.8 | 18.5 ± 2.2 | 7.7 ± 0.6 | 6.6 ± 0.9 | 6.3 ± 1.3 | 10.6 ± 0.8 | 9,904 | 0.0% |
 | HIGH-LOSS | 0.8587 ± 0.0001 | 32.2 ± 1.8 | 44.9 ± 3.6 | 19.4 ± 2.4 | 8.7 ± 0.6 | 5.9 ± 0.9 | 4.9 ± 0.0 | 10.1 ± 0.8 | 9,558 | 10.0% |
-| MID-PPL | 0.8741 ± 0.0004 | 33.3 ± 0.7 | 47.0 ± 2.5 | 20.8 ± 1.2 | 7.8 ± 0.3 | – | – | – | 10,571 | 0.0% |
+| MID-PPL | 0.8741 ± 0.0004 | 33.3 ± 0.7 | 47.0 ± 2.5 | 20.8 ± 1.2 | 7.8 ± 0.3 | 5.3 ± 0.8 | 8.2 ± 0.9 | 12.5 ± 1.3 | 10,571 | 0.0% |
 | STATIC-E2H | 0.8616 ± 0.0007 | 29.7 ± 1.3 | 42.5 ± 1.8 | 22.3 ± 2.8 | 9.2 ± 1.3 | – | – | – | 10,264 | 0.0% |
 | LP-rel | 0.8617 ± 0.0003 | 31.4 ± 1.4 | 44.1 ± 2.5 | 17.1 ± 1.0 | 7.7 ± 1.3 | – | – | – | 9,187 | 10.0% |
 | LP-abs | 0.8614 ± 0.0002 | 31.9 ± 1.7 | 45.2 ± 1.8 | 18.9 ± 1.8 | 7.5 ± 1.8 | – | – | – | 9,547 | 10.0% |
@@ -25,7 +25,7 @@ Loss: negative = better. Benchmarks: positive = better. "k/3" = seeds on which t
 |---|---|---|---|---|---|---|---|---|---|
 | UNIF | +0.0010 (0/3) | +0.0007 (2/3) | +0.6 (3/3) | -0.4 (2/3) | -2.0 (0/3) | -2.7 (0/3) | +0.2 (1/3) | +1.0 (2/3) | -0.9 (0/3) |
 | HIGH-LOSS | +0.0014 (0/3) | +0.0002 (2/3) | +0.7 (2/3) | -1.2 (1/3) | -1.0 (2/3) | -1.7 (0/3) | -0.5 (1/3) | -0.4 (0/3) | -1.4 (0/3) |
-| MID-PPL | +0.0167 (0/3) | +0.0213 (0/3) | +1.7 (3/3) | +0.9 (2/3) | +0.4 (2/3) | -2.5 (0/3) | – | – | – |
+| MID-PPL | +0.0167 (0/3) | +0.0213 (0/3) | +1.7 (3/3) | +0.9 (2/3) | +0.4 (2/3) | -2.5 (0/3) | -1.1 (0/3) | +2.9 (3/3) | +1.0 (3/3) |
 | STATIC-E2H | +0.0043 (0/3) | +0.0031 (0/3) | -1.8 (0/3) | -3.5 (0/3) | +1.8 (3/3) | -1.2 (1/3) | – | – | – |
 | LP-rel | +0.0043 (0/3) | +0.0041 (0/3) | -0.1 (2/3) | -2.0 (1/3) | -3.3 (0/3) | -2.7 (0/3) | – | – | – |
 | LP-abs | +0.0040 (0/3) | +0.0027 (0/3) | +0.3 (2/3) | -0.9 (1/3) | -1.6 (0/3) | -2.8 (0/3) | – | – | – |
@@ -70,8 +70,8 @@ Seeds 3–4 played no part in any choice. Method minus RAND on the same seeds; n
 
 ### Multiple comparisons (seeds 0–2)
 
-- Benchmark comparisons with RAND: 45 (63 with the two target losses). If every method were equal to RAND, each would be "better on all 3 seeds" with probability 1/8, so chance alone gives about 6 such benchmark wins (8 over all comparisons).
-- Observed benchmark wins on all 3 seeds: 3 (unif:gsm8k, mid-ppl:gsm8k, static-e2h:ifeval).
+- Benchmark comparisons with RAND: 48 (66 with the two target losses). If every method were equal to RAND, each would be "better on all 3 seeds" with probability 1/8, so chance alone gives about 6 such benchmark wins (8 over all comparisons).
+- Observed benchmark wins on all 3 seeds: 5 (unif:gsm8k, mid-ppl:gsm8k, mid-ppl:humaneval_plus, mid-ppl:mbpp_plus, static-e2h:ifeval).
 - Target loss: 9 of 9 methods are worse than RAND on every seed.
 
 ### Additions (τ sensitivity, secondary budget, FULL)
