@@ -9,11 +9,11 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | Day | Date | Target (PLAN §0.3) |
 |---|---|---|
 | 1 | Thu Dec 3 | M0 done; M1 started |
-| 2 | Fri Dec 4 | M6 runs (done 01:38); junk test (01:42–05:39); M7 runs (05:44–08:20); Exp 2 follow-ups (08:24–10:03) with the SlimPajama prep; M7 end-of-run measurement (10:03–10:15); M7 and follow-up reports; M5 setup (10:19–13:00, 7 attempts); M7 approved and tagged; **M5 runs from 13:22 (≈ 2 h)** → T-LEARN seeds 3–4 (≈ 0.5 h) → T-LLM-SHUFFLED (≈ 0.7 h) → **M8 phase 1 overnight (4 runs, ≈ 6 h)**; `docs/RESULTS.md` started |
-| 3 | Sat Dec 5 | M5 report; Exp 3 follow-ups report; M8 phase 1 report; M8 phase 2 (≈ 6 h); then the optional LP-abs replay; M9: measure time per run, ask if > 1.5 h |
-| 4 | Sun Dec 6 | M9 (if approved); M12 figures and tables |
-| 5 | Mon Dec 7 | M12 paper assets, RESULTS.md complete |
-| 6 | Tue Dec 8 | Buffer; anything the paper needs |
+| 2 | Fri Dec 4 | M1 done |
+| 3 | Sat Dec 5 | M2 done; Exp 1a overnight |
+| 4 | Sun Dec 6 | Exp 1a done; build Exp 1b/2/3 pieces |
+| 5 | Mon Dec 7 | Exp 1b, 2, 3 runs; M5 overnight if time |
+| 6 | Tue Dec 8 | M12 figures and tables |
 | 7 | Wed Dec 9 | Buffer |
 
 ## Milestones
@@ -289,11 +289,11 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 | Day | Date | Plan |
 |---|---|---|
 | 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
-| 2 | Fri Dec 4 | M6 runs (done 01:38, 3.2 h); M6 report; junk test (01:42–05:39, 3.9 h); junk report; repeat-eval check (05:39–05:44); M7 runs (05:44–08:20, 2.6 h); Exp 2 follow-ups (08:24–10:03, 1.6 h) with the SlimPajama prep (done 08:41); M7 end-of-run measurement (10:03–10:15); M7 and follow-up reports; then M5 LR search |
-| 3 | Sat Dec 5 | M7 report; M5 (≈ 2.2 h) |
-| 4 | Sun Dec 6 | M9: measure time per run, ask, run (≈ 7 h) |
-| 5 | Mon Dec 7 | M8 (teammate); M12 figures and tables |
-| 6 | Tue Dec 8 | M12 paper assets, RESULTS.md |
+| 2 | Fri Dec 4 | M6 runs (done 01:38); junk test (01:42–05:39); M7 runs (05:44–08:20); Exp 2 follow-ups (08:24–10:03) with the SlimPajama prep; M7 end-of-run measurement (10:03–10:15); M7 and follow-up reports; M5 setup (10:19–13:00, 7 attempts); M7 approved and tagged; **M5 runs from 13:22 (≈ 2 h)** → T-LEARN seeds 3–4 (≈ 0.5 h) → T-LLM-SHUFFLED (≈ 0.7 h) → **M8 phase 1 overnight (4 runs, ≈ 6 h)**; `docs/RESULTS.md` started |
+| 3 | Sat Dec 5 | M5 report; Exp 3 follow-ups report; M8 phase 1 report; M8 phase 2 (≈ 6 h); then the optional LP-abs replay; M9: measure time per run, ask if > 1.5 h |
+| 4 | Sun Dec 6 | M9 (if approved); M12 figures and tables |
+| 5 | Mon Dec 7 | M12 paper assets, RESULTS.md complete |
+| 6 | Tue Dec 8 | Buffer; anything the paper needs |
 | 7 | Wed Dec 9 | Buffer |
 
 Every milestone still stops for approval; delays in approvals push this plan back.
