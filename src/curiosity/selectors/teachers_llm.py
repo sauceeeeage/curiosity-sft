@@ -10,6 +10,9 @@ Each scoring round r ≥ 1:
   returns JSON naming k = 8 clusters.
 - T-LLM-BLIND: the same judge, a random shortlist of 24 active clusters, and no learner
   numbers (so it needs no probing; its probe measurements are logging only).
+- T-LLM-SHUFFLED (ablation added after M7, STATUS decision 33.4): exactly T-LLM's shortlist
+  (the same up-to-12 recent picks and random fill), shown in random order, so its previous
+  picks are not listed first. T-LLM vs T-LLM-SHUFFLED isolates the list order.
 - Sampling: p = (1 − ε) · uniform over the picks + ε · uniform over active clusters.
   If the judge fails 3 times, the round uses uniform over the shortlist instead.
 Before round 1 (warmup) sampling is uniform over active clusters, as for every
@@ -184,6 +187,14 @@ class TLLM(Selector):
         self.loss = {int(r): v for r, v in d["loss"].items()}
         self.picks = {int(r): [int(c) for c in v] for r, v in d["picks"].items()}
         self.n_fail = d["n_fail"]
+
+
+class TLLMShuffled(TLLM):
+    name = "t-llm-shuffled"
+
+    def shortlist(self, r: int, active: np.ndarray) -> list[int]:
+        out = super().shortlist(r, active)
+        return [int(c) for c in self.rng.permutation(out)]
 
 
 class TLLMBlind(TLLM):

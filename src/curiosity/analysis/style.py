@@ -50,6 +50,7 @@ METHOD_STYLE: dict[str, dict] = {
     "t-excess": {"label": "T-EXCESS", "color": "#008a17", "ls": (0, (4, 1.5))},
     "t-llm": {"label": "T-LLM", "color": INK2, "ls": "-"},
     "t-llm-blind": {"label": "T-LLM-BLIND", "color": INK2, "ls": (0, (4, 1.5))},
+    "t-llm-shuffled": {"label": "T-LLM-SHUFFLED", "color": INK2, "ls": (0, (1, 1.2))},  # ablation
     # UNIF (added to Exp 1a on Dec 3) and FULL are references like RAND: neutral, not a hue.
     "unif": {"label": "UNIF", "color": INK2, "ls": (0, (1, 1.2))},
     "full": {"label": "FULL", "color": INK, "ls": "-"},
