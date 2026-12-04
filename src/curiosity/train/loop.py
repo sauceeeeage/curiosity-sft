@@ -209,7 +209,7 @@ class Run:
                                              np.array(hit["counts"]))
         if cfg["method"] == "t-learn":
             ctx["cluster_pca"] = np.load(os.path.join(cfg["pool_dir"], "cluster_features.npz"))["pca"]
-        if cfg["method"] in ("t-llm", "t-llm-blind"):
+        if cfg["method"] in ("t-llm", "t-llm-blind", "t-llm-shuffled"):
             from curiosity.selectors.judge import Judge
             from curiosity.selectors.teachers_llm import load_descriptions
 

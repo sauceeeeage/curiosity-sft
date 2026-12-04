@@ -9,7 +9,7 @@ from curiosity.selectors.solve import GoldSolve, LPSolve
 from curiosity.selectors.replay import ORDERS, Replay
 from curiosity.selectors.teachers import TExcess
 from curiosity.selectors.teachers_learn import TLearn
-from curiosity.selectors.teachers_llm import TLLM, TLLMBlind
+from curiosity.selectors.teachers_llm import TLLM, TLLMBlind, TLLMShuffled
 from curiosity.selectors.static import MidPPL, StaticE2H, Unif
 
 
@@ -37,6 +37,7 @@ def make_selector(method: str, cfg: dict) -> Selector:
                                        t["probe_frac"], t["random_frac"])
     makers["t-llm"] = lambda: TLLM(eps, t["k"], t["shortlist"])
     makers["t-llm-blind"] = lambda: TLLMBlind(eps, t["k"], t["shortlist"])
+    makers["t-llm-shuffled"] = lambda: TLLMShuffled(eps, t["k"], t["shortlist"])
     for order in ORDERS:  # Exp 2 order replay; `replay.lr` picks source or constant LR
         makers[f"order-{order}"] = (lambda o=order: Replay(o, (cfg.get("replay") or {}).get("lr", "source"),
                                                            cfg["optim"]["warmup_frac"]))

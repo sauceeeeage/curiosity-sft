@@ -24,7 +24,8 @@ POOL = "data/pools/main"
 NEEDS = {"t-excess": lambda: glob.glob("cache/one_time/probe_loss_teacher__*"),
          "t-learn": lambda: os.path.exists(f"{POOL}/cluster_features.npz"),
          "t-llm": lambda: os.path.exists(f"{POOL}/cluster_descriptions.json"),
-         "t-llm-blind": lambda: os.path.exists(f"{POOL}/cluster_descriptions.json")}
+         "t-llm-blind": lambda: os.path.exists(f"{POOL}/cluster_descriptions.json"),
+         "t-llm-shuffled": lambda: os.path.exists(f"{POOL}/cluster_descriptions.json")}
 
 pytestmark = pytest.mark.skipif(os.environ.get("RUN_GPU_TESTS") != "1" or not torch.cuda.is_available(),
                                 reason="set RUN_GPU_TESTS=1 (needs a GPU)")
@@ -62,7 +63,7 @@ def _jsonl(path, stream):
         return [json.loads(line) for line in f]
 
 
-@pytest.mark.parametrize("method", ["t-excess", "t-learn", "t-llm", "t-llm-blind"])
+@pytest.mark.parametrize("method", ["t-excess", "t-learn", "t-llm", "t-llm-blind", "t-llm-shuffled"])
 def test_teacher_runs_and_resumes(method, tmp_path):
     from curiosity.train.loop import SimulatedCrash
 
@@ -85,8 +86,9 @@ def test_teacher_runs_and_resumes(method, tmp_path):
         tl = _jsonl(a, "teacher")
         assert len(tl) == 3 and all(len(x["picks"]) in (8, 24) for x in tl)
         assert all(x["judge_load_s"] > 0 for x in tl) and s["compute"]["flops"]["teacher"] > 0
-        # T-LLM's probing is charged; T-LLM-BLIND sees no numbers, so its probing is logging only
-        assert (s["compute"]["flops"].get("probe", 0) > 0) == (method == "t-llm")
+        # T-LLM's (and T-LLM-SHUFFLED's) probing is charged; T-LLM-BLIND sees no numbers, so
+        # its probing is logging only
+        assert (s["compute"]["flops"].get("probe", 0) > 0) == (method != "t-llm-blind")
     with pytest.raises(SimulatedCrash):
         _run(_cfg(tmp_path / "b", method, debug_stop_after_round=2))
     b = _run(_cfg(tmp_path / "b", method))

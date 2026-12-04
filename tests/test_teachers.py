@@ -185,6 +185,37 @@ def test_t_llm_resume_reproduces_shortlists():
     assert oa["log"]["shortlist"] == ob["log"]["shortlist"] and np.allclose(oa["p"], ob["p"])
 
 
+def test_t_llm_shuffled_same_shortlist_in_random_order():
+    """The ablation (decision 33.4) shows exactly T-LLM's shortlist (the same recent picks and
+    random fill), but shuffled: the previous picks are no longer guaranteed to come first."""
+    n_lead = 0
+    for seed in range(20):
+        outs = {}
+        for m in ("t-llm", "t-llm-shuffled"):
+            sel = make_selector(m, _cfg())
+            sel.init(_Pool(), np.random.default_rng(seed))
+            sel.prepare({"judge": FakeJudge(["first"] * 3),
+                         "cluster_descriptions": {c: f"topic {c}" for c in range(N)}})
+            sel.score_round(0, _stats(np.ones(N)))
+            sel.picks[1] = [0, 1, 2]  # the same previous picks for both
+            active = sel.sampler.active()
+            outs[m] = sel.shortlist(2, active)
+        a, b = outs["t-llm"], outs["t-llm-shuffled"]
+        assert a[:3] == [0, 1, 2]  # T-LLM: previous picks first (unchanged)
+        assert sorted(a) == sorted(b) and len(b) == len(set(b))  # same clusters, a permutation
+        n_lead += b[:3] == [0, 1, 2]
+    assert n_lead < 5  # shuffled: rarely in front by chance
+
+
+def test_t_llm_shuffled_uses_numbers_and_the_judge():
+    sel, judge = _tllm("t-llm-shuffled", ["first", "first"])
+    assert sel.uses_rounds and not sel.blind
+    sel.score_round(0, _stats(np.ones(N)))
+    out = sel.score_round(1, _stats(np.full(N, 0.9)))
+    assert "loss 0.900; change -0.100" in judge.prompts[0]
+    assert out["log"]["picks"] == out["log"]["shortlist"][:3]
+
+
 def test_build_prompt_lists_every_candidate():
     p = build_prompt([3, 5], {3: "algebra", 5: "poems"}, 2, {3: 1.0, 5: 2.0}, {3: None, 5: -0.25})
     assert "id 3: algebra; loss 1.000; change n/a" in p and "id 5: poems; loss 2.000; change -0.250" in p
