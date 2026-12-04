@@ -13,10 +13,18 @@ cd "$(dirname "$0")/.."
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 
-say "full test suite incl. GPU tests"
-RUN_GPU_TESTS=1 uv run pytest -rs > logs/pytest_gpu_full.log 2>&1
-rc=$?
-tail -15 logs/pytest_gpu_full.log
+if [[ "${SKIP_FULL_SUITE:-0}" == 1 ]]; then
+  # after a full-suite run whose only failures were in the Exp 1b/3 GPU tests: rerun those
+  say "rerun of the Exp 1b GPU tests (Exp 3 GPU tests run below)"
+  RUN_GPU_TESTS=1 uv run pytest -rs tests/test_exp1b_gpu.py > logs/pytest_gpu_exp1b.log 2>&1
+  rc=$?
+  tail -5 logs/pytest_gpu_exp1b.log
+else
+  say "full test suite incl. GPU tests"
+  RUN_GPU_TESTS=1 uv run pytest -rs > logs/pytest_gpu_full.log 2>&1
+  rc=$?
+  tail -15 logs/pytest_gpu_full.log
+fi
 if [[ $rc -ne 0 ]]; then say "TESTS FAILED (rc=$rc); stopping"; exit 1; fi
 
 say "waiting for the 7B downloads"

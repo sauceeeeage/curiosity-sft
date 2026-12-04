@@ -35,6 +35,9 @@ def _cfg(root, method, **over):
     cfg["runs_root"] = str(root)
     cfg["budget"]["examples"] = 448
     cfg["rounds"] = 3
+    # small steps, so rounds fire near r/4 of F as in real runs (where a step is ~0.14% of F);
+    # with 64-example steps (13-23% of F here) the last round's probing could overshoot F
+    cfg["optim"]["batch_size"] = 16
     cfg["eval"]["tier"] = None
     cfg.update(over)
     return cfg
@@ -68,7 +71,9 @@ def test_teacher_runs_and_resumes(method, tmp_path):
     a = _run(_cfg(tmp_path / "a", method))
     with open(os.path.join(a, "summary.json")) as f:
         s = json.load(f)
-    assert 0.999 < s["charged_over_budget"] <= 1.0
+    # never over F; under F by at most about one example (~0.2-0.4% of this tiny budget;
+    # ~0.01% in real runs, which end at 0.9999-1.0)
+    assert 0.99 < s["charged_over_budget"] <= 1.0
     sc = _jsonl(a, "scores")
     if method == "t-learn":
         n_act = 34

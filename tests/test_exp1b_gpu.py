@@ -24,8 +24,11 @@ pytestmark = pytest.mark.skipif(
 def _cfg(root, method, **over):
     cfg = load_config(f"configs/exp1b/{method}.yaml", fast_dev_run=True)
     cfg["runs_root"] = str(root)
-    cfg["budget"]["examples"] = 448  # 7 steps
+    cfg["budget"]["examples"] = 448  # 28 steps of 16
     cfg["rounds"] = 3
+    # small steps, so rounds fire near r/4 of F as in real runs (where a step is ~0.14% of F);
+    # with 64-example steps (13-23% of F here) the last round's probing could overshoot F
+    cfg["optim"]["batch_size"] = 16
     cfg["eval"]["tier"] = None
     cfg.update(over)
     return cfg
@@ -55,7 +58,9 @@ def test_solve_selector_runs_and_resumes(method, tmp_path):
     with open(os.path.join(a, "summary.json")) as f:
         s = json.load(f)
     assert s["compute"]["flops"]["generation"] > 0  # solve-rate generation is charged
-    assert 0.999 < s["charged_over_budget"] <= 1.0
+    # never over F; under F by at most about one example (~0.2-0.4% of this tiny budget;
+    # ~0.01% in real runs, which end at 0.9999-1.0)
+    assert 0.99 < s["charged_over_budget"] <= 1.0
     sc = _jsonl(a, "scores")
     verif = {r["cluster"] for r in sc if "solve_rate" in r}
     assert len(verif) == 9
