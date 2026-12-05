@@ -94,14 +94,16 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Full fine-tuning vs LoRA (M5)
 
-- **The LoRA finding holds: under full fine-tuning, neither curiosity measure beats RAND** (2 seeds; M5 report waiting for approval).
+- **The LoRA finding holds: under full fine-tuning, neither curiosity measure beats RAND** (2 seeds; M5 report approved).
   - RAND 0.8561; WC-Count +0.0017 and LP-rel +0.0038, both worse on 2/2 seeds. Same order and similar gaps as LoRA on the same seeds (+0.0011, +0.0045).
   - Full FT is slightly better than LoRA for every method: −0.0007 to −0.0020 target loss (2/2 seeds each). Small next to FULL's 0.032.
   - LP-rel still over-picks the duplicated REPEAT cluster (5.9% vs RAND's 2.0%) in both modes.
   - Sources: `results/m5/tables.md`, A2 [`figures/m5_a2_full_vs_lora.pdf`](../figures/m5_a2_full_vs_lora.pdf), runs `runs/20261204_m5-full_*`.
 - Choosing data is relatively cheaper under full FT (a training step costs 6 instead of 4 compute units per token and parameter; forward-only probes cost the same): overhead 6.7% for LP-rel (LoRA 10.0%), 13.3% for WC-Count (15.0%). It still doesn't pay.
 - **[exploratory]** In full FT, much of the gap is already there after round 1, where every adaptive method samples clusters uniformly (0.0028 behind RAND, against 0.0006 with LoRA); later rounds don't widen it (`results/m5/a2_gap_by_round.csv`). A possible cold-start cost of the uniform warmup.
-  - *Pending* [post-hoc ablation, decision 34.4]: WC-Count with a natural-mix warmup, full FT, seeds 0–1. Pre-set reading: gap to RAND within ±0.0005 → mostly the warmup; +0.0010 or more → not the explanation; in between → partly.
+  - **[post hoc] Ablation (decision 34.4): the uniform warmup isn't the explanation.** WC-Count with a natural-mix warmup (drawn like RAND until round 1), full FT, seeds 0–1, ends +0.0018 behind RAND (2/2 seeds worse), against +0.0017 with the uniform warmup. Pre-set reading: within ±0.0005 → mostly the warmup; +0.0010 or more → not the explanation; in between → partly.
+    - The natural warmup did shrink the round-1 gap (+0.0010 vs +0.0028; the seeds disagree: −0.0007, +0.0026), but the gap is back by round 2 (+0.0023) [exploratory]. So WC-Count's own choices after round 1 cost about as much as the uniform warmup did.
+    - Sources: `results/m5/natwarm.csv`, `results/m5/natwarm_by_round.csv`, M5 report §7, runs `runs/20261204_m5-natwarm_*`.
 - **[exploratory]** Under LoRA, WC-Count took less of the planted NOISE than RAND (1.4% vs 2.1%); under full FT it doesn't (2.2%). Two seeds; a lead only.
 - **[exploratory]** Macro target loss: full-FT WC-Count is below RAND on 2/2 seeds (−0.0007), like the tiny LoRA effect.
 - The LR was chosen on dev loss: 1e-5 0.9193, 2e-5 0.9157, 4e-5 0.9217 (`results/m5/lr_search.json`).
@@ -123,9 +125,16 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Joint experiments with Part 1 (M8)
 
-- *Not yet run.* The teammate agreed (decision 33.8). It runs after the T-LEARN seeds and the optional T-LLM ablation.
-- J1 is the curriculum replay check on SlimPajama; J2 adds a noise domain.
-- The data is ready: the token counts match the teammate's exactly.
+- *Preliminary: seed 1337 only.* Phase 2 (seed 1338) is running; the M8 report follows. No pre-set decision rules for J1/J2 (PLAN §15; metrics per decision 32.7). Sources: `results/joint/tables.md`, `scripts/m8_results.py`, runs in `../nanoGPT-joint/out_m8/`.
+- **Replication gate passed, at the edge** [pre-set]: our replay of the teammate's pg sequence ends at macro val loss 4.1967 vs their 4.2465 (−0.0499; the stop threshold was 0.05). The data replay is exact; the difference is numerical drift between their L4 and our 4090.
+- **J1, what vs when:** with pg's exact domain counts, shuffling pg's order gives a *lower* loss than pg's own order: macro 4.0196 vs 4.1967 (−0.177), lower on all 7 domains (−0.11 to −0.22). One seed.
+  - [post hoc] The two runs track each other until about step 300, then the shuffled one pulls ahead steadily. pg's order isn't more bunched (mean run of the same domain 1.21 vs 1.20 steps). It leaves a domain unvisited for more than 30 steps a bit more often (41 vs 26 times), and its last third has more github (25% vs 18%). No clear explanation yet.
+  - For scale, the teammate's pg vs uniform gap was +0.13 and pg vs natural +0.65 (their L4 runs).
+- **J2, an 8th random-token domain at 5% natural weight** (primary metrics over the 7 real domains):
+  - natural + noise: macro 4.0243; 4.4% of steps on noise.
+  - pg + noise: macro 4.5610; 6.0% of steps on noise, front-loaded (13–17% of the first 200 steps, about natural's level after step 400).
+  - No-noise references: their L4 natural 3.5995; our J1(a) pg 4.1967. The noise domain's own val loss stays at about 10.85, roughly the log of the vocabulary size, i.e. nothing learnable.
+  - Caveat: natural + noise is 0.42 worse than their L4 natural, but we have no no-noise natural run on our GPU, so this mixes the noise effect with hardware (J1(a)'s drift was 0.05) and seed-level variation. [post hoc] In natural + noise, the step after a noise step shows no loss jump (−0.007 vs the same domain's neighbours; in pg + noise, +0.060).
 
 ## Methods findings (for the paper's methods section or appendix)
 
@@ -144,7 +153,6 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Still to come
 
-- WC-Count natural-mix warmup ablation, full FT (decision 34.4; after M8 phase 1).
-- M8 J1/J2.
+- M8 phase 2 (seed 1338) and the M8 report.
 - Optional LP-abs replay; M9 (7B scale check).
 - M12 figure and table polish.

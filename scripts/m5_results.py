@@ -15,6 +15,7 @@ Writes results/m5/:
 - a2_round_curves.csv             target loss at rounds 0-7 (500-example subset) for A2
 - a2_gap_by_round.csv             method minus RAND at each round (mean over seeds), per mode
 - natwarm.csv                     decision 34.4 ablation: WC-Count with a natural-mix warmup (full FT)
+- natwarm_by_round.csv            the same, gap to RAND after each round (500-example subset), per seed
 - tables.md                       markdown for the report (incl. the small F4 table)
 Usage: uv run python scripts/m5_results.py
 """
@@ -110,6 +111,24 @@ def natwarm(L: list[str]) -> None:
                  f"{r['rand_first1024_tv_to_natural']:.3f} |")
     L += ["", f"- Mean gap vs RAND: {g:+.4f} (uniform warmup: {t['uniform_warmup_gap_vs_rand'].mean():+.4f}).",
           f"- Pre-set reading (decision 34.4; post hoc): **{verdict}**."]
+
+    def curve(run):  # held-out subset (500 examples) after each round, 0 = before training
+        c = target_loss_curve(run)
+        return c[~c["final"]].set_index("round")["target_loss"]
+    by = []
+    for sd in SEEDS:
+        r = curve(full[("rand", sd)])
+        by.append(pd.DataFrame({"seed": sd, "natural_warmup_gap": curve(nat[sd]) - r,
+                                "uniform_warmup_gap": curve(full[("wc-count", sd)]) - r}))
+    by = pd.concat(by).rename_axis("round").reset_index()
+    by.to_csv(f"{OUT}/natwarm_by_round.csv", index=False)
+    L += ["", "Exploratory: WC-Count minus RAND on the held-out subset after each round, by warmup "
+          "(full FT; per seed and mean).", "",
+          "| Round | Natural, s0 | Natural, s1 | Natural, mean | Uniform, s0 | Uniform, s1 | Uniform, mean |",
+          "|---|---|---|---|---|---|---|"]
+    for rd, g_ in by.groupby("round"):
+        n_, u_ = g_["natural_warmup_gap"].tolist(), g_["uniform_warmup_gap"].tolist()
+        L.append(f"| {rd} | " + " | ".join(f"{v:+.4f}" for v in [*n_, np.mean(n_), *u_, np.mean(u_)]) + " |")
 
 
 def main():

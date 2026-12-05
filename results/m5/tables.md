@@ -76,3 +76,28 @@ Round 0 = before training. In round 1 every adaptive method samples clusters uni
 | Full FT | RAND | 17.6 | 744 | – | – | 174 |
 | Full FT | LP-rel | 16.9 | 700 | 35 | – | 141 |
 | Full FT | WC-Count | 21.8 | 649 | 62 | 316 | 144 |
+
+### Ablation (decision 34.4, post hoc): WC-Count with a natural-mix warmup, full FT
+
+Gaps are this run minus full-FT RAND, same seed (negative = better). The uniform-warmup gap is the M5 WC-Count run's. TV = total-variation distance between the cluster mix of the first 1,024 examples and the pool's natural mix (0 = identical; RAND's own first 1,024 examples give the sampling-noise floor).
+
+| Seed | Target loss | Gap vs RAND | Uniform-warmup gap | Macro gap | Round-1 subset gap | Examples | NOISE | REPEAT | TV, natural warmup | TV, uniform warmup | TV, RAND |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0.8577 | +0.0016 | +0.0015 | +0.0004 | -0.0007 | 9,716 | 2.3% | 1.4% | 0.082 | 0.134 | 0.056 |
+| 1 | 0.8581 | +0.0020 | +0.0019 | -0.0012 | +0.0026 | 9,627 | 2.1% | 1.3% | 0.073 | 0.140 | 0.066 |
+
+- Mean gap vs RAND: +0.0018 (uniform warmup: +0.0017).
+- Pre-set reading (decision 34.4; post hoc): **the warmup isn't the explanation**.
+
+Exploratory: WC-Count minus RAND on the held-out subset after each round, by warmup (full FT; per seed and mean).
+
+| Round | Natural, s0 | Natural, s1 | Natural, mean | Uniform, s0 | Uniform, s1 | Uniform, mean |
+|---|---|---|---|---|---|---|
+| 0 | +0.0000 | +0.0000 | +0.0000 | +0.0000 | +0.0000 | +0.0000 |
+| 1 | -0.0007 | +0.0026 | +0.0010 | +0.0024 | +0.0031 | +0.0028 |
+| 2 | +0.0030 | +0.0015 | +0.0023 | +0.0038 | +0.0016 | +0.0027 |
+| 3 | +0.0009 | +0.0040 | +0.0024 | +0.0017 | +0.0029 | +0.0023 |
+| 4 | +0.0015 | +0.0035 | +0.0025 | +0.0013 | +0.0027 | +0.0020 |
+| 5 | +0.0019 | +0.0032 | +0.0026 | +0.0018 | +0.0025 | +0.0022 |
+| 6 | +0.0019 | +0.0030 | +0.0025 | +0.0012 | +0.0019 | +0.0015 |
+| 7 | +0.0016 | +0.0033 | +0.0024 | +0.0018 | +0.0027 | +0.0023 |

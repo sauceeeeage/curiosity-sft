@@ -1,0 +1,89 @@
+{
+  "note": "post hoc diagnostics, not pre-set",
+  "j1_sequence": {
+    "j1a_s1337": {
+      "mean_run_length": 1.2114608555286521,
+      "max_run_length": 5,
+      "revisits_after_more_than_30_steps": 41,
+      "shares_by_third": {
+        "0-499": {
+          "arxiv": 0.224,
+          "books": 0.112,
+          "c4": 0.098,
+          "commoncrawl": 0.096,
+          "github": 0.144,
+          "stackexchange": 0.112,
+          "wikipedia": 0.214
+        },
+        "500-999": {
+          "arxiv": 0.236,
+          "books": 0.096,
+          "c4": 0.092,
+          "commoncrawl": 0.1,
+          "github": 0.168,
+          "stackexchange": 0.106,
+          "wikipedia": 0.202
+        },
+        "1000-1500": {
+          "arxiv": 0.2056,
+          "books": 0.0838,
+          "c4": 0.0798,
+          "commoncrawl": 0.1238,
+          "github": 0.2535,
+          "stackexchange": 0.1038,
+          "wikipedia": 0.1497
+        }
+      }
+    },
+    "j1b_s1337": {
+      "mean_run_length": 1.195063694267516,
+      "max_run_length": 4,
+      "revisits_after_more_than_30_steps": 26,
+      "shares_by_third": {
+        "0-499": {
+          "arxiv": 0.252,
+          "books": 0.094,
+          "c4": 0.062,
+          "commoncrawl": 0.102,
+          "github": 0.182,
+          "stackexchange": 0.1,
+          "wikipedia": 0.208
+        },
+        "500-999": {
+          "arxiv": 0.21,
+          "books": 0.102,
+          "c4": 0.1,
+          "commoncrawl": 0.098,
+          "github": 0.2,
+          "stackexchange": 0.114,
+          "wikipedia": 0.176
+        },
+        "1000-1500": {
+          "arxiv": 0.2036,
+          "books": 0.0958,
+          "c4": 0.1078,
+          "commoncrawl": 0.1198,
+          "github": 0.1836,
+          "stackexchange": 0.1078,
+          "wikipedia": 0.1816
+        }
+      }
+    }
+  },
+  "j2_after_noise": {
+    "j2_natural_s1337": {
+      "after_noise_n": 59,
+      "after_noise_mean": -0.00732679084195929,
+      "after_noise_median": 0.0008263587951660156,
+      "other_real_n": 1281,
+      "other_real_mean": 0.002494121044525218
+    },
+    "j2_pg_s1337": {
+      "after_noise_n": 74,
+      "after_noise_mean": 0.060044696202149264,
+      "after_noise_median": 0.016033530235290527,
+      "other_real_n": 1249,
+      "other_real_mean": 0.005293968107530458
+    }
+  }
+}

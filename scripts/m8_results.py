@@ -9,6 +9,8 @@ e9c9bd6). Writes results/joint/:
                        domains, share of steps on noise, noise val loss, their original metrics
 - noise_share_windows.csv  J2: share of steps on noise per 100-step window
 - curves.csv           val losses every 100 steps, every run
+- diagnostics.json     post hoc: J1 sequence structure (runs of one domain, long revisit gaps,
+                       domain shares per third); J2 training-loss jump on the step after a noise step
 - provenance.json      commit hashes of the teammate's code and of our branch
 - tables.md
 
@@ -26,6 +28,7 @@ import pandas as pd
 
 OUT = "results/joint"
 REAL = ["commoncrawl", "c4", "github", "books", "arxiv", "wikipedia", "stackexchange"]
+FINAL_STEP = 1500  # max_iters 1501: the last evaluation is at step 1500
 
 
 def load_run(d: str) -> dict | None:
@@ -33,6 +36,9 @@ def load_run(d: str) -> dict | None:
     if not (os.path.exists(hp) and os.path.exists(cp)):
         return None
     hist = json.load(open(hp))
+    if not hist or hist[-1]["step"] < FINAL_STEP:  # still running (histories are written at every eval)
+        print(f"skipped (unfinished): {d}")
+        return None
     log = [json.loads(line) for line in open(cp)]
     return {"dir": d, "hist": hist, "log": log}
 
@@ -57,6 +63,38 @@ def row(name: str, r: dict, natural_real: dict) -> dict:
         out[f"val_{d}"] = last["val_per_domain"][d]
         out[f"share_{d}"] = float(np.mean([x == d for x in doms]))
     return out
+
+
+def sequence_stats(log: list[dict]) -> dict:
+    """Post hoc (J1): how bunched the domain sequence is and how it shifts over training."""
+    d = pd.DataFrame(log)
+    s = d["domain"].to_numpy()
+    runs = np.diff(np.r_[0, np.flatnonzero(s[1:] != s[:-1]) + 1, len(s)])
+    gaps = np.concatenate([np.diff(g["step"].to_numpy()) for _, g in d.groupby("domain")])
+    third = pd.cut(d["step"], [-1, 499, 999, FINAL_STEP], labels=["0-499", "500-999", "1000-1500"])
+    shares = d.groupby(third, observed=True)["domain"].value_counts(normalize=True).unstack().fillna(0)
+    return {"mean_run_length": float(runs.mean()), "max_run_length": int(runs.max()),
+            "revisits_after_more_than_30_steps": int((gaps > 30).sum()),
+            "shares_by_third": {k: {c: round(float(v), 4) for c, v in row.items()} for k, row in shares.iterrows()}}
+
+
+def after_noise_jump(log: list[dict]) -> dict:
+    """Post hoc (J2): training loss on a real-domain step right after a noise step, minus the median
+    of the same domain's 5 previous and 5 next real steps; compared with all other real steps.
+    Steps from 100 on (after warmup); the step-1500 update is after the last evaluation, so excluded."""
+    d = pd.DataFrame(log)
+    d = d[d["step"] < FINAL_STEP]
+    prev_noise = d["domain"].shift(1).eq("noise")
+    real = d[d["domain"] != "noise"]
+    resid = pd.Series(index=real.index, dtype=float)
+    for _, g in real.groupby("domain"):
+        L = g["train_loss"].to_numpy()
+        for i, ix in enumerate(g.index):
+            resid[ix] = L[i] - np.median(np.r_[L[max(0, i - 5):i], L[i + 1:i + 6]])
+    keep = real["step"] >= 100
+    a, b = resid[keep & prev_noise[real.index]], resid[keep & ~prev_noise[real.index]]
+    return {"after_noise_n": int(len(a)), "after_noise_mean": float(a.mean()), "after_noise_median": float(a.median()),
+            "other_real_n": int(len(b)), "other_real_mean": float(b.mean())}
 
 
 def git_head(path: str) -> str:
@@ -153,6 +191,20 @@ def main():
     for _, r in df.iterrows():
         L.append(f"| {r['run']} | {r['val_macro_original']:.4f} | {r['val_natural_original']:.4f} | "
                  f"{r['val_real_macro']:.4f} | {r['val_real_natural']:.4f} |")
+    diag = {"note": "post hoc diagnostics, not pre-set",
+            "j1_sequence": {k: sequence_stats(v["log"]) for k, v in runs.items() if k.startswith("j1")},
+            "j2_after_noise": {k: after_noise_jump(v["log"]) for k, v in runs.items() if k.startswith("j2_")}}
+    json.dump(diag, open(f"{OUT}/diagnostics.json", "w"), indent=2)
+    L += ["", "### Post hoc diagnostics (`diagnostics.json`)", "",
+          "| J1 run | Mean run of one domain (steps) | Revisits after > 30 steps away | github share, last third |",
+          "|---|---|---|---|"]
+    for k, v in diag["j1_sequence"].items():
+        L.append(f"| {k} | {v['mean_run_length']:.2f} | {v['revisits_after_more_than_30_steps']} | "
+                 f"{100 * v['shares_by_third']['1000-1500'].get('github', 0):.0f}% |")
+    L += ["", "| J2 run | Steps right after noise: loss jump (mean, median, n) | Other real steps: mean (n) |", "|---|---|---|"]
+    for k, v in diag["j2_after_noise"].items():
+        L.append(f"| {k} | {v['after_noise_mean']:+.3f}, {v['after_noise_median']:+.3f} ({v['after_noise_n']}) | "
+                 f"{v['other_real_mean']:+.3f} ({v['other_real_n']}) |")
     prov = {"teammate_commit": "e9c9bd6", "joint_branch_commit": git_head(J), "joint_dir": J}
     json.dump(prov, open(f"{OUT}/provenance.json", "w"), indent=2)
     with open(f"{OUT}/tables.md", "w") as f:
