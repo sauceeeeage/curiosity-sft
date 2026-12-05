@@ -599,19 +599,25 @@ def joint_figures(out):
             ("natural", "natural mix (no noise)", style.INK, style.METHOD_STYLE["rand"]["ls"])]
     panels = [("val_real_macro", "Macro (7 domains)")] + [(f"val_{d}", d) for d in
                                                           ["commoncrawl", "c4", "github", "books", "arxiv", "wikipedia", "stackexchange"]]
+    seed_marker = {"1337": None, "1338": "o"}  # seed 1338 gets open circles at each evaluation
     fig, axes = plt.subplots(2, 4, figsize=(style.FULL_W, 3.3), sharex=True)
     for ax, (col, title) in zip(axes.flat, panels):
         for prefix, label, color, ls in arms:
             for k, (run, g) in enumerate(c[c["run"].str.match(rf"^{prefix}_s\d+$")].groupby("run")):
-                ax.plot(g["step"], g[col], color=color, ls=ls, lw=0.9, label=label if k == 0 else None)
+                ax.plot(g["step"], g[col], color=color, ls=ls, lw=0.9, marker=seed_marker[run.rsplit("_s", 1)[1]],
+                        ms=2.6, mfc="white", mew=0.7, label=label if k == 0 else None)
         ax.set_title(title, loc="left", pad=2)
         ax.set_xticks([500, 1000, 1500])
     for ax in axes[1]:
         ax.set_xlabel("Step")
     axes[0, 0].set_ylabel("Val loss")
     axes[1, 0].set_ylabel("Val loss")
-    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=3,
-               bbox_to_anchor=(0.5, 0.98), handlelength=2.4, columnspacing=1.4)
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    for s, m in seed_marker.items():
+        h.append(plt.Line2D([], [], color=style.INK, lw=0.9, marker=m, ms=2.6, mfc="white", mew=0.7))
+        lab.append(f"seed {s}")
+    fig.legend(h, lab, loc="lower center", ncol=len(h), bbox_to_anchor=(0.5, 0.98),
+               handlelength=2.4, columnspacing=1.2)
     fig.tight_layout(h_pad=0.6, w_pad=0.4)
     paths = style.save(fig, "m8_j1_per_domain")
     print("\n".join(paths))

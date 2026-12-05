@@ -11,7 +11,8 @@ e9c9bd6). Descriptive: J1 and J2 have no pre-set decision rules. Writes results/
                            without noise (the J2 control, decision 35.3): "which domains" = b minus
                            natural, "which order" = a minus b
 - j1_sequences.csv         J1 sequences: domain mix of the last 100 and 200 steps, same-domain runs
-- j1_per_domain_curves.csv J1 per-domain val loss every 100 steps
+- j1_per_domain_curves.csv J1 per-domain val loss every 100 steps (with the natural control)
+- j1_gaps_by_step.csv      J1 macro gaps (which order, which domains) at every evaluation
 - j2.csv                   J2 (noise domain at 5% natural weight): primary metrics over the 7 real
                            domains, share of steps on noise, noise val loss, their original metrics,
                            and the gap to natural without noise (same seed, our GPU)
@@ -98,7 +99,8 @@ def drift(ours: dict, theirs: dict, natural_real: dict) -> tuple[dict, pd.DataFr
     if same_seq:
         d = lo["train_loss"] - lt["train_loss"]
         out["same_batch_train_loss_diff"] = [
-            {"steps": f"{a}-{b}", "mean": float(d.loc[a:b].mean()), "mean_abs": float(d.loc[a:b].abs().mean())}
+            {"steps": f"{a}-{b}", "mean": float(d.loc[a:b].mean()), "mean_abs": float(d.loc[a:b].abs().mean()),
+             "max_abs": float(d.loc[a:b].abs().max())}
             for a, b in DRIFT_RANGES]
         big = d[d.abs() > 0.01]
         out["first_step_abs_diff_over_0.01"] = int(big.index[0]) if len(big) else None
@@ -247,8 +249,8 @@ def main():
         if r["identical_domain_sequence"]:
             L += [f"- First step where the same-batch training losses differ by more than 0.01: {r['first_step_abs_diff_over_0.01']}.",
                   "", "Training loss on the same batches, ours minus theirs:", "",
-                  "| Steps | Mean difference | Mean absolute difference |", "|---|---|---|"]
-            L += [f"| {x['steps']} | {x['mean']:+.4f} | {x['mean_abs']:.4f} |" for x in r["same_batch_train_loss_diff"]]
+                  "| Steps | Mean difference | Mean absolute difference | Largest absolute difference |", "|---|---|---|---|"]
+            L += [f"| {x['steps']} | {x['mean']:+.2g} | {x['mean_abs']:.2g} | {x['max_abs']:.2g} |" for x in r["same_batch_train_loss_diff"]]
         L += ["", "Macro val loss, ours minus theirs, at each evaluation:", "",
               "| Step | " + " | ".join(str(s) for s in ev["step"]) + " |", "|---" * (len(ev) + 1) + "|",
               "| Diff | " + " | ".join(f"{x:+.3f}" for x in ev["diff"]) + " |", ""]
@@ -306,6 +308,26 @@ def main():
         for _, r in j1.iterrows():
             L.append(f"| {int(r['seed'])} | " + " | ".join(f"{r[f'{d}_a_minus_b']:+.3f}" for d in REAL) + " |")
         L.append("")
+        # Over training (descriptive): the two gaps at every evaluation, macro over the 7 real domains.
+        cv = curves.set_index(["run", "step"])["val_real_macro"]
+        gaps = []
+        for seed in j1["seed"].astype(int):
+            a, b = cv.loc[f"j1a_s{seed}"], cv.loc[f"j1b_s{seed}"]
+            g = pd.DataFrame({"seed": seed, "order_a_minus_b": a - b})
+            if f"natural_s{seed}" in cv.index.get_level_values(0):
+                g["domains_b_minus_natural"] = b - cv.loc[f"natural_s{seed}"]
+            gaps.append(g.rename_axis("step").reset_index())
+        gaps = pd.concat(gaps)
+        gaps.to_csv(f"{OUT}/j1_gaps_by_step.csv", index=False)
+        steps = sorted(gaps["step"].unique())
+        L += ["Over training: macro val loss gaps at each evaluation.", "",
+              "| Seed | Gap | " + " | ".join(str(s) for s in steps) + " |", "|---|---" + "|---" * len(steps) + "|"]
+        for seed, g in gaps.groupby("seed"):
+            g = g.set_index("step")
+            for col, lab in (("order_a_minus_b", "which order (a − b)"), ("domains_b_minus_natural", "which domains (b − natural)")):
+                if col in g:
+                    L.append(f"| {seed} | {lab} | " + " | ".join(f"{g.loc[s, col]:+.3f}" for s in steps) + " |")
+        L.append("")
 
     # --- J1 sequences: last steps, same-domain runs (descriptive) ---
     seqs = pd.DataFrame([sequence_row(k, v["log"]) for k, v in runs.items() if k.startswith("j1")])
@@ -323,7 +345,7 @@ def main():
             L.append(f"| {r['run']} | {r['mean_run_length']:.2f} | {r['max_run_length']} | {r['runs_of_3_or_more']} | "
                      f"{pct(r['steps_in_runs_of_2_or_more'])} |")
         L.append("")
-        pdc = curves[curves["run"].str.startswith("j1") | (curves["run"] == TEAM["pg"])]
+        pdc = curves[curves["run"].str.match(r"^(j1a|j1b|natural)_s") | (curves["run"] == TEAM["pg"])]
         pdc.melt(id_vars=["run", "step"], value_vars=[f"val_{d}" for d in REAL], var_name="domain",
                  value_name="val_loss").assign(domain=lambda x: x["domain"].str[4:]).to_csv(
             f"{OUT}/j1_per_domain_curves.csv", index=False)
