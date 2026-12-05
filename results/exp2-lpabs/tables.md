@@ -25,6 +25,7 @@ Original = the Exp 1a LP-abs run itself. Target loss: positive = shuffled worse.
 - LP-abs, shuffled minus original: mean +0.0012 (per seed +0.0006, +0.0029, +0.0000).
 - Pre-set reading (decision 35.5): **LP-abs's order doesn't matter either**.
 - Context, WC-Count in Exp 2 (M6): mean +0.0007.
+- [post hoc, pooled after seeing the results] WC-Count (M6) and LP-abs together: shuffled minus original is worse on 6 of 6 seed pairs, better on 0, mean +0.0009. If order made no difference, all 6 pairs sharing one sign would happen about 1 time in 32; the pooling was chosen after the fact, so this is a hint, not a test.
 
 [exploratory] How much the source runs' cluster mix shifts over training: mean total-variation distance between consecutive eighths of the budget (0 = the same mix throughout).
 

@@ -115,10 +115,16 @@ def main():
                               for b in ["gsm8k", "genmath", "ifeval", "kodcode"]) + " |")
     lp = vs[vs["comparison"].str.startswith("LP-abs")]["target_loss_diff"]
     wc = vs[vs["comparison"].str.startswith("WC-Count")]["target_loss_diff"]
+    both = pd.concat([lp, wc])
     L += ["", f"- LP-abs, shuffled minus original: mean {lp.mean():+.4f} "
           f"(per seed {', '.join(f'{x:+.4f}' for x in lp)})." if len(lp) else "- LP-abs: no replay runs yet.",
           f"- Pre-set reading (decision 35.5): **{reading(lp)}**.",
           f"- Context, WC-Count in Exp 2 (M6): mean {wc.mean():+.4f}." if len(wc) else "",
+          (f"- [post hoc, pooled after seeing the results] WC-Count (M6) and LP-abs together: shuffled minus original "
+           f"is worse on {(both > 0).sum()} of {len(both)} seed pairs, better on {(both < 0).sum()}, mean {both.mean():+.4f}. "
+           f"If order made no difference, all {len(both)} pairs sharing one sign would happen about 1 time in "
+           f"{2 ** (len(both) - 1)}; the pooling was chosen after the fact, so this is a hint, not a test.")
+          if len(lp) == len(SEEDS) and len(wc) == len(SEEDS) else "",
           "", "[exploratory] How much the source runs' cluster mix shifts over training: mean total-variation "
           "distance between consecutive eighths of the budget (0 = the same mix throughout).", "",
           "| Method (Exp 1a) | Seed 0 | Seed 1 | Seed 2 | Mean |", "|---|---|---|---|---|"]

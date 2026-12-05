@@ -51,6 +51,9 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
   - LP-abs's Exp 1a examples replayed shuffled, with the source LR at every step: +0.0012 vs the original order (mean; per seed +0.0006, +0.0029, +0.0000). The reading applies to the mean, fixed before the runs; seed 1 alone is outside ±0.002.
   - LP-abs's cluster mix shifts about twice as much over training as WC-Count's (total-variation distance between consecutive eighths 0.209 vs 0.117) [exploratory], yet its shuffle costs only about 0.001 more than WC-Count's.
   - Sources: `docs/reports/lpabs_order_replay.md`, `results/exp2-lpabs/tables.md`, runs `runs/*_exp2-lpabs_*`.
+- **[post hoc, pooled after seeing the results; decision 36.4] The shuffled order was never better than the selector's own order.** Across the WC-Count (M6) and LP-abs replays, shuffled minus original is worse on 6 of 6 seed pairs (+0.00003 to +0.0029), mean +0.0009 (`results/exp2-lpabs/tables.md`).
+  - That hints at a tiny benefit of the adaptive order, below the noise level of any single comparison (~0.002). If order made no difference, 6 of 6 with one sign would happen about 1 time in 32, but the pooling was chosen after the fact, so this is a hint, not a test.
+  - In Part 1 (M8 J1), pg's order was worse than a shuffle of its own domain counts at both seeds (+0.177, +0.023 macro), but within our seed-to-seed spread (0.04–0.19).
 - **Sorting by difficulty hurts, and easy-first hurts most** [pre-set follow-ups, decision 32.2].
   - The strict easy-to-hard sort is +0.080 worse than the original order (GSM8K −17.8 points).
   - With NOISE and REPEAT spread at random instead of at the end, the penalty vs shuffled is still +0.042 for easy-to-hard and +0.025 for hard-to-easy, both 0/3 seeds.
@@ -146,7 +149,12 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 - **J2, an 8th random-token domain at 5% natural weight** (7 real domains):
   - The noise is expensive even for natural: natural + noise minus natural (same seed) is +0.364 and +0.469 macro, with 4.4–5.4% of steps on noise. The cost appears within the first 100–300 steps and is on every domain.
   - pg + noise (4.5610, 4.5852; 6.0–6.1% of steps on noise) loses about the same against its no-noise sequence (+0.36, +0.35), so its gap to natural barely changes (+0.54, +0.57 with noise vs +0.54, +0.69 without).
-- **[observation, decision 35.4] Learning-progress selectors pick junk early in both parts.** pg spends 13–17% of its first 200 steps on noise (natural weight 5%; Exp3.S starts uniform at 12.5%), then 0–7% per 100 steps from step 400. LP-abs and LP-rel peak in round 1 (Exp 1a NOISE: 6.2% and 4.0%; junk test LP-rel: 9.1%), then decline. Different setups and units; a description, not a test.
+- **[observation, decisions 35.4 and 36.3] In both parts, the junk share is highest early, then falls** (not "all three selectors are drawn to junk"; different setups and units; a description, not a test).
+  - pg's early noise share mostly reflects its uniform start: Exp3.S begins at 12.5% per arm, and pg picks noise on 13–17% of its first 200 steps without rising above that start, then 0–7% per 100 steps from step 400 (natural weight 5%).
+  - LP-abs and LP-rel rise above their warmup level in the first scored round (Exp 1a NOISE: 2.8% in the warmup → 6.2% and 4.0%; junk test LP-rel: 5.4% → 9.1%), then fall.
+- **[observation, post hoc; decision 36.3] Up-weighting small domains or clusters doesn't pay on the macro loss in either part.**
+  - Part 1: pg trains on its 5 favored small domains 2.6–4.4× as often as natural, without a lower loss on them (except wikipedia at seed 1337, −0.057).
+  - Part 2: UNIF doesn't beat RAND on the macro target loss (+0.0010, better on 2 of 5 seeds; `results/exp1a/tables.md`). Unlike pg, UNIF's milder up-weighting (at most 1.9× RAND's share) does lower the loss a little on the clusters it favors (−0.0016, 4 of 5 seeds), but it loses more on the rest (+0.0036, 5 of 5) (`results/exp1a/unif_by_cluster_weight.md`).
 
 ## Methods findings (for the paper's methods section or appendix)
 
@@ -163,8 +171,10 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
   - The LLM judge's load and unload cost about 20 s per run, outside FLOPs (M7).
 - **Probing overhead:** adaptive methods spend 10% of F on probing (15% for the weight-change measures), so they train on 4–8% fewer examples than RAND (M3).
 
+## Limitations
+
+- **1B learner only.** All Part 2 results use OLMo-2-0425-1B. The 7B scale check (M9) was cut for time (decision 36.5), so we don't know whether the findings hold for larger models.
+
 ## Still to come
 
-- Approval of the M8 report and the LP-abs replay report.
-- M9 (7B scale check).
-- M12 figure and table polish.
+- M12 paper assets (proposal for the main pages and the appendix first, then the final figures and tables at AAAI sizes).
