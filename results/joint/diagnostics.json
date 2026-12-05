@@ -2,8 +2,6 @@
   "note": "post hoc diagnostics, not pre-set",
   "j1_sequence": {
     "j1a_s1337": {
-      "mean_run_length": 1.2114608555286521,
-      "max_run_length": 5,
       "revisits_after_more_than_30_steps": 41,
       "shares_by_third": {
         "0-499": {
@@ -36,8 +34,6 @@
       }
     },
     "j1b_s1337": {
-      "mean_run_length": 1.195063694267516,
-      "max_run_length": 4,
       "revisits_after_more_than_30_steps": 26,
       "shares_by_third": {
         "0-499": {

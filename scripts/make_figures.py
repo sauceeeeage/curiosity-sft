@@ -584,6 +584,39 @@ def m5_figures(out):
     print("\n".join(paths))
 
 
+def joint_figures(out):
+    """M8 J1 (decision 35.4, descriptive): val loss over training, macro and per domain, for pg's
+    domain sequence (a), the same counts shuffled (b) and the natural mix without noise (the J2
+    control), one line per seed. pg is a learning-progress (prediction-gain) signal, so it takes the
+    LP-rel hue; the shuffled order is the same hue dashed (Exp 2's convention for the same data in
+    another order); natural is the natural-mix baseline, drawn like RAND. Steps 0-100 are left out
+    (loss 10.9 at step 0 would flatten the rest). Reads results/joint/curves.csv (scripts/m8_results.py)."""
+    plt = style.plt
+    c = pd.read_csv(os.path.join(out, "curves.csv"))
+    c = c[c["step"] >= 200]
+    lp = style.METHOD_STYLE["lp-rel"]["color"]
+    arms = [("j1a", "(a) pg's order", lp, "-"), ("j1b", "(b) pg's counts, shuffled", lp, (0, (4, 1.5))),
+            ("natural", "natural mix (no noise)", style.INK, style.METHOD_STYLE["rand"]["ls"])]
+    panels = [("val_real_macro", "Macro (7 domains)")] + [(f"val_{d}", d) for d in
+                                                          ["commoncrawl", "c4", "github", "books", "arxiv", "wikipedia", "stackexchange"]]
+    fig, axes = plt.subplots(2, 4, figsize=(style.FULL_W, 3.3), sharex=True)
+    for ax, (col, title) in zip(axes.flat, panels):
+        for prefix, label, color, ls in arms:
+            for k, (run, g) in enumerate(c[c["run"].str.match(rf"^{prefix}_s\d+$")].groupby("run")):
+                ax.plot(g["step"], g[col], color=color, ls=ls, lw=0.9, label=label if k == 0 else None)
+        ax.set_title(title, loc="left", pad=2)
+        ax.set_xticks([500, 1000, 1500])
+    for ax in axes[1]:
+        ax.set_xlabel("Step")
+    axes[0, 0].set_ylabel("Val loss")
+    axes[1, 0].set_ylabel("Val loss")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, 0.98), handlelength=2.4, columnspacing=1.4)
+    fig.tight_layout(h_pad=0.6, w_pad=0.4)
+    paths = style.save(fig, "m8_j1_per_domain")
+    print("\n".join(paths))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", required=True)
@@ -601,6 +634,8 @@ def main():
         return exp3_figures(out)
     if args.exp == "m5":
         return m5_figures(out)
+    if args.exp == "joint":
+        return joint_figures(out)
     runs = finished_runs(args.exp)
     if not runs:
         raise SystemExit(f"no finished runs for {args.exp}")

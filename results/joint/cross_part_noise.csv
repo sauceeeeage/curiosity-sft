@@ -1,0 +1,56 @@
+source,method,period,share,pg_noise_prob
+M8 j2_pg_s1337,pg,steps 0-99,0.13,0.12449465455719336
+M8 j2_pg_s1337,pg,steps 100-199,0.17,0.12897553364358222
+M8 j2_pg_s1337,pg,steps 200-299,0.06,0.10529087038831275
+M8 j2_pg_s1337,pg,steps 300-399,0.1,0.07818588862306666
+M8 j2_pg_s1337,pg,steps 400-499,0.05,0.06230916975914345
+M8 j2_pg_s1337,pg,steps 500-599,0.06,0.06686431347695682
+M8 j2_pg_s1337,pg,steps 600-699,0.03,0.02556418102758159
+M8 j2_pg_s1337,pg,steps 700-799,0.05,0.053092598391634965
+M8 j2_pg_s1337,pg,steps 800-899,0.04,0.070723369867078
+M8 j2_pg_s1337,pg,steps 900-999,0.04,0.03279893542218742
+M8 j2_pg_s1337,pg,steps 1000-1099,0.01,0.04990115462428926
+M8 j2_pg_s1337,pg,steps 1100-1199,0.05,0.07062718171199794
+M8 j2_pg_s1337,pg,steps 1200-1299,0.06,0.04436238334911627
+M8 j2_pg_s1337,pg,steps 1300-1399,0.03,0.02890354442176732
+M8 j2_pg_s1337,pg,steps 1400-1499,0.02,0.02222960536382518
+Exp 1a (mean over seeds),lp-abs,round 0,0.027837171052631577,
+Exp 1a (mean over seeds),lp-abs,round 1,0.06187343358395989,
+Exp 1a (mean over seeds),lp-abs,round 2,0.06110197368421053,
+Exp 1a (mean over seeds),lp-abs,round 3,0.044072855750487326,
+Exp 1a (mean over seeds),lp-abs,round 4,0.04181985294117647,
+Exp 1a (mean over seeds),lp-abs,round 5,0.030762670565302144,
+Exp 1a (mean over seeds),lp-abs,round 6,0.03819981940144479,
+Exp 1a (mean over seeds),lp-abs,round 7,0.036093566961736205,
+Exp 1a (mean over seeds),lp-rel,round 0,0.027837171052631577,
+Exp 1a (mean over seeds),lp-rel,round 1,0.039519371345029246,
+Exp 1a (mean over seeds),lp-rel,round 2,0.028344298245614036,
+Exp 1a (mean over seeds),lp-rel,round 3,0.022637527233115465,
+Exp 1a (mean over seeds),lp-rel,round 4,0.017395152505446623,
+Exp 1a (mean over seeds),lp-rel,round 5,0.014076116557734206,
+Exp 1a (mean over seeds),lp-rel,round 6,0.01133578431372549,
+Exp 1a (mean over seeds),lp-rel,round 7,0.014531056386417733,
+Exp 1a (mean over seeds),rand,round 0,0.022135416666666668,
+Exp 1a (mean over seeds),rand,round 1,0.022094298245614038,
+Exp 1a (mean over seeds),rand,round 2,0.020381030701754385,
+Exp 1a (mean over seeds),rand,round 3,0.022478070175438597,
+Exp 1a (mean over seeds),rand,round 4,0.01933936403508772,
+Exp 1a (mean over seeds),rand,round 5,0.01968201754385965,
+Exp 1a (mean over seeds),rand,round 6,0.0201343201754386,
+Exp 1a (mean over seeds),rand,round 7,0.018128938607779716,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 0,0.05416666666666667,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 1,0.09119062464166953,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 2,0.04360075536062378,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 3,0.030092592592592587,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 4,0.026960784313725488,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 5,0.030228758169934634,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 6,0.031518075980392156,
+"junk test, random-token junk (mean over seeds)",lp-rel,round 7,0.02407260024845692,
+"junk test, random-token junk (mean over seeds)",rand,round 0,0.10182291666666665,
+"junk test, random-token junk (mean over seeds)",rand,round 1,0.10260416666666666,
+"junk test, random-token junk (mean over seeds)",rand,round 2,0.09971217105263158,
+"junk test, random-token junk (mean over seeds)",rand,round 3,0.09222861842105264,
+"junk test, random-token junk (mean over seeds)",rand,round 4,0.10078125,
+"junk test, random-token junk (mean over seeds)",rand,round 5,0.09457236842105261,
+"junk test, random-token junk (mean over seeds)",rand,round 6,0.09841008771929825,
+"junk test, random-token junk (mean over seeds)",rand,round 7,0.09997826101525843,

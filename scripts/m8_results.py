@@ -1,17 +1,27 @@
-"""M8 joint experiments J1 and J2 (PLAN §15; STATUS decisions 31.2, 32.5-32.10): tables from
+"""M8 joint experiments J1 and J2 (PLAN §15; STATUS decisions 31.2, 32.5-32.10, 35): tables from
 the runs in ../nanoGPT-joint/out_m8 and the teammate's L4 logs (out_l4_comparison, commit
-e9c9bd6). Writes results/joint/:
+e9c9bd6). Descriptive: J1 and J2 have no pre-set decision rules. Writes results/joint/:
 
-- runs.csv             final (step 1500) metrics of every run, with the teammate's L4 runs
-- replication.json     J1(a) seed 1337 vs their pg run (step-0 training loss, final losses)
-- j1.csv               J1: pg's exact sequence (a) vs the same counts shuffled (b), per seed
-- j2.csv               J2 (noise domain at 5% natural weight): primary metrics over the 7 real
-                       domains, share of steps on noise, noise val loss, their original metrics
-- noise_share_windows.csv  J2: share of steps on noise per 100-step window
-- curves.csv           val losses every 100 steps, every run
-- diagnostics.json     post hoc: J1 sequence structure (runs of one domain, long revisit gaps,
-                       domain shares per third); J2 training-loss jump on the step after a noise step
-- provenance.json      commit hashes of the teammate's code and of our branch
+- runs.csv                 final (step 1500) metrics of every run, with the teammate's L4 runs
+- replication.json         J1(a) seed 1337 vs their pg run, and the J2 control (natural without
+                           noise, seed 1337) vs their natural run: step-0 loss, final losses
+                           (unrounded), same-batch training-loss differences by step range
+- replication_drift.csv    the same pairs: macro val loss difference at every evaluation
+- j1.csv                   J1 per seed: pg's order (a), the same counts shuffled (b), and natural
+                           without noise (the J2 control, decision 35.3): "which domains" = b minus
+                           natural, "which order" = a minus b
+- j1_sequences.csv         J1 sequences: domain mix of the last 100 and 200 steps, same-domain runs
+- j1_per_domain_curves.csv J1 per-domain val loss every 100 steps
+- j2.csv                   J2 (noise domain at 5% natural weight): primary metrics over the 7 real
+                           domains, share of steps on noise, noise val loss, their original metrics,
+                           and the gap to natural without noise (same seed, our GPU)
+- noise_share_windows.csv  J2: share of steps on noise and pg's noise probability per 100 steps
+- cross_part_noise.csv     observation (decision 35.4): pg's noise picks over training next to
+                           LP-abs's and LP-rel's NOISE share per round in Exp 1a and the junk test
+- curves.csv               val losses every 100 steps, every run
+- diagnostics.json         post hoc: long revisit gaps, domain shares per third; J2 training-loss
+                           jump on the step after a noise step
+- provenance.json          commit hashes of the teammate's code and of our branch
 - tables.md
 
 Usage: uv run python scripts/m8_results.py [--joint-dir ../nanoGPT-joint]
@@ -28,7 +38,9 @@ import pandas as pd
 
 OUT = "results/joint"
 REAL = ["commoncrawl", "c4", "github", "books", "arxiv", "wikipedia", "stackexchange"]
-FINAL_STEP = 1500  # max_iters 1501: the last evaluation is at step 1500
+FINAL_STEP = 1500  # max_iters 1501: the last evaluation is at step 1500, before that step's update
+TEAM = {m: f"teammate L4 {m} (s1337)" for m in ("natural", "uniform", "pg")}
+DRIFT_RANGES = [(0, 3), (4, 9), (10, 99), (100, 499), (500, 999), (1000, 1499)]
 
 
 def load_run(d: str) -> dict | None:
@@ -65,17 +77,70 @@ def row(name: str, r: dict, natural_real: dict) -> dict:
     return out
 
 
-def sequence_stats(log: list[dict]) -> dict:
-    """Post hoc (J1): how bunched the domain sequence is and how it shifts over training."""
+def seeds_of(names, prefix: str) -> list[int]:
+    return sorted(int(k.rsplit("_s", 1)[1]) for k in names if k.rsplit("_s", 1)[0] == prefix)
+
+
+def drift(ours: dict, theirs: dict, natural_real: dict) -> tuple[dict, pd.DataFrame]:
+    """Ours vs theirs on the same data: step-0 loss, final losses (unrounded), the training-loss
+    difference on the same batches (only if the domain sequences are identical) by step range, and
+    the macro val difference at every evaluation."""
+    lo, lt = pd.DataFrame(ours["log"]).set_index("step"), pd.DataFrame(theirs["log"]).set_index("step")
+    same_seq = bool(len(lo) == len(lt) and (lo["domain"] == lt["domain"]).all())
+    fo, ft = ours["hist"][-1], theirs["hist"][-1]
+    out = {"step0_domain": [lo["domain"].iloc[0], lt["domain"].iloc[0]],
+           "step0_train_loss": [float(lo["train_loss"].iloc[0]), float(lt["train_loss"].iloc[0])],
+           "step0_diff": float(lo["train_loss"].iloc[0] - lt["train_loss"].iloc[0]),
+           "final_macro": [fo["val"], ft["val"]], "final_macro_diff": fo["val"] - ft["val"],
+           "final_natural": [fo["val_natural"], ft["val_natural"]],
+           "final_natural_diff": fo["val_natural"] - ft["val_natural"],
+           "identical_domain_sequence": same_seq}
+    if same_seq:
+        d = lo["train_loss"] - lt["train_loss"]
+        out["same_batch_train_loss_diff"] = [
+            {"steps": f"{a}-{b}", "mean": float(d.loc[a:b].mean()), "mean_abs": float(d.loc[a:b].abs().mean())}
+            for a, b in DRIFT_RANGES]
+        big = d[d.abs() > 0.01]
+        out["first_step_abs_diff_over_0.01"] = int(big.index[0]) if len(big) else None
+    ev = pd.DataFrame([{"step": ho["step"],
+                        "ours": real_metrics(ho, natural_real)["val_real_macro"],
+                        "theirs": real_metrics(ht, natural_real)["val_real_macro"]}
+                       for ho, ht in zip(ours["hist"], theirs["hist"])])
+    ev["diff"] = ev["ours"] - ev["theirs"]
+    return out, ev
+
+
+def run_lengths(domains: np.ndarray) -> np.ndarray:
+    return np.diff(np.r_[0, np.flatnonzero(domains[1:] != domains[:-1]) + 1, len(domains)])
+
+
+def sequence_row(name: str, log: list[dict]) -> dict:
+    """J1 (decision 35.4, descriptive): domain mix of the last 100 and 200 trained steps before the
+    final evaluation (steps 1400-1499 and 1300-1499), and the same-domain runs."""
     d = pd.DataFrame(log)
+    d = d[d["step"] < FINAL_STEP]
     s = d["domain"].to_numpy()
-    runs = np.diff(np.r_[0, np.flatnonzero(s[1:] != s[:-1]) + 1, len(s)])
+    rl = run_lengths(s)
+    out = {"run": name, "mean_run_length": float(rl.mean()), "max_run_length": int(rl.max()),
+           "runs_of_3_or_more": int((rl >= 3).sum()),
+           "steps_in_runs_of_2_or_more": float(rl[rl >= 2].sum() / len(s))}
+    for n in (100, 200):
+        last = d[d["step"] >= FINAL_STEP - n]["domain"]
+        for dom in REAL:
+            out[f"last{n}_{dom}"] = float((last == dom).mean())
+    for dom in REAL:
+        out[f"all_{dom}"] = float((d["domain"] == dom).mean())
+    return out
+
+
+def sequence_stats(log: list[dict]) -> dict:
+    """Post hoc (J1): long revisit gaps and domain shares per third of training."""
+    d = pd.DataFrame(log)
     gaps = np.concatenate([np.diff(g["step"].to_numpy()) for _, g in d.groupby("domain")])
     third = pd.cut(d["step"], [-1, 499, 999, FINAL_STEP], labels=["0-499", "500-999", "1000-1500"])
     shares = d.groupby(third, observed=True)["domain"].value_counts(normalize=True).unstack().fillna(0)
-    return {"mean_run_length": float(runs.mean()), "max_run_length": int(runs.max()),
-            "revisits_after_more_than_30_steps": int((gaps > 30).sum()),
-            "shares_by_third": {k: {c: round(float(v), 4) for c, v in row.items()} for k, row in shares.iterrows()}}
+    return {"revisits_after_more_than_30_steps": int((gaps > 30).sum()),
+            "shares_by_third": {k: {c: round(float(v), 4) for c, v in r.items()} for k, r in shares.iterrows()}}
 
 
 def after_noise_jump(log: list[dict]) -> dict:
@@ -97,12 +162,42 @@ def after_noise_jump(log: list[dict]) -> dict:
             "other_real_n": int(len(b)), "other_real_mean": float(b.mean())}
 
 
+def cross_part_noise(runs: dict) -> pd.DataFrame:
+    """Decision 35.4 (observation): pg's share of steps on noise per 100 steps (and its noise-arm
+    probability; Exp3.S starts uniform, 1/8), next to the NOISE share per round of LP-abs and LP-rel
+    in Exp 1a and of LP-rel in the junk test (LP-abs wasn't in the junk test), with RAND. In our
+    runs, round 0 is the uniform warmup before any score exists."""
+    rows = []
+    for k, v in runs.items():
+        if k.startswith("j2_pg"):
+            d = pd.DataFrame(v["log"])
+            d = d[d["step"] < FINAL_STEP]
+            for w, g in d.groupby(d["step"] // 100 * 100):
+                rows.append({"source": f"M8 {k}", "method": "pg", "period": f"steps {w}-{w + 99}",
+                             "share": float((g["domain"] == "noise").mean()),
+                             "pg_noise_prob": float(g["probs"].map(lambda p: p[-1]).mean())})
+    p = pd.read_csv("results/exp1a/planted_share.csv")
+    p = p[(p["cluster"] == "noise") & p["method"].isin(["lp-abs", "lp-rel", "rand"])]
+    for (m, w), g in p.groupby(["method", "window"]):
+        rows.append({"source": "Exp 1a (mean over seeds)", "method": m, "period": f"round {w}", "share": g["share"].mean()})
+    j = pd.read_csv("results/junk20/junk_share_windows.csv")
+    j = j[j["method"].isin(["lp-rel", "rand"])]
+    for (m, w), g in j.groupby(["method", "window"]):
+        rows.append({"source": "junk test, random-token junk (mean over seeds)", "method": m,
+                     "period": f"round {w}", "share": g["noise"].mean()})
+    return pd.DataFrame(rows)
+
+
 def git_head(path: str) -> str:
     try:
         return subprocess.run(["git", "-C", path, "rev-parse", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
     except Exception:
         return ""
+
+
+def pct(x: float) -> str:
+    return f"{100 * x:.0f}%"
 
 
 def main():
@@ -113,98 +208,201 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     natural = json.loads(open(os.path.join(J, "out_l4_comparison/natural/curriculum_log.jsonl")).readline())["probs"]
     natural_real = dict(zip(REAL, natural))
-    runs = {f"teammate L4 {m} (s1337)": load_run(os.path.join(J, "out_l4_comparison", m))
-            for m in ("natural", "uniform", "pg")}
+    runs = {TEAM[m]: load_run(os.path.join(J, "out_l4_comparison", m)) for m in TEAM}
     for d in sorted(glob.glob(os.path.join(J, "out_m8", "*_s*"))):
         runs[os.path.basename(d)] = load_run(d)
     runs = {k: v for k, v in runs.items() if v is not None}
     df = pd.DataFrame([row(k, v, natural_real) for k, v in runs.items()])
     df.to_csv(f"{OUT}/runs.csv", index=False)
+    ix = df.set_index("run")
 
     curves = []
     for k, v in runs.items():
         for h in v["hist"]:
             curves.append({"run": k, "step": h["step"], "val_macro_original": h["val"],
                            "val_natural_original": h["val_natural"], **real_metrics(h, natural_real),
-                           "noise_val_loss": h["val_per_domain"].get("noise", np.nan)})
-    pd.DataFrame(curves).to_csv(f"{OUT}/curves.csv", index=False)
+                           "noise_val_loss": h["val_per_domain"].get("noise", np.nan),
+                           **{f"val_{d}": h["val_per_domain"][d] for d in REAL}})
+    curves = pd.DataFrame(curves)
+    curves.to_csv(f"{OUT}/curves.csv", index=False)
 
     L = ["<!-- Generated by scripts/m8_results.py -->", ""]
-    pg = df.set_index("run").loc["teammate L4 pg (s1337)"]
-    rep = {}
-    if "j1a_s1337" in set(df["run"]):
-        a = df.set_index("run").loc["j1a_s1337"]
-        rep = {"step0_train_loss": [a["step0_train_loss"], pg["step0_train_loss"]],
-               "final_macro": [a["val_macro_original"], pg["val_macro_original"]],
-               "final_natural": [a["val_natural_original"], pg["val_natural_original"]],
-               "macro_diff": a["val_macro_original"] - pg["val_macro_original"],
-               "within_0.05": bool(abs(a["val_macro_original"] - pg["val_macro_original"]) <= 0.05)}
-        L += ["### J1(a) replication: our replay of pg's sequence (seed 1337, 4090) vs their pg run (L4)", "",
-              "| | Ours | Theirs | Difference |", "|---|---|---|---|",
-              f"| Step-0 training loss | {a['step0_train_loss']:.6f} | {pg['step0_train_loss']:.6f} | {a['step0_train_loss'] - pg['step0_train_loss']:+.6f} |",
-              f"| Final macro val loss | {a['val_macro_original']:.4f} | {pg['val_macro_original']:.4f} | {rep['macro_diff']:+.4f} |",
-              f"| Final natural-weighted val loss | {a['val_natural_original']:.4f} | {pg['val_natural_original']:.4f} | {a['val_natural_original'] - pg['val_natural_original']:+.4f} |", ""]
-    json.dump(rep, open(f"{OUT}/replication.json", "w"), indent=2)
 
+    # --- Replication (J1(a) gate) and the natural control vs their natural run ---
+    rep, drifts = {}, []
+    for ours, theirs, label in [("j1a_s1337", TEAM["pg"], "J1(a) gate: our replay of pg's sequence vs their pg run"),
+                                ("natural_s1337", TEAM["natural"], "J2 control: our natural run vs theirs (not a gate)")]:
+        if ours not in runs:
+            continue
+        r, ev = drift(runs[ours], runs[theirs], natural_real)
+        rep[ours] = {"vs": theirs, **r}
+        drifts.append(ev.assign(run=ours, vs=theirs))
+        L += [f"### {label} (seed 1337; our RTX 4090 vs their L4)", "",
+              "| | Ours | Theirs | Difference |", "|---|---|---|---|",
+              f"| Step-0 domain | {r['step0_domain'][0]} | {r['step0_domain'][1]} | |",
+              f"| Step-0 training loss | {r['step0_train_loss'][0]:.6f} | {r['step0_train_loss'][1]:.6f} | {r['step0_diff']:+.6f} |",
+              f"| Final macro val loss (unrounded) | {r['final_macro'][0]!r} | {r['final_macro'][1]!r} | {r['final_macro_diff']:+.6f} |",
+              f"| Final natural-weighted val loss | {r['final_natural'][0]:.6f} | {r['final_natural'][1]:.6f} | {r['final_natural_diff']:+.6f} |",
+              "", f"- Identical domain sequence: {r['identical_domain_sequence']}."]
+        if r["identical_domain_sequence"]:
+            L += [f"- First step where the same-batch training losses differ by more than 0.01: {r['first_step_abs_diff_over_0.01']}.",
+                  "", "Training loss on the same batches, ours minus theirs:", "",
+                  "| Steps | Mean difference | Mean absolute difference |", "|---|---|---|"]
+            L += [f"| {x['steps']} | {x['mean']:+.4f} | {x['mean_abs']:.4f} |" for x in r["same_batch_train_loss_diff"]]
+        L += ["", "Macro val loss, ours minus theirs, at each evaluation:", "",
+              "| Step | " + " | ".join(str(s) for s in ev["step"]) + " |", "|---" * (len(ev) + 1) + "|",
+              "| Diff | " + " | ".join(f"{x:+.3f}" for x in ev["diff"]) + " |", ""]
+    json.dump(rep, open(f"{OUT}/replication.json", "w"), indent=2)
+    if drifts:
+        pd.concat(drifts).to_csv(f"{OUT}/replication_drift.csv", index=False)
+
+    # --- Our own seed-to-seed variation on the same domain sequence ---
+    if {"j1a_s1337", "j1a_s1338"} <= set(ix.index):
+        a7, a8 = ix.loc["j1a_s1337"], ix.loc["j1a_s1338"]
+        L += ["### Seed-to-seed variation on our GPU: pg's sequence replayed at seeds 1337 and 1338", "",
+              "Same domain sequence; different training windows and initialization.", "",
+              f"- Macro val loss: {a7['val_real_macro']:.4f} (1337) vs {a8['val_real_macro']:.4f} (1338), "
+              f"difference {a8['val_real_macro'] - a7['val_real_macro']:+.4f}; natural-weighted "
+              f"{a7['val_real_natural']:.4f} vs {a8['val_real_natural']:.4f}.", ""]
+
+    # --- J1: what vs when, with the natural control ---
     j1 = []
-    for seed in sorted({k.split("_s")[-1] for k in df["run"] if k.startswith("j1")}):
-        ix = df.set_index("run")
-        if f"j1a_s{seed}" in ix.index and f"j1b_s{seed}" in ix.index:
-            a, b = ix.loc[f"j1a_s{seed}"], ix.loc[f"j1b_s{seed}"]
-            j1.append({"seed": int(seed), "macro_a": a["val_macro_original"], "macro_b": b["val_macro_original"],
-                       "natural_a": a["val_natural_original"], "natural_b": b["val_natural_original"],
-                       "macro_b_minus_a": b["val_macro_original"] - a["val_macro_original"],
-                       "natural_b_minus_a": b["val_natural_original"] - a["val_natural_original"],
-                       **{f"{d}_b_minus_a": b[f"val_{d}"] - a[f"val_{d}"] for d in REAL}})
+    for seed in seeds_of(ix.index, "j1a"):
+        if f"j1b_s{seed}" not in ix.index:
+            continue
+        a, b = ix.loc[f"j1a_s{seed}"], ix.loc[f"j1b_s{seed}"]
+        nat = ix.loc[f"natural_s{seed}"] if f"natural_s{seed}" in ix.index else None
+        r = {"seed": seed, "macro_a": a["val_real_macro"], "macro_b": b["val_real_macro"],
+             "natural_a": a["val_real_natural"], "natural_b": b["val_real_natural"],
+             "macro_order_a_minus_b": a["val_real_macro"] - b["val_real_macro"],
+             "natural_order_a_minus_b": a["val_real_natural"] - b["val_real_natural"],
+             **{f"{d}_a_minus_b": a[f"val_{d}"] - b[f"val_{d}"] for d in REAL}}
+        if nat is not None:
+            r.update({"macro_natural": nat["val_real_macro"], "natural_natural": nat["val_real_natural"],
+                      "macro_domains_b_minus_natural": b["val_real_macro"] - nat["val_real_macro"],
+                      "natural_domains_b_minus_natural": b["val_real_natural"] - nat["val_real_natural"],
+                      "macro_total_a_minus_natural": a["val_real_macro"] - nat["val_real_macro"],
+                      "natural_total_a_minus_natural": a["val_real_natural"] - nat["val_real_natural"]})
+        j1.append(r)
     j1 = pd.DataFrame(j1)
     j1.to_csv(f"{OUT}/j1.csv", index=False)
     if len(j1):
-        L += ["### J1: what vs when (pg's domain counts; (a) pg's order, (b) shuffled). b − a: positive = shuffled worse", "",
-              "| Seed | Macro (a) | Macro (b) | b − a | Natural-weighted (a) | (b) | b − a |", "|---|---|---|---|---|---|---|"]
+        L += ["### J1: which domains vs which order (7 real domains; positive = worse)", "",
+              "(a) = pg's exact sequence, (b) = the same domain counts in a random order (seeded by the run seed), "
+              "natural = natural mix without noise (the J2 control). Which order = a − b; which domains = b − natural; "
+              "total = a − natural = the sum of the two.", "",
+              "| Seed | Metric | Natural | (b) shuffled | (a) pg's order | Which domains (b − natural) | Which order (a − b) | Total (a − natural) |",
+              "|---|---|---|---|---|---|---|---|"]
         for _, r in j1.iterrows():
-            L.append(f"| {r['seed']} | {r['macro_a']:.4f} | {r['macro_b']:.4f} | {r['macro_b_minus_a']:+.4f} | "
-                     f"{r['natural_a']:.4f} | {r['natural_b']:.4f} | {r['natural_b_minus_a']:+.4f} |")
+            for m, lab in (("macro", "macro"), ("natural", "natural-weighted")):
+                has = f"{m}_natural" in r and pd.notna(r.get(f"{m}_natural"))
+                L.append(f"| {int(r['seed'])} | {lab} | {r[f'{m}_natural']:.4f} | " if has else f"| {int(r['seed'])} | {lab} | – | ")
+                L[-1] += (f"{r[f'{m}_b']:.4f} | {r[f'{m}_a']:.4f} | "
+                          + (f"{r[f'{m}_domains_b_minus_natural']:+.4f} | " if has else "– | ")
+                          + f"{r[f'{m}_order_a_minus_b']:+.4f} | "
+                          + (f"{r[f'{m}_total_a_minus_natural']:+.4f} |" if has else "– |"))
+        L += ["", "Which order (a − b), per domain:", "",
+              "| Seed | " + " | ".join(REAL) + " |", "|---" * (len(REAL) + 1) + "|"]
+        for _, r in j1.iterrows():
+            L.append(f"| {int(r['seed'])} | " + " | ".join(f"{r[f'{d}_a_minus_b']:+.3f}" for d in REAL) + " |")
         L.append("")
 
+    # --- J1 sequences: last steps, same-domain runs (descriptive) ---
+    seqs = pd.DataFrame([sequence_row(k, v["log"]) for k, v in runs.items() if k.startswith("j1")])
+    seqs.to_csv(f"{OUT}/j1_sequences.csv", index=False)
+    if len(seqs):
+        L += ["### J1 sequences (descriptive, decision 35.4)", "",
+              "Domain mix of the last 100 and 200 trained steps before the final evaluation (steps 1400–1499, "
+              "1300–1499), against the whole run. (a) replays the same sequence at every seed; (b)'s shuffle depends on the seed.", "",
+              "| Run | Steps | " + " | ".join(REAL) + " |", "|---|---" + "|---" * len(REAL) + "|"]
+        for _, r in seqs.iterrows():
+            for n in ("last100", "last200", "all"):
+                L.append(f"| {r['run']} | {n} | " + " | ".join(pct(r[f'{n}_{d}']) for d in REAL) + " |")
+        L += ["", "| Run | Mean same-domain run (steps) | Longest | Runs of 3+ | Steps in runs of 2+ |", "|---|---|---|---|---|"]
+        for _, r in seqs.iterrows():
+            L.append(f"| {r['run']} | {r['mean_run_length']:.2f} | {r['max_run_length']} | {r['runs_of_3_or_more']} | "
+                     f"{pct(r['steps_in_runs_of_2_or_more'])} |")
+        L.append("")
+        pdc = curves[curves["run"].str.startswith("j1") | (curves["run"] == TEAM["pg"])]
+        pdc.melt(id_vars=["run", "step"], value_vars=[f"val_{d}" for d in REAL], var_name="domain",
+                 value_name="val_loss").assign(domain=lambda x: x["domain"].str[4:]).to_csv(
+            f"{OUT}/j1_per_domain_curves.csv", index=False)
+
+    # --- J2 ---
     j2 = df[df["run"].str.startswith("j2_")].copy()
+    j2["natural_no_noise_same_seed"] = [ix.loc[f"natural_s{k.rsplit('_s', 1)[1]}", "val_real_macro"]
+                                        if f"natural_s{k.rsplit('_s', 1)[1]}" in ix.index else np.nan for k in j2["run"]]
+    j2["natural_no_noise_same_seed_nw"] = [ix.loc[f"natural_s{k.rsplit('_s', 1)[1]}", "val_real_natural"]
+                                           if f"natural_s{k.rsplit('_s', 1)[1]}" in ix.index else np.nan for k in j2["run"]]
     j2.to_csv(f"{OUT}/j2.csv", index=False)
     win = []
     for k, v in runs.items():
         if k.startswith("j2_"):
-            doms = np.array([x["domain"] == "noise" for x in v["log"]])
-            for w in range(0, len(doms), 100):
-                win.append({"run": k, "window_start": w, "noise_share": float(doms[w:w + 100].mean())})
-    pd.DataFrame(win).to_csv(f"{OUT}/noise_share_windows.csv", index=False)
+            d = pd.DataFrame(v["log"])
+            d = d[d["step"] < FINAL_STEP]
+            for w, g in d.groupby(d["step"] // 100 * 100):
+                win.append({"run": k, "window_start": w, "noise_share": float((g["domain"] == "noise").mean()),
+                            "noise_prob": float(g["probs"].map(lambda p: p[-1]).mean())})
+    win = pd.DataFrame(win)
+    win.to_csv(f"{OUT}/noise_share_windows.csv", index=False)
     if len(j2):
-        ref = df.set_index("run")
         L += ["### J2: an 8th random-token domain at 5% natural weight (primary: the 7 real domains)", "",
-              "| Run | Macro, 7 real | Natural-weighted, 7 real | Steps on noise | Noise val loss | Their macro (8 domains) | Their natural-weighted |",
-              "|---|---|---|---|---|---|---|"]
+              "| Run | Macro, 7 real | Natural-weighted, 7 real | Natural without noise, same seed (macro / nat.-w.) | Steps on noise | Noise val loss | Their macro (8 domains) | Their natural-weighted |",
+              "|---|---|---|---|---|---|---|---|"]
         for _, r in j2.iterrows():
-            L.append(f"| {r['run']} | {r['val_real_macro']:.4f} | {r['val_real_natural']:.4f} | {100 * r['noise_step_share']:.1f}% | "
-                     f"{r['noise_val_loss']:.3f} | {r['val_macro_original']:.4f} | {r['val_natural_original']:.4f} |")
-        L += ["", "No-noise references (7 real domains): " + "; ".join(
-            f"{k}: macro {ref.loc[k, 'val_real_macro']:.4f}, natural-weighted {ref.loc[k, 'val_real_natural']:.4f}"
-            for k in ["teammate L4 natural (s1337)", "teammate L4 pg (s1337)", "j1a_s1337"] if k in ref.index) + ".", ""]
-    L += ["### All runs at step 1500", "",
-          "| Run | Macro (original) | Natural-weighted (original) | Macro, 7 real | Natural-weighted, 7 real |", "|---|---|---|---|---|"]
-    for _, r in df.iterrows():
-        L.append(f"| {r['run']} | {r['val_macro_original']:.4f} | {r['val_natural_original']:.4f} | "
-                 f"{r['val_real_macro']:.4f} | {r['val_real_natural']:.4f} |")
+            ctrl = (f"{r['natural_no_noise_same_seed']:.4f} / {r['natural_no_noise_same_seed_nw']:.4f}"
+                    if pd.notna(r["natural_no_noise_same_seed"]) else "–")
+            L.append(f"| {r['run']} | {r['val_real_macro']:.4f} | {r['val_real_natural']:.4f} | {ctrl} | "
+                     f"{100 * r['noise_step_share']:.1f}% | {r['noise_val_loss']:.3f} | {r['val_macro_original']:.4f} | "
+                     f"{r['val_natural_original']:.4f} |")
+        eff = [k for k, r in j2.set_index("run").iterrows()
+               if k.startswith("j2_natural") and pd.notna(r["natural_no_noise_same_seed"])]
+        L += [""] + ([] if not eff else ["Noise effect on natural (natural + noise minus natural without noise, same seed, our GPU): " + "; ".join(
+            f"seed {k.rsplit('_s', 1)[1]}: macro {r['val_real_macro'] - r['natural_no_noise_same_seed']:+.4f}, "
+            f"natural-weighted {r['val_real_natural'] - r['natural_no_noise_same_seed_nw']:+.4f}"
+            for k, r in j2.set_index("run").iterrows() if k.startswith("j2_natural") and pd.notna(r["natural_no_noise_same_seed"]))
+            + ".", ""]) + ["References without noise: " + "; ".join(
+            f"{k}: macro {ix.loc[k, 'val_real_macro']:.4f}" for k in [TEAM["natural"], TEAM["pg"]] + [
+                f"j1a_s{s}" for s in seeds_of(ix.index, "j1a")] if k in ix.index) + ".", ""]
+
+    # --- Cross-part observation: when the noise is picked ---
+    cp = cross_part_noise(runs)
+    cp.to_csv(f"{OUT}/cross_part_noise.csv", index=False)
+    pgw = cp[cp["method"] == "pg"]
+    if len(pgw):
+        L += ["### Observation (decision 35.4): when the noise is picked", "",
+              "pg + noise: share of steps on noise per 100 steps (pg's mean noise-arm probability in brackets; "
+              "Exp3.S starts uniform over the 8 arms, 12.5%; the noise domain's natural weight is 5%).", "",
+              "| Run | " + " | ".join(p.split(" ")[1].split("-")[0] for p in pgw["period"].unique()) + " |",
+              "|---" * (pgw["period"].nunique() + 1) + "|"]
+        for src, g in pgw.groupby("source"):
+            L.append(f"| {src[3:]} | " + " | ".join(f"{pct(s)} ({pct(q)})" for s, q in zip(g["share"], g["pg_noise_prob"])) + " |")
+        L += ["", "NOISE share per round in our runs (round 0 = the uniform warmup before any score exists):", "",
+              "| Source | Method | " + " | ".join(str(i) for i in range(8)) + " |", "|---|---" + "|---" * 8 + "|"]
+        for (src, m), g in cp[cp["method"] != "pg"].groupby(["source", "method"], sort=False):
+            L.append(f"| {src} | {m} | " + " | ".join(f"{100 * s:.1f}%" for s in g["share"]) + " |")
+        L.append("")
+
+    # --- Post hoc diagnostics ---
     diag = {"note": "post hoc diagnostics, not pre-set",
             "j1_sequence": {k: sequence_stats(v["log"]) for k, v in runs.items() if k.startswith("j1")},
             "j2_after_noise": {k: after_noise_jump(v["log"]) for k, v in runs.items() if k.startswith("j2_")}}
     json.dump(diag, open(f"{OUT}/diagnostics.json", "w"), indent=2)
-    L += ["", "### Post hoc diagnostics (`diagnostics.json`)", "",
-          "| J1 run | Mean run of one domain (steps) | Revisits after > 30 steps away | github share, last third |",
-          "|---|---|---|---|"]
+    L += ["### Post hoc diagnostics (`diagnostics.json`)", "",
+          "| J1 run | Revisits after > 30 steps away | github share, last third |", "|---|---|---|"]
     for k, v in diag["j1_sequence"].items():
-        L.append(f"| {k} | {v['mean_run_length']:.2f} | {v['revisits_after_more_than_30_steps']} | "
-                 f"{100 * v['shares_by_third']['1000-1500'].get('github', 0):.0f}% |")
+        L.append(f"| {k} | {v['revisits_after_more_than_30_steps']} | "
+                 f"{pct(v['shares_by_third']['1000-1500'].get('github', 0))} |")
     L += ["", "| J2 run | Steps right after noise: loss jump (mean, median, n) | Other real steps: mean (n) |", "|---|---|---|"]
     for k, v in diag["j2_after_noise"].items():
         L.append(f"| {k} | {v['after_noise_mean']:+.3f}, {v['after_noise_median']:+.3f} ({v['after_noise_n']}) | "
                  f"{v['other_real_mean']:+.3f} ({v['other_real_n']}) |")
+
+    L += ["", "### All runs at step 1500", "",
+          "| Run | Macro (original) | Natural-weighted (original) | Macro, 7 real | Natural-weighted, 7 real |", "|---|---|---|---|---|"]
+    for _, r in df.iterrows():
+        L.append(f"| {r['run']} | {r['val_macro_original']:.4f} | {r['val_natural_original']:.4f} | "
+                 f"{r['val_real_macro']:.4f} | {r['val_real_natural']:.4f} |")
     prov = {"teammate_commit": "e9c9bd6", "joint_branch_commit": git_head(J), "joint_dir": J}
     json.dump(prov, open(f"{OUT}/provenance.json", "w"), indent=2)
     with open(f"{OUT}/tables.md", "w") as f:
