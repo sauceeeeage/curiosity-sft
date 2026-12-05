@@ -1,0 +1,4 @@
+seed,examples,same_examples,same_order,steps_source,steps_replay,same_lr_every_step
+0,9559,True,False,150,150,True
+1,9564,True,False,152,152,True
+2,9519,True,False,149,149,True

@@ -47,6 +47,10 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
   - WC-Count's own data replayed shuffled: +0.0007 (0/3) vs the original order. Reversed: +0.0002 (1/3).
   - The original-order replay reproduces its source run byte for byte (target loss difference +0.00000).
   - Sources: `results/exp2/tables.md`, F3 [`figures/exp2_f3_order.pdf`](../figures/exp2_f3_order.pdf), runs `runs/*_exp2_*`, `runs/*_exp2-constlr_*`.
+- **LP-abs's own order doesn't matter either** [pre-set reading, decision 35.5; added Dec 5].
+  - LP-abs's Exp 1a examples replayed shuffled, with the source LR at every step: +0.0012 vs the original order (mean; per seed +0.0006, +0.0029, +0.0000). The reading applies to the mean, fixed before the runs; seed 1 alone is outside ±0.002.
+  - LP-abs's cluster mix shifts about twice as much over training as WC-Count's (total-variation distance between consecutive eighths 0.209 vs 0.117) [exploratory], yet its shuffle costs only about 0.001 more than WC-Count's.
+  - Sources: `docs/reports/lpabs_order_replay.md`, `results/exp2-lpabs/tables.md`, runs `runs/*_exp2-lpabs_*`.
 - **Sorting by difficulty hurts, and easy-first hurts most** [pre-set follow-ups, decision 32.2].
   - The strict easy-to-hard sort is +0.080 worse than the original order (GSM8K −17.8 points).
   - With NOISE and REPEAT spread at random instead of at the end, the penalty vs shuffled is still +0.042 for easy-to-hard and +0.025 for hard-to-easy, both 0/3 seeds.
@@ -161,6 +165,6 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Still to come
 
-- M8 report approval.
-- Optional LP-abs replay; M9 (7B scale check).
+- Approval of the M8 report and the LP-abs replay report.
+- M9 (7B scale check).
 - M12 figure and table polish.

@@ -292,6 +292,7 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
          - within ±0.002 → LP-abs's order doesn't matter either;
          - more than 0.002 on all 3 seeds → its order matters.
        - Applied as: "within ±0.002" to the mean over the 3 seeds, with per-seed values shown; any other outcome is reported as it is, as neither reading.
+       - **Done** Dec 5 02:27–03:04 (3 runs, no failures; `docs/reports/lpabs_order_replay.md`). Shuffled minus original: mean +0.0012 (per seed +0.0006, +0.0029, +0.0000) → **reading: LP-abs's order doesn't matter either.** Seed 1 alone is outside ±0.002 (read per seed, it would be neither reading).
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
@@ -320,7 +321,7 @@ Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 m
 |---|---|---|
 | 1 | Thu Dec 3 | M2 approved; M3 queue (done 13:57, 10.2 h); M3 report; build M4/M6/M7 on the branch (decision 28); M3 approved; merge, tests, M4 runs (done 21:38); M4 report |
 | 2 | Fri Dec 4 | M6 runs (done 01:38); junk test (01:42–05:39); M7 runs (05:44–08:20); Exp 2 follow-ups (08:24–10:03) with the SlimPajama prep; M7 end-of-run measurement (10:03–10:15); M7 and follow-up reports; M5 setup (10:19–13:00, 7 attempts); M7 approved and tagged; M5 runs 13:22–15:19; T-LEARN seeds 3–4 15:19–15:45; T-LLM-SHUFFLED 15:55–16:35; M8 phase 1 16:35–20:12 (4 runs, 3.6 h) → natural-warmup ablation 20:12–21:15 (decision 34.4; reading: the warmup isn't the explanation) → M8 phase 2 from 21:15 (≈ 3.6 h); M5 report (approved, tagged); Exp 3 follow-ups report; `docs/RESULTS.md` started |
-| 3 | Sat Dec 5 | M8 phase 2 done 00:44 → J2 control 00:44–02:28 → LP-abs order replay (3 runs, decision 35.5) from 02:28; M8 report written (waiting for approval); LP-abs replay reading; M9: measure time per run, ask if > 1.5 h |
+| 3 | Sat Dec 5 | M8 phase 2 done 00:44 → J2 control 00:44–02:28 → LP-abs order replay 02:27–03:04 (reading: its order doesn't matter either); M8 report and LP-abs replay report written (waiting for approval); M9: measure time per run, ask if > 1.5 h |
 | 4 | Sun Dec 6 | M9 (if approved); M12 figures and tables |
 | 5 | Mon Dec 7 | M12 paper assets, RESULTS.md complete |
 | 6 | Tue Dec 8 | Buffer; anything the paper needs |
@@ -381,4 +382,5 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | M8 phase 1 | ≈ 3.6 (4 nanoGPT runs Dec 4 16:35–20:12 at 53–56 min; estimate was ≈ 6) |
 | M8 phase 2 | ≈ 3.5 (4 nanoGPT runs Dec 4 21:15 – Dec 5 00:44 at 51–54 min) |
 | M8 J2 control (decision 35.3) | ≈ 1.7 (2 nanoGPT runs Dec 5 00:44–02:28 at 52 min) |
+| LP-abs order replay (decision 35.5) | ≈ 0.6 (3 replay runs Dec 5 02:27–03:04 at 12.1–12.2 min incl. vLLM eval) |
 | Natural-warmup ablation (decision 34.4) | ≈ 1.05 (Exp 1a GPU regression 20:12–20:31; 2 full-FT runs 20:31–21:15) |

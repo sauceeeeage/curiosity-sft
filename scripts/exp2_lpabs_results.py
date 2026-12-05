@@ -12,11 +12,14 @@ how much each source run's cluster mix shifts over training (total-variation dis
 mixes of consecutive eighths of the budget), since M6 suggested an order effect might be larger for a
 method whose mix shifts sharply, e.g. LP-abs.
 
-Writes results/exp2-lpabs/: per_run.csv, vs_original.csv, mix_shift.csv, tables.md.
+Writes results/exp2-lpabs/: per_run.csv, vs_original.csv, mix_shift.csv, replay_checks.csv, tables.md.
 Usage: uv run python scripts/exp2_lpabs_results.py
 """
 
+import glob
+import json
 import os
+from collections import Counter
 
 import numpy as np
 import pandas as pd
@@ -54,8 +57,26 @@ def mix_shift(run: dict) -> float:
     return float(np.mean([0.5 * np.abs(w[i + 1] - w[i]).sum() for i in range(7)]))
 
 
+def replay_check(seed: int) -> dict | None:
+    """Same examples as the source run (as a multiset), in a different order, with the same number of
+    optimizer steps and the same LR at every step."""
+    src = sorted(glob.glob(f"runs/*_exp1a_lp-abs_s{seed}"))
+    rep = sorted(glob.glob(f"runs/*_exp2-lpabs_order-shuffled_s{seed}"))
+    if not src or not rep:
+        return None
+    def jl(run, name):
+        with open(os.path.join(run, name)) as f:
+            return [json.loads(line) for line in f if line.strip()]
+    ia, ib = [[i for r in jl(run, "selection.jsonl") for i in r["ids"]] for run in (src[-1], rep[-1])]
+    la, lb = [[m["lr"] for m in jl(run, "metrics.jsonl") if "lr" in m] for run in (src[-1], rep[-1])]
+    return {"seed": seed, "examples": len(ib), "same_examples": Counter(ia) == Counter(ib), "same_order": ia == ib,
+            "steps_source": len(la), "steps_replay": len(lb), "same_lr_every_step": np.allclose(la, lb, rtol=0, atol=1e-12)}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    checks = pd.DataFrame([c for c in (replay_check(sd) for sd in SEEDS) if c])
+    checks.to_csv(f"{OUT}/replay_checks.csv", index=False)
     df = run_rows(["exp2-lpabs", "exp1a", "exp2"])
     df = df[df["seed"].isin(SEEDS) & (((df["exp"] == "exp1a") & df["method"].isin(["lp-abs", "wc-count"]))
                                       | ((df["exp"] == "exp2") & df["method"].isin(["order-original", "order-shuffled"]))
@@ -80,6 +101,11 @@ def main():
                      + " | ".join((f"{g[c].mean():.4f} ± {g[c].std():.4f}" if c.startswith("target") else
                                    f"{g[c].mean():.1f} ± {g[c].std():.1f}") if c in g and g[c].notna().any() else "–"
                                   for c in METRICS) + " |")
+    if len(checks):
+        L += ["", "Replay checks (shuffled run vs its source): " + "; ".join(
+            f"seed {r['seed']}: {r['examples']} examples, same examples {r['same_examples']}, same order {r['same_order']}, "
+            f"steps {r['steps_replay']} vs {r['steps_source']}, same LR at every step {r['same_lr_every_step']}"
+            for _, r in checks.iterrows()) + "."]
     L += ["", "### LP-abs order replay (decision 35.5): shuffled minus original, same seed", "",
          "Original = the Exp 1a LP-abs run itself. Target loss: positive = shuffled worse. Benchmarks in points: positive = shuffled better.", "",
          "| Comparison | Seed | Target loss | Macro target loss | GSM8K | GenMath | IFEval | KodCode |", "|---|---|---|---|---|---|---|---|"]
