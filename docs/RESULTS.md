@@ -125,16 +125,24 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Joint experiments with Part 1 (M8)
 
-- *Preliminary: seed 1337 only.* Phase 2 (seed 1338) is running; the M8 report follows. No pre-set decision rules for J1/J2 (PLAN §15; metrics per decision 32.7). Sources: `results/joint/tables.md`, `scripts/m8_results.py`, runs in `../nanoGPT-joint/out_m8/`.
-- **Replication gate passed, at the edge** [pre-set]: our replay of the teammate's pg sequence ends at macro val loss 4.1967 vs their 4.2465 (−0.0499; the stop threshold was 0.05). The data replay is exact; the difference is numerical drift between their L4 and our 4090.
-- **J1, what vs when:** with pg's exact domain counts, shuffling pg's order gives a *lower* loss than pg's own order: macro 4.0196 vs 4.1967 (−0.177), lower on all 7 domains (−0.11 to −0.22). One seed.
-  - [post hoc] The two runs track each other until about step 300, then the shuffled one pulls ahead steadily. pg's order isn't more bunched (mean run of the same domain 1.21 vs 1.20 steps). It leaves a domain unvisited for more than 30 steps a bit more often (41 vs 26 times), and its last third has more github (25% vs 18%). No clear explanation yet.
-  - For scale, the teammate's pg vs uniform gap was +0.13 and pg vs natural +0.65 (their L4 runs).
-- **J2, an 8th random-token domain at 5% natural weight** (primary metrics over the 7 real domains):
-  - natural + noise: macro 4.0243; 4.4% of steps on noise.
-  - pg + noise: macro 4.5610; 6.0% of steps on noise, front-loaded (13–17% of the first 200 steps, about natural's level after step 400).
-  - No-noise references: their L4 natural 3.5995; our J1(a) pg 4.1967. The noise domain's own val loss stays at about 10.85, roughly the log of the vocabulary size, i.e. nothing learnable.
-  - Caveat: natural + noise is 0.42 worse than their L4 natural, but we have no no-noise natural run on our GPU, so this mixes the noise effect with hardware (J1(a)'s drift was 0.05) and seed-level variation. [post hoc] In natural + noise, the step after a noise step shows no loss jump (−0.007 vs the same domain's neighbours; in pg + noise, +0.060).
+- Part 1's nanoGPT (124M, from scratch, SlimPajama-6B's 7 domains; the teammate's code and config), on our RTX 4090, seeds 1337 and 1338. Metrics: val loss at step 1,500, macro over the 7 real domains (primary) and natural-weighted. No pre-set decision rules apart from the replication gate (PLAN §15; decisions 32.7, 34.1). Sources: `docs/reports/M8.md`, `results/joint/tables.md` (`scripts/m8_results.py`), figure `figures/m8_j1_per_domain.pdf`.
+- **Replication gate passed, at the edge** [pre-set]: our replay of the teammate's pg sequence ends at macro 4.1967 vs their 4.2465 (−0.0499; stop threshold 0.05).
+  - Same-batch training losses agree to within 5e-5 for steps 0–3, then drift apart gradually and change sign along the way: numerical drift between their L4 and our 4090, not a setup difference.
+  - The same check on natural (not a gate) gives +0.060 the other way (3.6599 vs their 3.5995), so ±0.05–0.06 is normal cross-GPU drift here.
+- **J1, which domains vs which order** (positive = worse; natural = the J2 control, natural mix without noise on our GPU):
+
+  | Seed | Natural | (b) pg's counts, shuffled | (a) pg's order | Which domains (b − natural) | Which order (a − b) |
+  |---|---|---|---|---|---|
+  | 1337 | 3.6599 | 4.0196 | 4.1967 | +0.360 | +0.177 |
+  | 1338 | 3.5483 | 4.2117 | 4.2350 | +0.664 | +0.023 |
+
+  - **pg's gap to natural is mostly which domains it picks** (84% on average; 67% and 97%). pg trains on commoncrawl and c4 at a fifth and a third of their natural share; natural is level or ahead even on the 5 domains pg over-weights (2.6–4.4× natural's share).
+  - **pg's order adds a smaller cost**, positive at both seeds but not stable in size (0.18 vs 0.02). The two shuffled runs are 0.19 apart, so with 2 seeds the size isn't pinned down; the gap is largest in the last third of training.
+  - Descriptive [decision 35.4]: pg's last 100–200 steps are 34–35% github (shuffled 18–23%), yet github's final loss is no better in pg's order. pg's order is barely more bunched than a random one (mean same-domain run 1.21 vs 1.20 steps).
+- **J2, an 8th random-token domain at 5% natural weight** (7 real domains):
+  - The noise is expensive even for natural: natural + noise minus natural (same seed) is +0.364 and +0.469 macro, with 4.4–5.4% of steps on noise. The cost appears within the first 100–300 steps and is on every domain.
+  - pg + noise (4.5610, 4.5852; 6.0–6.1% of steps on noise) loses about the same against its no-noise sequence (+0.36, +0.35), so its gap to natural barely changes (+0.54, +0.57 with noise vs +0.54, +0.69 without).
+- **[observation, decision 35.4] Learning-progress selectors pick junk early in both parts.** pg spends 13–17% of its first 200 steps on noise (natural weight 5%; Exp3.S starts uniform at 12.5%), then 0–7% per 100 steps from step 400. LP-abs and LP-rel peak in round 1 (Exp 1a NOISE: 6.2% and 4.0%; junk test LP-rel: 9.1%), then decline. Different setups and units; a description, not a test.
 
 ## Methods findings (for the paper's methods section or appendix)
 
@@ -153,6 +161,6 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 
 ## Still to come
 
-- M8 phase 2 (seed 1338) and the M8 report.
+- M8 report approval.
 - Optional LP-abs replay; M9 (7B scale check).
 - M12 figure and table polish.

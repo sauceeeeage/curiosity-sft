@@ -14,14 +14,14 @@
 
 Training loss on the same batches, ours minus theirs:
 
-| Steps | Mean difference | Mean absolute difference |
-|---|---|---|
-| 0-3 | -0.0000 | 0.0000 |
-| 4-9 | +0.0005 | 0.0006 |
-| 10-99 | +0.0300 | 0.0774 |
-| 100-499 | +0.0289 | 0.0526 |
-| 500-999 | +0.0049 | 0.0212 |
-| 1000-1499 | -0.0495 | 0.0508 |
+| Steps | Mean difference | Mean absolute difference | Largest absolute difference |
+|---|---|---|---|
+| 0-3 | -1.3e-05 | 1.9e-05 | 4.6e-05 |
+| 4-9 | +0.0005 | 0.00063 | 0.003 |
+| 10-99 | +0.03 | 0.077 | 0.82 |
+| 100-499 | +0.029 | 0.053 | 0.31 |
+| 500-999 | +0.0049 | 0.021 | 0.23 |
+| 1000-1499 | -0.05 | 0.051 | 0.13 |
 
 Macro val loss, ours minus theirs, at each evaluation:
 
@@ -29,20 +29,75 @@ Macro val loss, ours minus theirs, at each evaluation:
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Diff | -0.000 | +0.054 | +0.019 | +0.025 | +0.035 | +0.012 | -0.006 | +0.009 | +0.005 | -0.008 | -0.019 | -0.021 | -0.035 | -0.047 | -0.051 | -0.050 |
 
+### J2 control: our natural run vs theirs (not a gate) (seed 1337; our RTX 4090 vs their L4)
+
+| | Ours | Theirs | Difference |
+|---|---|---|---|
+| Step-0 domain | arxiv | arxiv | |
+| Step-0 training loss | 10.929063 | 10.929066 | -0.000003 |
+| Final macro val loss (unrounded) | 3.659916026251657 | 3.5994735785893033 | +0.060442 |
+| Final natural-weighted val loss | 4.153450 | 4.089762 | +0.063688 |
+
+- Identical domain sequence: True.
+- First step where the same-batch training losses differ by more than 0.01: 34.
+
+Training loss on the same batches, ours minus theirs:
+
+| Steps | Mean difference | Mean absolute difference | Largest absolute difference |
+|---|---|---|---|
+| 0-3 | -7.2e-07 | 7.4e-06 | 1.3e-05 |
+| 4-9 | +0.00016 | 0.00017 | 0.00077 |
+| 10-99 | +0.012 | 0.034 | 0.36 |
+| 100-499 | +0.0039 | 0.053 | 0.97 |
+| 500-999 | +0.056 | 0.061 | 0.33 |
+| 1000-1499 | +0.072 | 0.072 | 0.18 |
+
+Macro val loss, ours minus theirs, at each evaluation:
+
+| Step | 0 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1500 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Diff | -0.000 | -0.082 | -0.051 | +0.043 | -0.020 | -0.096 | +0.018 | +0.068 | +0.043 | +0.085 | +0.091 | +0.072 | +0.060 | +0.069 | +0.064 | +0.060 |
+
+### Seed-to-seed variation on our GPU: pg's sequence replayed at seeds 1337 and 1338
+
+Same domain sequence; different training windows and initialization.
+
+- Macro val loss: 4.1967 (1337) vs 4.2350 (1338), difference +0.0383; natural-weighted 5.0033 vs 5.0426.
+
 ### J1: which domains vs which order (7 real domains; positive = worse)
 
 (a) = pg's exact sequence, (b) = the same domain counts in a random order (seeded by the run seed), natural = natural mix without noise (the J2 control). Which order = a − b; which domains = b − natural; total = a − natural = the sum of the two.
 
 | Seed | Metric | Natural | (b) shuffled | (a) pg's order | Which domains (b − natural) | Which order (a − b) | Total (a − natural) |
 |---|---|---|---|---|---|---|---|
-| 1337 | macro | – | 4.0196 | 4.1967 | – | +0.1771 | – |
-| 1337 | natural-weighted | – | 4.8281 | 5.0033 | – | +0.1752 | – |
+| 1337 | macro | 3.6599 | 4.0196 | 4.1967 | +0.3597 | +0.1771 | +0.5368 |
+| 1337 | natural-weighted | 4.1535 | 4.8281 | 5.0033 | +0.6746 | +0.1752 | +0.8498 |
+| 1338 | macro | 3.5483 | 4.2117 | 4.2350 | +0.6635 | +0.0232 | +0.6867 |
+| 1338 | natural-weighted | 4.0420 | 5.0162 | 5.0426 | +0.9742 | +0.0265 | +1.0006 |
 
 Which order (a − b), per domain:
 
 | Seed | commoncrawl | c4 | github | books | arxiv | wikipedia | stackexchange |
 |---|---|---|---|---|---|---|---|
 | 1337 | +0.172 | +0.173 | +0.219 | +0.108 | +0.183 | +0.165 | +0.221 |
+| 1338 | +0.031 | +0.026 | -0.004 | +0.018 | +0.047 | +0.027 | +0.020 |
+
+Which domains (b − natural), per domain (pg's whole-run share vs the natural weight in brackets):
+
+| Seed | commoncrawl | c4 | github | books | arxiv | wikipedia | stackexchange |
+|---|---|---|---|---|---|---|---|
+| 1337 | +0.879 | +0.790 | +0.127 | +0.531 | +0.000 | -0.057 | +0.247 |
+| 1338 | +1.152 | +1.108 | +0.650 | +0.720 | +0.373 | +0.046 | +0.595 |
+| (share) | (11% vs 50%) | (9% vs 26%) | (19% vs 7%) | (10% vs 4%) | (22% vs 5%) | (19% vs 5%) | (11% vs 4%) |
+
+Over training: macro val loss gaps at each evaluation.
+
+| Seed | Gap | 0 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1500 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1337 | which order (a − b) | +0.000 | +0.033 | +0.128 | +0.053 | +0.168 | -0.090 | +0.040 | +0.078 | +0.058 | +0.082 | +0.178 | +0.161 | +0.182 | +0.215 | +0.222 | +0.177 |
+| 1337 | which domains (b − natural) | +0.000 | -0.140 | +0.067 | -0.040 | +0.095 | +0.181 | +0.219 | +0.179 | +0.332 | +0.382 | +0.379 | +0.348 | +0.383 | +0.369 | +0.338 | +0.360 |
+| 1338 | which order (a − b) | +0.000 | -0.156 | -0.036 | -0.033 | -0.034 | -0.081 | +0.016 | -0.001 | -0.018 | +0.019 | +0.031 | +0.035 | +0.046 | +0.066 | +0.050 | +0.023 |
+| 1338 | which domains (b − natural) | +0.000 | -0.155 | +0.069 | +0.163 | +0.266 | +0.287 | +0.241 | +0.370 | +0.593 | +0.668 | +0.719 | +0.728 | +0.698 | +0.663 | +0.674 | +0.663 |
 
 ### J1 sequences (descriptive, decision 35.4)
 
@@ -53,23 +108,55 @@ Domain mix of the last 100 and 200 trained steps before the final evaluation (st
 | j1a_s1337 | last100 | 9% | 10% | 35% | 9% | 13% | 16% | 8% |
 | j1a_s1337 | last200 | 10% | 8% | 34% | 10% | 18% | 13% | 8% |
 | j1a_s1337 | all | 11% | 9% | 19% | 10% | 22% | 19% | 11% |
+| j1a_s1338 | last100 | 9% | 10% | 35% | 9% | 13% | 16% | 8% |
+| j1a_s1338 | last200 | 10% | 8% | 34% | 10% | 18% | 13% | 8% |
+| j1a_s1338 | all | 11% | 9% | 19% | 10% | 22% | 19% | 11% |
 | j1b_s1337 | last100 | 12% | 10% | 23% | 7% | 18% | 24% | 6% |
 | j1b_s1337 | last200 | 12% | 12% | 20% | 10% | 19% | 18% | 8% |
 | j1b_s1337 | all | 11% | 9% | 19% | 10% | 22% | 19% | 11% |
+| j1b_s1338 | last100 | 12% | 12% | 19% | 10% | 17% | 22% | 8% |
+| j1b_s1338 | last200 | 12% | 10% | 18% | 9% | 21% | 20% | 10% |
+| j1b_s1338 | all | 11% | 9% | 19% | 10% | 22% | 19% | 11% |
 
 | Run | Mean same-domain run (steps) | Longest | Runs of 3+ | Steps in runs of 2+ |
 |---|---|---|---|---|
 | j1a_s1337 | 1.21 | 5 | 48 | 31% |
+| j1a_s1338 | 1.21 | 5 | 48 | 31% |
 | j1b_s1337 | 1.20 | 4 | 28 | 31% |
+| j1b_s1338 | 1.20 | 4 | 28 | 31% |
 
 ### J2: an 8th random-token domain at 5% natural weight (primary: the 7 real domains)
 
 | Run | Macro, 7 real | Natural-weighted, 7 real | Natural without noise, same seed (macro / nat.-w.) | Steps on noise | Noise val loss | Their macro (8 domains) | Their natural-weighted |
 |---|---|---|---|---|---|---|---|
-| j2_natural_s1337 | 4.0243 | 4.5063 | – | 4.4% | 10.842 | 4.8765 | 4.8231 |
-| j2_pg_s1337 | 4.5610 | 5.3305 | – | 6.0% | 10.853 | 5.3475 | 5.6067 |
+| j2_natural_s1337 | 4.0243 | 4.5063 | 3.6599 / 4.1535 | 4.4% | 10.842 | 4.8765 | 4.8231 |
+| j2_natural_s1338 | 4.0174 | 4.5033 | 3.5483 / 4.0420 | 5.4% | 10.839 | 4.8701 | 4.8200 |
+| j2_pg_s1337 | 4.5610 | 5.3305 | 3.6599 / 4.1535 | 6.0% | 10.853 | 5.3475 | 5.6067 |
+| j2_pg_s1338 | 4.5852 | 5.3785 | 3.5483 / 4.0420 | 6.1% | 10.850 | 5.3683 | 5.6521 |
+The noise cost, same seed, our GPU (7 real domains; positive = worse). pg's no-noise reference is J1(a), the replay of the teammate's pg sequence, not a live pg run.
 
-References without noise: teammate L4 natural (s1337): macro 3.5995; teammate L4 pg (s1337): macro 4.2465; j1a_s1337: macro 4.1967.
+| Seed | Metric | Natural | Natural + noise | Noise cost, natural | pg's sequence (J1(a)) | pg + noise | Noise cost, pg | pg − natural, with noise | pg − natural, without noise (J1 total) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1337 | macro | 3.6599 | 4.0243 | +0.3644 | 4.1967 | 4.5610 | +0.3643 | +0.5367 | +0.5368 |
+| 1337 | natural-weighted | 4.1535 | 4.5063 | +0.3529 | 5.0033 | 5.3305 | +0.3272 | +0.8242 | +0.8498 |
+| 1338 | macro | 3.5483 | 4.0174 | +0.4691 | 4.2350 | 4.5852 | +0.3502 | +0.5678 | +0.6867 |
+| 1338 | natural-weighted | 4.0420 | 4.5033 | +0.4613 | 5.0426 | 5.3785 | +0.3359 | +0.8753 | +1.0006 |
+
+Noise cost on natural over training (macro, natural + noise minus natural, same seed):
+
+| Seed | 0 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 | 1500 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1337 | +0.000 | +0.429 | +0.299 | +0.334 | +0.224 | +0.296 | +0.339 | +0.212 | +0.428 | +0.446 | +0.416 | +0.446 | +0.402 | +0.397 | +0.333 | +0.364 |
+| 1338 | +0.000 | +0.022 | +0.165 | +0.363 | +0.292 | +0.192 | +0.271 | +0.364 | +0.567 | +0.617 | +0.599 | +0.624 | +0.592 | +0.549 | +0.546 | +0.469 |
+
+Noise cost on natural at step 1500, per domain:
+
+| Seed | commoncrawl | c4 | github | books | arxiv | wikipedia | stackexchange |
+|---|---|---|---|---|---|---|---|
+| 1337 | +0.363 | +0.302 | +0.432 | +0.221 | +0.251 | +0.545 | +0.437 |
+| 1338 | +0.463 | +0.412 | +0.731 | +0.308 | +0.528 | +0.203 | +0.638 |
+
+References without noise: teammate L4 natural (s1337): macro 3.5995; teammate L4 pg (s1337): macro 4.2465; j1a_s1337: macro 4.1967; j1a_s1338: macro 4.2350.
 
 ### Observation (decision 35.4): when the noise is picked
 
@@ -78,6 +165,7 @@ pg + noise: share of steps on noise per 100 steps (pg's mean noise-arm probabili
 | Run | 0 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 | 1100 | 1200 | 1300 | 1400 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | j2_pg_s1337 | 13% (12%) | 17% (13%) | 6% (11%) | 10% (8%) | 5% (6%) | 6% (7%) | 3% (3%) | 5% (5%) | 4% (7%) | 4% (3%) | 1% (5%) | 5% (7%) | 6% (4%) | 3% (3%) | 2% (2%) |
+| j2_pg_s1338 | 16% (14%) | 14% (13%) | 12% (10%) | 4% (7%) | 6% (4%) | 6% (7%) | 4% (7%) | 5% (5%) | 0% (5%) | 7% (7%) | 4% (3%) | 3% (3%) | 5% (2%) | 3% (2%) | 3% (1%) |
 
 NOISE share per round in our runs (round 0 = the uniform warmup before any score exists):
 
@@ -94,12 +182,16 @@ NOISE share per round in our runs (round 0 = the uniform warmup before any score
 | J1 run | Revisits after > 30 steps away | github share, last third |
 |---|---|---|
 | j1a_s1337 | 41 | 25% |
+| j1a_s1338 | 41 | 25% |
 | j1b_s1337 | 26 | 18% |
+| j1b_s1338 | 27 | 19% |
 
 | J2 run | Steps right after noise: loss jump (mean, median, n) | Other real steps: mean (n) |
 |---|---|---|
 | j2_natural_s1337 | -0.007, +0.001 (59) | +0.002 (1281) |
+| j2_natural_s1338 | +0.021, +0.018 (71) | +0.001 (1255) |
 | j2_pg_s1337 | +0.060, +0.016 (74) | +0.005 (1249) |
+| j2_pg_s1338 | +0.005, -0.000 (72) | +0.001 (1252) |
 
 ### All runs at step 1500
 
@@ -109,6 +201,12 @@ NOISE share per round in our runs (round 0 = the uniform warmup before any score
 | teammate L4 uniform (s1337) | 4.1137 | 4.8573 | 4.1137 | 4.8573 |
 | teammate L4 pg (s1337) | 4.2465 | 5.0365 | 4.2465 | 5.0365 |
 | j1a_s1337 | 4.1967 | 5.0033 | 4.1967 | 5.0033 |
+| j1a_s1338 | 4.2350 | 5.0426 | 4.2350 | 5.0426 |
 | j1b_s1337 | 4.0196 | 4.8281 | 4.0196 | 4.8281 |
+| j1b_s1338 | 4.2117 | 5.0162 | 4.2117 | 5.0162 |
 | j2_natural_s1337 | 4.8765 | 4.8231 | 4.0243 | 4.5063 |
+| j2_natural_s1338 | 4.8701 | 4.8200 | 4.0174 | 4.5033 |
 | j2_pg_s1337 | 5.3475 | 5.6067 | 4.5610 | 5.3305 |
+| j2_pg_s1338 | 5.3683 | 5.6521 | 4.5852 | 5.3785 |
+| natural_s1337 | 3.6599 | 4.1535 | 3.6599 | 4.1535 |
+| natural_s1338 | 3.5483 | 4.0420 | 3.5483 | 4.0420 |

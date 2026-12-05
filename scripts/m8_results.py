@@ -13,6 +13,8 @@ e9c9bd6). Descriptive: J1 and J2 have no pre-set decision rules. Writes results/
 - j1_sequences.csv         J1 sequences: domain mix of the last 100 and 200 steps, same-domain runs
 - j1_per_domain_curves.csv J1 per-domain val loss every 100 steps (with the natural control)
 - j1_gaps_by_step.csv      J1 macro gaps (which order, which domains) at every evaluation
+- j2_noise_cost.csv        J2 noise cost, same seed (natural vs natural + noise; pg + noise vs J1(a))
+- j2_noise_cost_by_step.csv  the noise cost on natural at every evaluation, macro and per domain
 - j2.csv                   J2 (noise domain at 5% natural weight): primary metrics over the 7 real
                            domains, share of steps on noise, noise val loss, their original metrics,
                            and the gap to natural without noise (same seed, our GPU)
@@ -284,7 +286,8 @@ def main():
                       "macro_domains_b_minus_natural": b["val_real_macro"] - nat["val_real_macro"],
                       "natural_domains_b_minus_natural": b["val_real_natural"] - nat["val_real_natural"],
                       "macro_total_a_minus_natural": a["val_real_macro"] - nat["val_real_macro"],
-                      "natural_total_a_minus_natural": a["val_real_natural"] - nat["val_real_natural"]})
+                      "natural_total_a_minus_natural": a["val_real_natural"] - nat["val_real_natural"],
+                      **{f"{d}_b_minus_natural": b[f"val_{d}"] - nat[f"val_{d}"] for d in REAL}})
         j1.append(r)
     j1 = pd.DataFrame(j1)
     j1.to_csv(f"{OUT}/j1.csv", index=False)
@@ -307,6 +310,14 @@ def main():
               "| Seed | " + " | ".join(REAL) + " |", "|---" * (len(REAL) + 1) + "|"]
         for _, r in j1.iterrows():
             L.append(f"| {int(r['seed'])} | " + " | ".join(f"{r[f'{d}_a_minus_b']:+.3f}" for d in REAL) + " |")
+        if f"{REAL[0]}_b_minus_natural" in j1:
+            L += ["", "Which domains (b − natural), per domain (pg's whole-run share vs the natural weight in brackets):", "",
+                  "| Seed | " + " | ".join(REAL) + " |", "|---" * (len(REAL) + 1) + "|"]
+            share = pd.DataFrame(runs[f"j1a_s{int(j1['seed'].iloc[0])}"]["log"])
+            share = share[share["step"] < FINAL_STEP]["domain"].value_counts(normalize=True)
+            for _, r in j1.dropna(subset=[f"{REAL[0]}_b_minus_natural"]).iterrows():
+                L.append(f"| {int(r['seed'])} | " + " | ".join(f"{r[f'{d}_b_minus_natural']:+.3f}" for d in REAL) + " |")
+            L.append("| (share) | " + " | ".join(f"({pct(share.get(d, 0))} vs {pct(w)})" for d, w in natural_real.items()) + " |")
         L.append("")
         # Over training (descriptive): the two gaps at every evaluation, macro over the 7 real domains.
         cv = curves.set_index(["run", "step"])["val_real_macro"]
@@ -377,13 +388,48 @@ def main():
             L.append(f"| {r['run']} | {r['val_real_macro']:.4f} | {r['val_real_natural']:.4f} | {ctrl} | "
                      f"{100 * r['noise_step_share']:.1f}% | {r['noise_val_loss']:.3f} | {r['val_macro_original']:.4f} | "
                      f"{r['val_natural_original']:.4f} |")
-        eff = [k for k, r in j2.set_index("run").iterrows()
-               if k.startswith("j2_natural") and pd.notna(r["natural_no_noise_same_seed"])]
-        L += [""] + ([] if not eff else ["Noise effect on natural (natural + noise minus natural without noise, same seed, our GPU): " + "; ".join(
-            f"seed {k.rsplit('_s', 1)[1]}: macro {r['val_real_macro'] - r['natural_no_noise_same_seed']:+.4f}, "
-            f"natural-weighted {r['val_real_natural'] - r['natural_no_noise_same_seed_nw']:+.4f}"
-            for k, r in j2.set_index("run").iterrows() if k.startswith("j2_natural") and pd.notna(r["natural_no_noise_same_seed"]))
-            + ".", ""]) + ["References without noise: " + "; ".join(
+        # The noise cost, same seed, our GPU: natural + noise vs natural; pg + noise vs pg's sequence without
+        # noise (J1(a), a replay of their pg run, not a live 7-arm pg run on our GPU).
+        cost, over = [], []
+        for seed in sorted({k.rsplit("_s", 1)[1] for k in j2["run"]}):
+            n, nn, pn, a = (f"natural_s{seed}", f"j2_natural_s{seed}", f"j2_pg_s{seed}", f"j1a_s{seed}")
+            if not {n, nn, pn, a} <= set(ix.index):
+                continue
+            for m in ("val_real_macro", "val_real_natural"):
+                cost.append({"seed": int(seed), "metric": m, "natural": ix.loc[n, m], "natural_noise": ix.loc[nn, m],
+                             "noise_cost_natural": ix.loc[nn, m] - ix.loc[n, m], "pg_sequence_no_noise": ix.loc[a, m],
+                             "pg_noise": ix.loc[pn, m], "noise_cost_pg": ix.loc[pn, m] - ix.loc[a, m],
+                             "pg_noise_minus_natural_noise": ix.loc[pn, m] - ix.loc[nn, m],
+                             "pg_sequence_minus_natural_no_noise": ix.loc[a, m] - ix.loc[n, m]})
+            cn, cnn = curves[curves["run"] == n].set_index("step"), curves[curves["run"] == nn].set_index("step")
+            over.append((cnn[["val_real_macro"] + [f"val_{d}" for d in REAL]]
+                         - cn[["val_real_macro"] + [f"val_{d}" for d in REAL]]).assign(seed=int(seed)).reset_index())
+        if cost:
+            cost, over = pd.DataFrame(cost), pd.concat(over)
+            cost.to_csv(f"{OUT}/j2_noise_cost.csv", index=False)
+            over.to_csv(f"{OUT}/j2_noise_cost_by_step.csv", index=False)
+            L += ["The noise cost, same seed, our GPU (7 real domains; positive = worse). pg's no-noise reference is "
+                  "J1(a), the replay of the teammate's pg sequence, not a live pg run.", "",
+                  "| Seed | Metric | Natural | Natural + noise | Noise cost, natural | pg's sequence (J1(a)) | pg + noise | "
+                  "Noise cost, pg | pg − natural, with noise | pg − natural, without noise (J1 total) |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+            for _, r in cost.iterrows():
+                L.append(f"| {r['seed']} | {'macro' if r['metric'] == 'val_real_macro' else 'natural-weighted'} | "
+                         f"{r['natural']:.4f} | {r['natural_noise']:.4f} | {r['noise_cost_natural']:+.4f} | "
+                         f"{r['pg_sequence_no_noise']:.4f} | {r['pg_noise']:.4f} | {r['noise_cost_pg']:+.4f} | "
+                         f"{r['pg_noise_minus_natural_noise']:+.4f} | {r['pg_sequence_minus_natural_no_noise']:+.4f} |")
+            steps = sorted(over["step"].unique())
+            L += ["", "Noise cost on natural over training (macro, natural + noise minus natural, same seed):", "",
+                  "| Seed | " + " | ".join(str(x) for x in steps) + " |", "|---" * (len(steps) + 1) + "|"]
+            for seed, g in over.groupby("seed"):
+                L.append(f"| {seed} | " + " | ".join(f"{x:+.3f}" for x in g.set_index("step").loc[steps, "val_real_macro"]) + " |")
+            L += ["", "Noise cost on natural at step 1500, per domain:", "",
+                  "| Seed | " + " | ".join(REAL) + " |", "|---" * (len(REAL) + 1) + "|"]
+            for seed, g in over.groupby("seed"):
+                last = g.set_index("step").loc[max(steps)]
+                L.append(f"| {seed} | " + " | ".join(f"{last[f'val_{d}']:+.3f}" for d in REAL) + " |")
+            L.append("")
+        L += ["References without noise: " + "; ".join(
             f"{k}: macro {ix.loc[k, 'val_real_macro']:.4f}" for k in [TEAM["natural"], TEAM["pg"]] + [
                 f"j1a_s{s}" for s in seeds_of(ix.index, "j1a")] if k in ix.index) + ".", ""]
 
