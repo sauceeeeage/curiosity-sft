@@ -32,7 +32,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M5 Full-FT repeat | **approved** Dec 4 (decision 34); tagged `m5` (report `docs/reports/M5.md`). 6 runs Dec 4 13:22–15:19 (`scripts/m5_queue.sh`; no failures); tables `scripts/m5_results.py` → `results/m5/`; A2 `figures/m5_a2_full_vs_lora.*`. Full FT, vs RAND (0.8561): WC-Count +0.0017 (0/2), LP-rel +0.0038 (0/2); same order as LoRA (+0.0011, +0.0045 on seeds 0–1). Full FT minus LoRA: −0.0007 to −0.0020 for every method (2/2). Settings: LR 2e-5 (search: 1e-5 0.9193, **2e-5 0.9157**, 4e-5 0.9217), `wc_count_x1` (not saturated), fp32 WC pass (option B, decision 33.1), 8-bit AdamW. 7 setup attempts failed on memory (`runs/_failed/`); post-hoc natural-warmup ablation (decision 34.4) done Dec 4 21:15: +0.0018 vs RAND (uniform warmup +0.0017) → the warmup isn't the explanation (report §7) |
 | M9 7B scale check | **cut for time** (decision 36.5, Dec 5); listed as a limitation in `docs/RESULTS.md` (1B learner only) |
 | M8 Joint | **approved** Dec 5 (decision 36.1); tagged `m8`; report `docs/reports/M8.md` (wording of the cross-part observations revised, decision 36.3). LP-abs order replay (decision 35.5) report `docs/reports/lpabs_order_replay.md` **approved** (decision 36.2). 12 runs, no failures: phase 1 (seed 1337) Dec 4 16:35–20:12; phase 2 (seed 1338) 21:15–00:44; J2 control (natural without noise, seeds 1337 and 1338, decision 35.3) Dec 5 00:44–02:28; ≈ 8.8 GPU-h. **J1(a) gate** [pre-set]: step-0 PASS (10.723997 vs 10.724002); final macro PASS at the edge (4.1967 vs their unrounded 4.2465, −0.0499); same-batch training losses agree to within 5e-5 for steps 0–3, then drift gradually and change sign (numerical drift L4 vs 4090, not a setup difference); natural vs their L4 natural +0.060 (not a gate). **J1** (macro; which domains = shuffled pg counts − natural, which order = pg's order − shuffled): seed 1337 +0.360 / +0.177, seed 1338 +0.664 / +0.023; pg's gap to natural is mostly which domains (84% on average). **J2:** noise costs natural +0.364 / +0.469 macro (same seed); pg + noise +0.36 / +0.35 vs its no-noise sequence; pg's noise picks front-loaded (13–17% of the first 200 steps). Tables `scripts/m8_results.py` → `results/joint/`; figure `figures/m8_j1_per_domain.pdf`. Setup: local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled; commit 9fc0876 adds the control as `PHASE=3`), own uv env (approved packages only); teammate agreed (decision 33.8); we run J1 and J2 (decisions 31.2, 32.5–32.10) |
-| M12 Paper assets | **started** Dec 5 (decision 36.6): one-page proposal for the main pages and the appendix first (`docs/proposals/m12_paper.md`), then the final figures and tables at AAAI sizes |
+| M12 Paper assets | **done, waiting for approval** (`docs/reports/M12.md`). Proposal approved with changes (decision 37). Main figures F1–F4 at exact AAAI sizes and Table 1 (`scripts/paper_figures.py` → `figures/paper/`, `results/paper/`, `results/tables/table1.tex`); appendix figures (A1–A9) and 31 appendix tables (`scripts/appendix_tables.py` → `results/tables/appendix/`); boredom check, GOLD-self after the fact and its junk-test table (`scripts/human_likeness.py` → `results/human_likeness/`, ≈ 25 min CPU). Figure text 8 pt everywhere (`style.py`). pytest 142 passed, 24 skipped (GPU). Open: page rule (37.4) |
 
 ## M7 plan
 
@@ -306,6 +306,20 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     4. **Pooled order observation in `docs/RESULTS.md`, labeled post hoc:** across the WC-Count and LP-abs replays, shuffled was never better than the selector's own order (6 of 6 seed pairs worse, mean +0.0009; `scripts/exp2_lpabs_results.py`); in Part 1, pg's order was worse than shuffled at both seeds, within seed noise.
     5. **M9 cut for time.** "1B learner only" is listed as a limitation in `docs/RESULTS.md`.
     6. **M12 started:** first a one-page proposal of what goes in the 4 main pages (figures, Table 1, which results get a sentence) and what goes in the appendix (the junk test, the Exp 2 follow-ups, M5, M8, Exp 1b, the T-LLM ablation); then the final figures and tables at AAAI sizes.
+
+## Approved M12 proposal (Dec 5, 2026)
+
+37. From the user (Dec 5, morning):
+    1. The corrected UNIF wording (decision 36.3) stays.
+    2. **M12 proposal (`docs/proposals/m12_paper.md`) approved, with changes:**
+       - **F2:** RAND, LP-rel and GOLD-ref, plus WC-Count if all four stay readable at 7 in. LP-rel never gets bored with REPEAT, while GOLD-ref drops it once it's mastered: the paper's clearest human-curiosity point. HIGH-LOSS moves to the appendix.
+       - **Scale reference:** FULL (5× the data) as a row in Table 1, and its gain marked in F1's end-of-run panel, so readers see how small the selection effects are next to more data.
+       - **F3:** values range from about 0.001 (shuffles) to 0.08 (easy-to-hard); use a split or symmetric-log axis, or print the values, so the small ones stay readable.
+       - **F3 gets a small second panel with M8's J1 split** (which domains vs which order, both seeds), next to the SFT order results: the paper covers both parts.
+    3. **Both CPU analyses, appendix only, capped at about 2 hours together:**
+       - the boredom check as PLAN §13 describes it;
+       - GOLD-self after the fact (PLAN §13 A6), plus one post-hoc table: how GOLD-self would have ranked the junk test's mismatched-reply clusters, from the GOLD-ref junk runs' logged probe losses (GOLD-ref was fooled by them because its floor comes from AI2-SFT; a floor from the learner's own curve might not be).
+    4. **Page rule: still open** (the user's message kept the template text). Working assumption: 4 pages of main text; references and the appendix don't count.
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 

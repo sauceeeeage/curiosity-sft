@@ -341,7 +341,7 @@ def fig_exp1a_planted(runs, exp, shares, ids, out_csv):
     axes[0].set_ylabel("Share of examples in window")
     axes[0].set_ylim(0, None)
     pd.DataFrame(rows).to_csv(out_csv, index=False)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=10,
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=5,
                bbox_to_anchor=(0.5, 0.97), handlelength=2.0, columnspacing=1.0)
     return style.save(fig, f"{exp}_a_planted_share")
 

@@ -1,0 +1,19 @@
+arm,exp,method,seed,diff_vs_own_order
+"WC-Count, shuffled",exp2,order-shuffled,0,0.0002853927989755478
+"WC-Count, shuffled",exp2,order-shuffled,1,0.001503111789806777
+"WC-Count, shuffled",exp2,order-shuffled,2,0.00017022726486037865
+"WC-Count, reversed",exp2,order-reversed,0,0.0006586789569298368
+"WC-Count, reversed",exp2,order-reversed,1,-0.0002429474628439232
+"WC-Count, reversed",exp2,order-reversed,2,5.747388831223166e-05
+"LP-abs, shuffled",exp2-lpabs,order-shuffled,0,0.0006246948564133659
+"LP-abs, shuffled",exp2-lpabs,order-shuffled,1,0.0028973484509555725
+"LP-abs, shuffled",exp2-lpabs,order-shuffled,2,2.7370455310871122e-05
+hard-to-easy (cleaned),exp2-followup,order-hard-to-easy-clean,0,0.025946058766064706
+hard-to-easy (cleaned),exp2-followup,order-hard-to-easy-clean,1,0.024327890978465216
+hard-to-easy (cleaned),exp2-followup,order-hard-to-easy-clean,2,0.027721433474998558
+easy-to-hard (cleaned),exp2-followup,order-easy-to-hard-clean,0,0.04483506700891415
+easy-to-hard (cleaned),exp2-followup,order-easy-to-hard-clean,1,0.03756356184199783
+easy-to-hard (cleaned),exp2-followup,order-easy-to-hard-clean,2,0.04492738739649216
+easy-to-hard,exp2,order-easy-to-hard,0,0.07575237406850277
+easy-to-hard,exp2,order-easy-to-hard,1,0.07762826766261988
+easy-to-hard,exp2,order-easy-to-hard,2,0.08726880520802704

@@ -1,0 +1,5 @@
+part,seed,macro_val_loss_gap
+"which domains (pg's counts, shuffled − natural)",1337,0.3596604551587781
+"which domains (pg's counts, shuffled − natural)",1338,0.6634751728602817
+which order (pg's order − shuffled),1337,0.17709776333400207
+which order (pg's order − shuffled),1338,0.023246458598546127

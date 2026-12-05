@@ -67,7 +67,7 @@ def setup() -> None:
         "font.family": "sans-serif",
         "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
         "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8,
-        "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5,
+        "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
         "axes.edgecolor": AXIS, "axes.linewidth": 0.6, "axes.labelcolor": INK2,
         "xtick.color": INK2, "ytick.color": INK2, "xtick.major.width": 0.6,
         "ytick.major.width": 0.6, "xtick.major.size": 2.5, "ytick.major.size": 2.5,

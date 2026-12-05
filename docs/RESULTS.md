@@ -171,10 +171,18 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
   - The LLM judge's load and unload cost about 20 s per run, outside FLOPs (M7).
 - **Probing overhead:** adaptive methods spend 10% of F on probing (15% for the weight-change measures), so they train on 4–8% fewer examples than RAND (M3).
 
+## Human-likeness and GOLD-self (log-only analyses, appendix; decision 37.3; added Dec 5)
+
+Sources: `scripts/human_likeness.py` → `results/human_likeness/tables.md`; definitions fixed before computing.
+- **Only the learning-progress measures lose interest in clusters whose loss plateaus, and for them it is built into the score.** Boredom index (share change of plateaued clusters minus the others', percentage points): LP-rel −1.38 and LP-abs −0.79 (3/3 seeds each); GOLD-ref −0.09 (3/3, but within RAND's seed spread of −0.14 to +0.23); the weight-change measures +0.11 to +0.13.
+- **The REPEAT contrast in F2:** LP-rel's REPEAT probe loss keeps falling by 13–41% per round (0.674 → 0.069), so memorizing the duplicates looks like steady progress, and LP-rel keeps about 6% of its data on them. GOLD-ref drops REPEAT (4.9% → 1.2–1.5%) in the round its loss falls below AI2-SFT's floor (0.346 vs 0.391).
+- **GOLD-self after the fact** (floor from the learner's own loss curve; computed on GOLD-ref's runs): rankings agree only moderately with GOLD-ref's (Spearman +0.40 to +0.50, rounds 4–7). It ranks REPEAT near the top (0.80–0.90 of 1), where GOLD-ref ranks it at the bottom.
+- **[post hoc] On the junk test, GOLD-self would not have been fooled by the mismatched replies:** rank 0.38–0.40, against GOLD-ref's 0.95–0.97 (rounds 4–7; GOLD-ref's own trajectories). So the two floors fail in opposite places: the reference floor on junk the reference model also finds hard, the self floor on duplicates the learner memorizes.
+
 ## Limitations
 
 - **1B learner only.** All Part 2 results use OLMo-2-0425-1B. The 7B scale check (M9) was cut for time (decision 36.5), so we don't know whether the findings hold for larger models.
 
 ## Still to come
 
-- M12 paper assets (proposal for the main pages and the appendix first, then the final figures and tables at AAAI sizes).
+- M12 approval (paper assets: `docs/reports/M12.md`, `figures/paper/`, `results/tables/`).
