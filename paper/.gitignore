@@ -1,0 +1,7 @@
+# LaTeX build outputs (scripts/build_paper.py rebuilds them)
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+main.pdf

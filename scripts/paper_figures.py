@@ -12,6 +12,9 @@ are the project's fixed ones (curiosity.analysis.style). Reads runs/ and results
 - F3 (column width): (a) SFT order: final target loss minus the selector's own order, per seed
   (WC-Count's Exp 2 arms and follow-ups, LP-abs's shuffle), on a split axis with the means printed;
   (b) Part 1 (M8 J1): pg's gap to the natural mix split into which domains and which order.
+- F3-wide (full width, decision 38.2): the same two panels side by side, 1.8 in tall.
+- F1-alt (column width, decision 38.4): every Part 2 method (Exp 1a, Exp 1b, Exp 3 teachers) minus RAND,
+  one dot per seed, grouped; FULL noted as off-scale.
 - F4 (column width): Exp 3 teachers minus RAND at equal charged FLOPs, per seed.
 - A-F4b (appendix, column width): the same at equal GPU time.
 - Table 1: results/tables/table1.tex (booktabs, column width) and results/tables/table1.csv.
@@ -106,7 +109,7 @@ def f1():
     yf = len(order) + 0.4
     fv = float(full["diff_vs_rand"].iloc[0])
     ax.scatter([fv], [yf], marker="D", s=22, color=style.INK, zorder=3)
-    ax.annotate(f"{fv:+.3f}", xy=(fv, yf), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8)
+    ax.annotate(f"{fv:+.3f}".replace("-", "\u2212"), xy=(fv, yf), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8)
     ax.axvline(0, color=style.INK, lw=0.9, ls=style.METHOD_STYLE["rand"]["ls"])
     ax.axhline(len(order) - 0.35, color=style.AXIS, lw=0.6)
     ax.set_yticks(list(range(len(order))) + [yf], [label(m) for m in order] + ["FULL (5× data, 1 seed)"])
@@ -171,8 +174,7 @@ F3_ARMS = [  # (label, exp, method, source method of the original order)
 ]
 
 
-def f3():
-    plt = style.plt
+def f3_data():
     df = run_rows(["exp1a", "exp2", "exp2-followup", "exp2-lpabs"])
     df = df[df["seed"].isin(SEEDS)]
     orig = {m: df[(df["exp"] == "exp1a") & (df["method"] == m)].set_index("seed")["target_loss"] for m in ("wc-count", "lp-abs")}
@@ -190,11 +192,11 @@ def f3():
                    pd.DataFrame({"part": "which order (pg's order − shuffled)", "seed": j1["seed"],
                                  "macro_val_loss_gap": j1["macro_order_a_minus_b"]})])
     b.to_csv(os.path.join(DATA, "f3_part1_j1.csv"), index=False)
+    return a, b
 
-    W, H = style.COL_W, 3.0
-    fig = plt.figure(figsize=(W, H), layout="constrained")
-    sf = fig.subfigures(2, 1, height_ratios=[1.75, 1.0], hspace=0.04)
-    ax_l, ax_r = sf[0].subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [1.0, 1.0], "wspace": 0.04})
+
+def f3_panel_a(ax_l, ax_r, a):
+    """SFT order on a split x axis: the small differences left, the sorts right; means printed."""
     col = style.METHOD_STYLE["wc-count"]["color"]
     labels = [x[0] for x in F3_ARMS]
     for i, lab in enumerate(labels):
@@ -213,18 +215,17 @@ def f3():
     ax_l.axvline(0, color=style.INK, lw=0.8)
     ax_l.spines["right"].set_visible(False)
     ax_r.spines["left"].set_visible(False)
-    ax_r.tick_params(left=False)
-    for ax, xs in ((ax_l, (1, 1)), (ax_r, (0, 0))):  # the axis-break marks
-        kw = dict(transform=ax.transAxes, color=style.AXIS, clip_on=False, lw=0.8)
-        ax.plot([xs[0] - 0.03, xs[0] + 0.03], [-0.03, 0.03], **kw)
+    ax_r.tick_params(left=False, labelleft=False)
+    for ax, x0 in ((ax_l, 1), (ax_r, 0)):  # the axis-break marks
+        ax.plot([x0 - 0.03, x0 + 0.03], [-0.03, 0.03], transform=ax.transAxes, color=style.AXIS, clip_on=False, lw=0.8)
     ax_l.set_yticks(range(len(labels)), labels[::-1])
-    ax_l.set_ylim(-0.6, len(labels) - 0.4)
     for ax in (ax_l, ax_r):
+        ax.set_ylim(-0.6, len(labels) - 0.4)
         ax.grid(axis="y", visible=False)
-    sf[0].supxlabel("Final target loss minus the selector's own order", fontsize=8, color=style.INK2)
-    sf[0].suptitle("(a) Part 2, SFT: order of the selected data (split axis)", x=0.0, ha="left", fontsize=8.5)
 
-    ax = sf[1].subplots()
+
+def f3_panel_b(ax, b):
+    """Part 1 (M8 J1): pg's gap to the natural mix, split into which domains and which order."""
     parts = list(b["part"].unique())
     for i, p in enumerate(parts):
         v = b.loc[b["part"] == p, "macro_val_loss_gap"].to_numpy()
@@ -233,13 +234,100 @@ def f3():
         ax.annotate(f"{v.mean():+.2f}", xy=(v.max(), y), xytext=(5, 0), textcoords="offset points",
                     va="center", fontsize=7.5)
     ax.axvline(0, color=style.INK, lw=0.8)
-    ax.set_yticks(range(len(parts)), ["which domains", "which order"][::-1] if parts[0].startswith("which domains") else parts[::-1])
+    ax.set_yticks(range(len(parts)), [p.split(" (")[0] for p in parts][::-1])
     ax.set_ylim(-0.6, len(parts) - 0.4)
     ax.set_xlim(-0.05, 0.85)
     ax.grid(axis="y", visible=False)
+
+
+def f3():
+    """Column-width F3: (a) above (b)."""
+    plt = style.plt
+    a, b = f3_data()
+    W, H = style.COL_W, 3.0
+    fig = plt.figure(figsize=(W, H), layout="constrained")
+    sf = fig.subfigures(2, 1, height_ratios=[1.75, 1.0], hspace=0.04)
+    ax_l, ax_r = sf[0].subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [1.0, 1.0], "wspace": 0.04})
+    f3_panel_a(ax_l, ax_r, a)
+    sf[0].supxlabel("Final target loss minus the selector's own order", fontsize=8, color=style.INK2)
+    sf[0].suptitle("(a) Part 2, SFT: order of the selected data (split axis)", x=0.0, ha="left", fontsize=8.5)
+    ax = sf[1].subplots()
+    f3_panel_b(ax, b)
     ax.set_xlabel("Macro val loss gap (dots: 2 seeds)")
     sf[1].suptitle("(b) Part 1, pretraining: pg's gap to the natural mix", x=0.0, ha="left", fontsize=8.5)
     return save(fig, "F3_order", W, H)
+
+
+def f3_wide():
+    """Full-width F3 (decision 38.2): (a) and (b) side by side, about 1.8 in tall."""
+    plt = style.plt
+    a, b = f3_data()
+    W, H = style.FULL_W, 1.8
+    fig = plt.figure(figsize=(W, H), layout="constrained")
+    sf = fig.subfigures(1, 2, width_ratios=[1.45, 1.0], wspace=0.03)
+    ax_l, ax_r = sf[0].subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [1.0, 1.0], "wspace": 0.04})
+    f3_panel_a(ax_l, ax_r, a)
+    sf[0].supxlabel("Final target loss minus the selector's own order", fontsize=8, color=style.INK2)
+    sf[0].suptitle("(a) Part 2, SFT: order of the selected data (split axis)", x=0.0, ha="left", fontsize=8.5)
+    ax = sf[1].subplots()
+    f3_panel_b(ax, b)
+    ax.set_xlabel("Macro val loss gap (dots: 2 seeds)")
+    sf[1].suptitle("(b) Part 1, pretraining: pg's gap to natural", x=0.0, ha="left", fontsize=8.5)
+    return save(fig, "F3_order_wide", W, H)
+
+
+# --------------------------------------------------------------------------------------- F1-alt
+F1ALT_GROUPS = [
+    ("Exp 1a", "exp1a", ["unif", "high-loss", "mid-ppl", "static-e2h", "lp-rel", "lp-abs", "wc-adam", "wc-count", "gold-ref"]),
+    ("Exp 1b", "exp1b", ["lp-solve", "gold-solve"]),
+    ("Exp 3 teachers", "exp3", ["t-learn", "t-excess", "t-llm-blind", "t-llm", "t-llm-shuffled"]),
+]
+
+
+def f1_alt():
+    """Column-width alternative to F1 (decision 38.4): every Part 2 method's final target loss minus
+    RAND (same seed), one dot per seed, grouped by experiment; FULL is noted as off-scale."""
+    plt = style.plt
+    df = run_rows(["exp1a", "exp1b", "exp3", "full"])
+    rand = df[(df["exp"] == "exp1a") & (df["method"] == "rand")].set_index("seed")["target_loss"]
+    df = df[df["seed"].isin(SEEDS)].copy()
+    df["diff_vs_rand"] = df["target_loss"] - df["seed"].map(rand)
+    rows = []
+    for grp, e, methods in F1ALT_GROUPS:
+        for m in methods:
+            g = df[(df["exp"] == e) & (df["method"] == m)]
+            rows += [{"group": grp, "exp": e, "method": m, "seed": r["seed"], "diff_vs_rand": r["diff_vs_rand"]}
+                     for _, r in g.iterrows()]
+    d = pd.DataFrame(rows)
+    full = df[df["method"] == "full"]
+    pd.concat([d, full.assign(group="FULL")[["group", "exp", "method", "seed", "diff_vs_rand"]]]).to_csv(
+        os.path.join(DATA, "f1_alt_final_vs_rand.csv"), index=False)
+
+    W, H = style.COL_W, 3.6
+    fig, ax = plt.subplots(figsize=(W, H), layout="constrained")
+    y, ticks, labels = 0.0, [], []
+    for gi, (grp, e, methods) in enumerate(F1ALT_GROUPS[::-1]):  # drawn bottom-up
+        order = (d[d["group"] == grp].groupby("method")["diff_vs_rand"].mean().sort_values().index.tolist())
+        for m in order:
+            dots(ax, y, d.loc[(d["group"] == grp) & (d["method"] == m), "diff_vs_rand"], style.METHOD_STYLE[m]["color"], size=8)
+            ticks.append(y)
+            labels.append(label(m))
+            y += 1
+        top = y - 1
+        ax.annotate(grp, xy=(0.99, top + 0.6), xycoords=("axes fraction", "data"), ha="right", va="center",
+                    fontsize=7.5, color=style.INK2, style="italic")
+        if gi < len(F1ALT_GROUPS) - 1:
+            ax.axhline(top + 1.05, color=style.AXIS, lw=0.6)
+        y = top + 1.6
+    ax.axvline(0, color=style.INK, lw=0.9, ls=style.METHOD_STYLE["rand"]["ls"])
+    fv = float(full["diff_vs_rand"].iloc[0])
+    ax.set_yticks(ticks, labels)
+    ax.set_ylim(-0.7, top + 1.0)
+    ax.set_xlim(-0.0025, 0.019)
+    ax.set_xticks([0, 0.01], ["0", "0.01"])
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Target loss minus RAND (right = worse)\n\u2190 FULL (5\u00d7 data): " + f"{fv:+.3f}".replace("-", "\u2212") + ", off-scale")
+    return save(fig, "F1_alt_all_methods", W, H)
 
 
 # ------------------------------------------------------------------------------------------- F4
@@ -369,7 +457,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(DATA, exist_ok=True)
     setup()
-    paths = f1() + f2() + f3() + f4() + f4("wallclock", "A3_teachers_equal_time", "Equal GPU time")
+    paths = f1() + f1_alt() + f2() + f3() + f3_wide() + f4() + f4("wallclock", "A3_teachers_equal_time", "Equal GPU time")
     paths += table1() + appendix()
     print("\n".join(paths))
     check_sizes()

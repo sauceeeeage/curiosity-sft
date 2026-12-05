@@ -1,0 +1,435 @@
+%File: main.tex
+% Paper skeleton (STATUS decision 38.6), built on the AAAI-27 Author Kit ("AuthorKit27",
+% https://aaai.org/authorkit27/; CameraReady2027.tex, TemplateVersion 2027.2, aaai2027.sty/.bst).
+% The section text is left empty for the author. Figures and tables are copies made by
+% scripts/build_paper.py from figures/paper/ and results/tables/ (regenerate them with
+% scripts/paper_figures.py and scripts/appendix_tables.py, never by hand).
+% Build: uv run python scripts/build_paper.py  (pdflatex + bibtex; reports errors).
+% Page rule (decision 38.1): 4 pages of main text; references and the appendix don't count.
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}  % recommended by the kit for tables
+\usepackage{placeins}  % \FloatBarrier, used only in the appendix (many floats)
+\pdfinfo{
+/TemplateVersion (2027.2)
+}
+\setcounter{secnumdepth}{2} % the kit allows 1 or 2; numbered sections as in decision 38.6
+\graphicspath{{figures/}}
+
+% Title: mixed case (AAAI rule). Placeholder.
+\title{TODO: Title}
+\author{
+    TODO: Authors
+}
+\affiliations{
+    TODO: Affiliations
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% TODO: abstract
+\end{abstract}
+
+% ============================================================================================
+\section{Introduction}
+\label{sec:intro}
+% docs/RESULTS.md, "Results at a glance"; framing: careful compute-matched comparison, not a new method.
+
+% ============================================================================================
+\section{Related work}
+\label{sec:related}
+% PLAN §16; all entries in references.bib.
+
+% ============================================================================================
+\section{Setup}
+\label{sec:setup}
+
+\subsection{Part 1}
+\label{sec:setup-part1}
+% nanoGPT 124M on SlimPajama-6B's 7 domains, Exp3.S bandit (pg); M8 (docs/reports/M8.md).
+
+\subsection{Part 2}
+\label{sec:setup-part2}
+% OLMo-2-0425-1B + LoRA r64, 50k Tulu 3 + KodCode pool, 32 clusters + NOISE + REPEAT, equal FLOPs budget F.
+
+% ============================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Curiosity doesn't pick better data}
+\label{sec:res-better}
+% docs/RESULTS.md: RQ1; Full FT vs LoRA; junk test (one sentence each).
+
+% ---- F1 (full width). Alternative for layout: F1-alt (column width), below, switched off.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{F1_exp1a_target_loss.pdf}
+% DRAFT CAPTION (numbers: results/paper/f1_final_vs_rand.csv):
+% Exp 1a at equal compute (the budget F includes each method's own selection overhead), seeds 0-2.
+% (a) Target loss minus RAND on a 500-example held-out subset after each scoring round (mean of
+% 3 seeds). (b) Final target loss on the full 2,000-example held-out set minus RAND, same seed;
+% dots are seeds, bars the mean. No method beats RAND on any seed. FULL (one pass over the whole
+% 50k pool, 5x the data; seed 0 only) is 0.031 below RAND: for the best selectors the gaps to RAND
+% (0.0010-0.0016) are 20-30x smaller than that effect; for the worst, 2-7x (LP-rel and LP-abs about
+% 0.004, MID-PPL 0.017).
+\caption{[Draft caption in the source.]}
+\label{fig:f1}
+\end{figure*}
+
+\iffalse % F1-alt (decision 38.4): column width; every Part 2 method grouped by experiment.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F1_alt_all_methods.pdf}
+% DRAFT CAPTION (numbers: results/paper/f1_alt_final_vs_rand.csv):
+% Every Part 2 method (LoRA, equal compute): final target loss minus RAND on the same seed (dots:
+% seeds 0-2; bars: means), grouped by experiment: Exp 1a (curiosity measures and baselines), Exp 1b
+% (correctness-based curiosity) and Exp 3 (teachers; T-LLM-SHUFFLED is an ablation). Only T-LEARN
+% and T-EXCESS reach RAND's level. FULL (5x the data, seed 0) is 0.031 below RAND, off the scale.
+\caption{[Draft caption in the source.]}
+\label{fig:f1alt}
+\end{figure}
+\fi
+
+% ---- Table 1 (column width, \small: 237.3pt of the 238.5pt column)
+\begin{table}[t]
+\centering
+\small
+\input{tables/table1.tex}
+% DRAFT CAPTION (numbers: results/tables/table1.csv):
+% Exp 1a and 1b, seeds 0-2 (FULL: seed 0). Delta loss: target loss minus RAND on the same seed
+% (lower is better), with the number of seeds (of 3) on which the method beats RAND in brackets;
+% the RAND row gives RAND's own target loss. Benchmarks in % (Math = generated math set; Code =
+% KodCode); differences under about 1.5-2 points are within evaluation noise. Probe: share of the
+% budget F spent on choosing data. Base model = OLMo-2-0425-1B; AI2-SFT = OLMo-2-0425-1B-SFT.
+% \dagger FULL: one seed (seed 0), one pass over the whole 50k pool (5x the data of the other rows).
+\caption{[Draft caption in the source.]}
+\label{tab:t1}
+\end{table}
+
+\subsection{How curiosity goes wrong}
+\label{sec:res-wrong}
+% docs/RESULTS.md: "Learning progress rewards memorization"; human-likeness and GOLD-self section;
+% junk test ("what the measures avoid, and what fools them").
+
+% ---- F2 (full width)
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{F2_cluster_share.pdf}
+% DRAFT CAPTION (numbers: results/paper/f2_cluster_share.csv, results/human_likeness/tables.md):
+% Each cluster's share of training examples over training (mean of seeds 0-2; 8 equal stretches
+% of the budget), with the planted NOISE (solid) and REPEAT (dashed; duplicated examples) clusters
+% highlighted; the dotted line is their 2% share of the pool. LP-rel's REPEAT share climbs to about
+% 6% and stays there: memorizing the duplicates looks like steady progress to it (REPEAT's probe
+% loss keeps falling by 13-41% per round). GOLD-ref's REPEAT share peaks at 4.9% after round 1 and
+% drops to 1.2-1.5% from round 2, the round in which REPEAT's probe loss (0.346) falls below its
+% reference floor (AI2-SFT's, 0.391). Right: difficulty of the chosen data (the share-weighted
+% base-model loss of the clusters trained on).
+\caption{[Draft caption in the source.]}
+\label{fig:f2}
+\end{figure*}
+
+\subsection{Content matters more than order}
+\label{sec:res-order}
+% docs/RESULTS.md: RQ2 (incl. the pooled post-hoc hint); M8 J1.
+
+% ---- F3 (column width, 3.0 in tall). Alternative for layout: F3-wide (full width), below, switched off.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F3_order.pdf}
+% DRAFT CAPTION (numbers: results/paper/f3_sft_order.csv, results/paper/f3_part1_j1.csv):
+% (a) Part 2: final target loss of the same selected examples trained in another order, minus the
+% selector's own order, same seed (dots: seeds; bars and numbers: means). Rows use WC-Count's
+% examples except "LP-abs, shuffled" (LP-abs's own); the "cleaned" sorts put the planted clusters at
+% random positions. Split x axis. Orders without a trend barely matter (+0.0002 to +0.0012); sorting
+% by difficulty hurts (+0.026 to +0.080). (b) Part 1 (124M nanoGPT pretrained on SlimPajama's 7
+% domains; validation loss, macro over the domains; 2 seeds): pg's gap to the natural mix, split into
+% which domains it picks (pg's domain counts in random order minus natural: +0.51) and which order
+% (pg's exact order minus its counts shuffled: +0.10). The axes of (a) and (b) are not comparable.
+\caption{[Draft caption in the source.]}
+\label{fig:f3}
+\end{figure}
+
+\iffalse % F3-wide (decision 38.2): the same two panels side by side, full width, 1.8 in tall.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{F3_order_wide.pdf}
+% DRAFT CAPTION: as for F3 above.
+\caption{[Draft caption in the source.]}
+\label{fig:f3wide}
+\end{figure*}
+\fi
+
+\subsection{Teachers}
+\label{sec:res-teachers}
+% docs/RESULTS.md: RQ3.
+
+% ---- F4 (column width)
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F4_teachers.pdf}
+% DRAFT CAPTION (numbers: results/exp3/f4_vs_rand.csv, results/one_time_costs.csv):
+% Exp 3: a teacher chooses the data for the same learner, at equal charged FLOPs; final target loss
+% minus RAND, same seed (dots: seeds 0-2; bars: means). SELF = the learner's own best measure
+% (WC-Count). T-LEARN: a small learned model that predicts each cluster's next-round score;
+% T-EXCESS: the loss the learner could still remove relative to a 7B teacher (RHO-LOSS-style);
+% T-LLM: an LLM judge shown the learner's numbers; T-LLM-BLIND: the same judge without them. The
+% equal-GPU-time view and the view with one-time costs added give the same order (appendix);
+% T-EXCESS's one-time 7B teacher cost is 7.4% of F.
+\caption{[Draft caption in the source.]}
+\label{fig:f4}
+\end{figure}
+
+% ============================================================================================
+\section{Discussion and limitations}
+\label{sec:discussion}
+% docs/RESULTS.md: Limitations (1B learner only; M9 cut), the Part 1 link, methods findings.
+
+% ============================================================================================
+\nocite{*} % lists every entry in references.bib; remove once the text cites them
+\bibliography{references}
+
+% ============================================================================================
+% APPENDIX: after the references (decision 38.6). Figures: figures/paper/A*.pdf; tables:
+% results/tables/appendix/*.tex (each file sets its own font size; sources and widths in
+% results/tables/appendix/README.md).
+\appendix
+
+\section{Exp 1b: loss vs correctness}
+\label{app:exp1b}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.87\textwidth]{A1_exp1b_loss_vs_correctness.pdf}
+\caption{[Exp 1b: solve-rate measures vs their loss-based parents.]}
+\end{figure*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A1_exp1b.tex}
+\caption{[Exp 1b with its Exp 1a comparisons, seeds 0--2.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A1_exp1b_paired.tex}
+\caption{[Exp 1b paired differences, same seed.]}
+\end{table*}
+\FloatBarrier
+
+\section{Full fine-tuning vs LoRA}
+\label{app:m5}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{A2_full_ft_vs_lora.pdf}
+\caption{[M5: full fine-tuning vs LoRA.]}
+\end{figure*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A2_m5_scores.tex}\par\medskip
+\input{tables/appendix/A2_m5_data.tex}
+\caption{[M5, seeds 0--1: scores (top) and data mix (bottom).]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A2_m5_vs_rand.tex}
+\caption{[M5: method minus RAND within each mode.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A2_m5_natwarm.tex}
+\caption{[Post hoc: WC-Count with a natural-mix warmup, full fine-tuning.]}
+\end{table*}
+\FloatBarrier
+
+\section{Compute and the Exp 3 views}
+\label{app:compute}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{A3_teachers_equal_time.pdf}
+\caption{[Exp 3 at equal GPU time.]}
+\end{figure}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A3_exp1b_compute.tex}
+\caption{[Compute by category, Exp 1a/1b.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A3_exp3_views.tex}
+\caption{[Exp 3: the curve-based views.]}
+\end{table*}
+\FloatBarrier
+
+\section{Clusters}
+\label{app:clusters}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A4_clusters_part1.tex}
+\caption{[The 32 real clusters of the main pool (clusters 0--15).]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A4_clusters_part2.tex}
+\caption{[The 32 real clusters of the main pool (clusters 16--31).]}
+\end{table*}
+\FloatBarrier
+
+\section{Junk-cluster stress test}
+\label{app:junk}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A5_junk.tex}
+\caption{[Junk-cluster stress test, seeds 0--2.]}
+\end{table*}
+\begin{table}[h]
+\centering
+\input{tables/appendix/A5_junk_vs_rand.tex}
+\caption{[Junk test: measure minus RAND and minus UNIF.]}
+\end{table}
+\FloatBarrier
+
+\section{Order: Exp 2 details, follow-ups and the LP-abs replay}
+\label{app:order}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{A6_exp2_order_by_round.pdf}
+\caption{[Exp 2 (M6): difficulty over training and per-round gaps.]}
+\end{figure*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A6_followups.tex}
+\caption{[Exp 2 follow-ups.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A6_followups_vs_shuffled.tex}
+\caption{[Exp 2 follow-ups: each arm minus shuffled.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A6_lpabs_replay.tex}\par\medskip
+\input{tables/appendix/A6_lpabs_vs_original.tex}
+\caption{[LP-abs order replay.]}
+\end{table*}
+\FloatBarrier
+
+\section{Teachers: Exp 3 tables and the T-LLM ablation}
+\label{app:teachers}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A7_exp3_scores.tex}\par\medskip
+\input{tables/appendix/A7_exp3_data.tex}
+\caption{[Exp 3, seeds 0--2: scores (top) and data mix (bottom).]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A7_tlearn_5seeds.tex}
+\caption{[T-LEARN on 5 paired seeds.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A7_tllm_shuffled.tex}
+\caption{[T-LLM-SHUFFLED ablation.]}
+\end{table*}
+\FloatBarrier
+
+\section{Joint experiments with Part 1}
+\label{app:joint}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{A8_m8_per_domain.pdf}
+\caption{[M8 J1: per-domain validation loss.]}
+\end{figure*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A8_m8_gate.tex}
+\caption{[M8: the J1(a) replication gate.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A8_m8_j1.tex}
+\caption{[M8 J1: which domains vs which order.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A8_m8_j2_cost.tex}
+\caption{[M8 J2: the noise cost.]}
+\end{table*}
+\FloatBarrier
+
+\section{Exp 1a extras}
+\label{app:exp1a}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.87\textwidth]{A9_exp1a_cluster_share_all.pdf}
+\caption{[Every Exp 1a method's cluster shares (including HIGH-LOSS).]}
+\end{figure*}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{A9_exp1a_planted_share.pdf}
+\caption{[NOISE and REPEAT shares, every Exp 1a method.]}
+\end{figure*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A9_exp1a_full.tex}
+\caption{[Exp 1a, seeds 0--2, with the finalist benchmarks.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A9_exp1a_vs_rand.tex}
+\caption{[Exp 1a paired with RAND.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A9_exp1a_five_seeds.tex}
+\caption{[Five seeds for RAND, UNIF, LP-rel and the best measure.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A9_exp1a_additions_scores.tex}\par\medskip
+\input{tables/appendix/A9_exp1a_additions_data.tex}
+\caption{[Additions: temperature sensitivity, secondary budget, FULL.]}
+\end{table*}
+\FloatBarrier
+
+\section{Evaluation noise}
+\label{app:evalnoise}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A10_eval_noise.tex}
+\caption{[Five evaluations of one model.]}
+\end{table*}
+\FloatBarrier
+
+\section{Boredom and GOLD-self}
+\label{app:boredom}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A11_boredom.tex}
+\caption{[Boredom check.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A11_repeat_case.tex}
+\caption{[The REPEAT case.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A11_gold_self.tex}
+\caption{[GOLD-self after the fact vs GOLD-ref.]}
+\end{table*}
+\begin{table*}[h]
+\centering
+\input{tables/appendix/A11_junk_gold_self.tex}
+\caption{[Post hoc: GOLD-self on the junk test.]}
+\end{table*}
+\FloatBarrier
+
+\end{document}

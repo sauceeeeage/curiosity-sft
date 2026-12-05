@@ -1,0 +1,343 @@
+% references.bib for the M12 paper skeleton (STATUS decision 38.6).
+% Every paper in docs/PLAN.md §16 and every paper, dataset or tool named in docs/RESULTS.md.
+% Each entry was checked on Dec 5, 2026 against the official source named in the comment above it
+% (venue proceedings page or BibTeX, DOI registration, arXiv record, or the dataset/code owner's page).
+% Where the official source gave BibTeX, its fields are kept (abstracts and PDF links dropped,
+% non-ASCII letters written as LaTeX accents). Entries that could not be verified carry "TODO".
+
+% =============================================================== PLAN §16: related work
+
+% Official: CVF open access, CVPR 2026 (BibTeX from the paper page)
+% https://openaccess.thecvf.com/content/CVPR2026/html/Yang_Learning_What_Matters_Prioritized_Concept_Learning_via_Relative_Error-driven_Sample_CVPR_2026_paper.html
+% (PLAN §16 calls this method PROGRESS.)
+@inproceedings{yang2026progress,
+  author    = {Yang, Qian and Chandhok, Shivam and Ma\~nas, Oscar and Jain, Kanishk and Agrawal, Aishwarya and Sigal, Leonid},
+  title     = {Learning What Matters: Prioritized Concept Learning via Relative Error-driven Sample Selection},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  month     = {June},
+  year      = {2026},
+  pages     = {15794--15804}
+}
+
+% Official: ACL Anthology, Findings of ACL 2026 (https://aclanthology.org/2026.findings-acl.171.bib).
+% PLAN §16 cites it as "Do et al., 2025" (the arXiv preprint 2508.05015); it has since appeared at ACL 2026.
+@inproceedings{do2026space,
+  title     = {{SP}a{C}e: Unlocking Sample-Efficient Large Language Models Training With Self-Pace Curriculum Learning},
+  author    = {Do, Dai and Nguyen, Manh and Venkatesh, Svetha and Le, Hung},
+  editor    = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2026},
+  month     = jul,
+  year      = {2026},
+  address   = {San Diego, California, United States},
+  publisher = {Association for Computational Linguistics},
+  url       = {https://aclanthology.org/2026.findings-acl.171/},
+  doi       = {10.18653/v1/2026.findings-acl.171}
+}
+
+% Official: COLM 2026 accepted papers (https://colm.cc/Conferences/2026/AcceptedPapers; title and authors);
+% arXiv record 2505.14970. PLAN §16 calls this method SEC.
+@inproceedings{chen2026sec,
+  title     = {Self-Evolving Curriculum for {LLM} Reasoning},
+  author    = {Chen, Xiaoyin and Lu, Jiarui and Kim, Minsu and Zhang, Dinghuai and Tang, Jian and Pich\'e, Alexandre and Gontier, Nicolas and Bengio, Yoshua and Kamalloo, Ehsan},
+  booktitle = {Conference on Language Modeling (COLM)},
+  year      = {2026},
+  eprint    = {2505.14970},
+  archivePrefix = {arXiv}
+}
+
+% Official: arXiv record 2312.02406 (no venue version found). PLAN §16 calls this method ODM.
+@misc{albalak2023odm,
+  title         = {Efficient Online Data Mixing For Language Model Pre-Training},
+  author        = {Albalak, Alon and Pan, Liangming and Raffel, Colin and Wang, William Yang},
+  year          = {2023},
+  eprint        = {2312.02406},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2312.02406}
+}
+
+% Official: ICLR 2025 proceedings (BibTeX from
+% https://proceedings.iclr.cc/paper_files/paper/2025/file/923285deb805c3e14e1aeebc9854d644-Bibtex-Conference.bib).
+% PLAN §16 calls this method ADO.
+@inproceedings{jiang2025ado,
+  author    = {Jiang, Yiding and Zhou, Allan and Feng, Zhili and Malladi, Sadhika and Kolter, Zico},
+  booktitle = {International Conference on Learning Representations},
+  editor    = {Y. Yue and A. Garg and N. Peng and F. Sha and R. Yu},
+  pages     = {58014--58037},
+  title     = {Adaptive Data Optimization: Dynamic Sample Selection with Scaling Laws},
+  url       = {https://proceedings.iclr.cc/paper_files/paper/2025/file/923285deb805c3e14e1aeebc9854d644-Paper-Conference.pdf},
+  volume    = {2025},
+  year      = {2025}
+}
+
+% Official: PMLR v162 (https://proceedings.mlr.press/v162/mindermann22a.html). PLAN §16 calls this RHO-LOSS.
+@inproceedings{mindermann2022rholoss,
+  title     = {Prioritized Training on Points that are Learnable, Worth Learning, and not yet Learnt},
+  author    = {Mindermann, S{\"o}ren and Brauner, Jan M and Razzak, Muhammed T and Sharma, Mrinank and Kirsch, Andreas and Xu, Winnie and H{\"o}ltgen, Benedikt and Gomez, Aidan N and Morisot, Adrien and Farquhar, Sebastian and Gal, Yarin},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning},
+  pages     = {15630--15649},
+  year      = {2022},
+  editor    = {Chaudhuri, Kamalika and Jegelka, Stefanie and Song, Le and Szepesvari, Csaba and Niu, Gang and Sabato, Sivan},
+  volume    = {162},
+  series    = {Proceedings of Machine Learning Research},
+  month     = {17--23 Jul},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v162/mindermann22a.html}
+}
+
+% Official: PMLR v70 (https://proceedings.mlr.press/v70/graves17a.html).
+@inproceedings{graves2017automated,
+  title     = {Automated Curriculum Learning for Neural Networks},
+  author    = {Alex Graves and Marc G. Bellemare and Jacob Menick and R{\'e}mi Munos and Koray Kavukcuoglu},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  pages     = {1311--1320},
+  year      = {2017},
+  editor    = {Precup, Doina and Teh, Yee Whye},
+  volume    = {70},
+  series    = {Proceedings of Machine Learning Research},
+  month     = {06--11 Aug},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v70/graves17a.html}
+}
+
+% Official: PMLR v267 (https://proceedings.mlr.press/v267/gaven25a.html).
+@inproceedings{gaven2025magellan,
+  title     = {{MAGELLAN}: Metacognitive predictions of learning progress guide autotelic {LLM} agents in large goal spaces},
+  author    = {Gaven, Loris and Carta, Thomas and Romac, Cl\'{e}ment and Colas, C\'{e}dric and Lamprier, Sylvain and Sigaud, Olivier and Oudeyer, Pierre-Yves},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning},
+  pages     = {18920--18953},
+  year      = {2025},
+  editor    = {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},
+  volume    = {267},
+  series    = {Proceedings of Machine Learning Research},
+  month     = {13--19 Jul},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v267/gaven25a.html}
+}
+
+% Official: ICLR 2021 virtual site (https://iclr.cc/virtual/2021/poster/2744, which links
+% https://openreview.net/forum?id=tW4QEInpni); authors from the arXiv record 2012.03107.
+@inproceedings{wu2021curricula,
+  title     = {When Do Curricula Work?},
+  author    = {Wu, Xiaoxia and Dyer, Ethan and Neyshabur, Behnam},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2021},
+  url       = {https://openreview.net/forum?id=tW4QEInpni}
+}
+
+% Official: ICLR 2026 proceedings (BibTeX from
+% https://proceedings.iclr.cc/paper_files/paper/2026/file/ee5f133b91392345087a2ec7e0ed44d1-Bibtex-Conference.bib).
+@inproceedings{luo2026lrdecay,
+  author    = {Luo, Kairong and Sun, Zhenbo and Wen, Haodong and Shi, Xinyu and Cui, Jiarui and Dang, Chenyi and Lyu, Kaifeng and Chen, Wenguang},
+  booktitle = {International Conference on Learning Representations},
+  editor    = {C. Vondrick and B. Hariharan and C. Raffel and L. Pinto and D. Yang and A. Faust},
+  pages     = {147266--147297},
+  title     = {How Learning Rate Decay Wastes Your Best Data in Curriculum-Based {LLM} Pretraining},
+  url       = {https://proceedings.iclr.cc/paper_files/paper/2026/file/ee5f133b91392345087a2ec7e0ed44d1-Paper-Conference.pdf},
+  volume    = {2026},
+  year      = {2026}
+}
+
+% Official: arXiv record 2309.04564 (no venue version found).
+@misc{marion2023less,
+  title         = {When Less is More: Investigating Data Pruning for Pretraining {LLMs} at Scale},
+  author        = {Marion, Max and {\"U}st{\"u}n, Ahmet and Pozzobon, Luiza and Wang, Alex and Fadaee, Marzieh and Hooker, Sara},
+  year          = {2023},
+  eprint        = {2309.04564},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2309.04564}
+}
+
+% Official: ACL Anthology, Findings of EMNLP 2025 (https://aclanthology.org/2025.findings-emnlp.146.bib).
+@inproceedings{xia2025rethinking,
+  title     = {Rethinking Data Selection at Scale: Random Selection is Almost All You Need},
+  author    = {Xia, Tingyu and Yu, Bowen and Dang, Kai and Yang, An and Wu, Yuan and Tian, Yuan and Chang, Yi and Lin, Junyang},
+  editor    = {Christodoulopoulos, Christos and Chakraborty, Tanmoy and Rose, Carolyn and Peng, Violet},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2025},
+  month     = nov,
+  year      = {2025},
+  address   = {Suzhou, China},
+  publisher = {Association for Computational Linguistics},
+  url       = {https://aclanthology.org/2025.findings-emnlp.146/},
+  doi       = {10.18653/v1/2025.findings-emnlp.146}
+}
+
+% Official: TMLR (BibTeX from https://jmlr.org/tmlr/papers/bib/aloEru2qCG.bib).
+@article{biderman2024lora,
+  title   = {Lo{RA} Learns Less and Forgets Less},
+  author  = {Dan Biderman and Jacob Portes and Jose Javier Gonzalez Ortiz and Mansheej Paul and Philip Greengard and Connor Jennings and Daniel King and Sam Havens and Vitaliy Chiley and Jonathan Frankle and Cody Blakeney and John Patrick Cunningham},
+  journal = {Transactions on Machine Learning Research},
+  issn    = {2835-8856},
+  year    = {2024},
+  url     = {https://openreview.net/forum?id=aloEru2qCG},
+  note    = {Featured Certification}
+}
+
+% Official: DOI 10.1613/jair.1.12087 (registration metadata via doi.org).
+@article{linke2020adapting,
+  title     = {Adapting Behavior via Intrinsic Reward: A Survey and Empirical Study},
+  author    = {Linke, Cam and Ady, Nadia M. and White, Martha and Degris, Thomas and White, Adam},
+  journal   = {Journal of Artificial Intelligence Research},
+  volume    = {69},
+  pages     = {1287--1332},
+  year      = {2020},
+  publisher = {AI Access Foundation},
+  doi       = {10.1613/jair.1.12087}
+}
+
+% Official: arXiv record 1412.6980 (its comment: "Published as a conference paper at the 3rd
+% International Conference for Learning Representations, San Diego, 2015").
+@inproceedings{kingma2015adam,
+  title         = {Adam: A Method for Stochastic Optimization},
+  author        = {Kingma, Diederik P. and Ba, Jimmy},
+  booktitle     = {3rd International Conference on Learning Representations (ICLR)},
+  year          = {2015},
+  eprint        = {1412.6980},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1412.6980}
+}
+
+% Official: ACL Anthology, Findings of ACL 2025 (https://aclanthology.org/2025.findings-acl.365.bib).
+@inproceedings{xu2025kodcode,
+  title     = {{K}od{C}ode: A Diverse, Challenging, and Verifiable Synthetic Dataset for Coding},
+  author    = {Xu, Zhangchen and Liu, Yang and Yin, Yueqin and Zhou, Mingyuan and Poovendran, Radha},
+  editor    = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2025},
+  month     = jul,
+  year      = {2025},
+  address   = {Vienna, Austria},
+  publisher = {Association for Computational Linguistics},
+  url       = {https://aclanthology.org/2025.findings-acl.365/},
+  doi       = {10.18653/v1/2025.findings-acl.365}
+}
+
+% Official: COLM 2025 accepted papers (https://colmweb.org/2025/AcceptedPapers.html; title and authors);
+% arXiv record 2411.15124.
+@inproceedings{lambert2025tulu3,
+  title     = {Tulu 3: Pushing Frontiers in Open Language Model Post-Training},
+  author    = {Lambert, Nathan and Morrison, Jacob and Pyatkin, Valentina and Huang, Shengyi and Ivison, Hamish and Brahman, Faeze and Miranda, Lester James Validad and Liu, Alisa and Dziri, Nouha and Lyu, Xinxi and Gu, Yuling and Malik, Saumya and Graf, Victoria and Hwang, Jena D. and Yang, Jiangjiang and Le Bras, Ronan and Tafjord, Oyvind and Wilhelm, Christopher and Soldaini, Luca and Smith, Noah A. and Wang, Yizhong and Dasigi, Pradeep and Hajishirzi, Hannaneh},
+  booktitle = {Conference on Language Modeling (COLM)},
+  year      = {2025},
+  eprint    = {2411.15124},
+  archivePrefix = {arXiv}
+}
+
+% Official: arXiv record 2501.00656 (the full technical report; its comment: "Shorter version accepted
+% to COLM 2025"). COLM 2025 lists the shorter version as "2 OLMo 2 Furious (COLM's Version)" with the
+% same authors from Walsh onward (https://colmweb.org/2025/AcceptedPapers.html). Our learner,
+% OLMo-2-0425-1B, and the reference model, OLMo-2-0425-1B-SFT, belong to this family.
+@misc{olmo2025olmo2,
+  title         = {2 {OLMo} 2 Furious},
+  author        = {{Team OLMo} and Walsh, Pete and Soldaini, Luca and Groeneveld, Dirk and Lo, Kyle and Arora, Shane and Bhagia, Akshita and Gu, Yuling and Huang, Shengyi and Jordan, Matt and Lambert, Nathan and Schwenk, Dustin and Tafjord, Oyvind and Anderson, Taira and Atkinson, David and Brahman, Faeze and Clark, Christopher and Dasigi, Pradeep and Dziri, Nouha and Ettinger, Allyson and Guerquin, Michal and Heineman, David and Ivison, Hamish and Koh, Pang Wei and Liu, Jiacheng and Malik, Saumya and Merrill, William and Miranda, Lester James V. and Morrison, Jacob and Murray, Tyler and Nam, Crystal and Poznanski, Jake and Pyatkin, Valentina and Rangapur, Aman and Schmitz, Michael and Skjonsberg, Sam and Wadden, David and Wilhelm, Christopher and Wilson, Michael and Zettlemoyer, Luke and Farhadi, Ali and Smith, Noah A. and Hajishirzi, Hannaneh},
+  year          = {2024},
+  eprint        = {2501.00656},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2501.00656}
+}
+
+% Official: DOI 10.1038/s41467-021-26196-w (registration metadata via doi.org).
+@article{ten2021humans,
+  title     = {Humans monitor learning progress in curiosity-driven exploration},
+  author    = {Ten, Alexandr and Kaushik, Pramod and Oudeyer, Pierre-Yves and Gottlieb, Jacqueline},
+  journal   = {Nature Communications},
+  volume    = {12},
+  number    = {1},
+  year      = {2021},
+  month     = oct,
+  publisher = {Springer Science and Business Media LLC},
+  doi       = {10.1038/s41467-021-26196-w}
+}
+
+% =============================================================== Named in docs/RESULTS.md
+
+% Official: ICLR 2022 virtual site (https://iclr.cc/virtual/2022/poster/6319, which links
+% https://openreview.net/forum?id=nZeVKeeFYf9); authors from the arXiv record 2106.09685.
+@inproceedings{hu2022lora,
+  title     = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  author    = {Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2022},
+  url       = {https://openreview.net/forum?id=nZeVKeeFYf9}
+}
+
+% Official: arXiv record 2110.14168 (GSM8K).
+@misc{cobbe2021gsm8k,
+  title         = {Training Verifiers to Solve Math Word Problems},
+  author        = {Cobbe, Karl and Kosaraju, Vineet and Bavarian, Mohammad and Chen, Mark and Jun, Heewoo and Kaiser, Lukasz and Plappert, Matthias and Tworek, Jerry and Hilton, Jacob and Nakano, Reiichiro and Hesse, Christopher and Schulman, John},
+  year          = {2021},
+  eprint        = {2110.14168},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2110.14168}
+}
+
+% Official: arXiv record 2311.07911 (IFEval).
+@misc{zhou2023ifeval,
+  title         = {Instruction-Following Evaluation for Large Language Models},
+  author        = {Zhou, Jeffrey and Lu, Tianjian and Mishra, Swaroop and Brahma, Siddhartha and Basu, Sujoy and Luan, Yi and Zhou, Denny and Hou, Le},
+  year          = {2023},
+  eprint        = {2311.07911},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2311.07911}
+}
+
+% Official: DOI 10.1145/3600006.3613165 (registration metadata via doi.org; vLLM).
+@inproceedings{kwon2023vllm,
+  title     = {Efficient Memory Management for Large Language Model Serving with {PagedAttention}},
+  author    = {Kwon, Woosuk and Li, Zhuohan and Zhuang, Siyuan and Sheng, Ying and Zheng, Lianmin and Yu, Cody Hao and Gonzalez, Joseph and Zhang, Hao and Stoica, Ion},
+  booktitle = {Proceedings of the 29th Symposium on Operating Systems Principles},
+  series    = {SOSP '23},
+  pages     = {611--626},
+  year      = {2023},
+  month     = oct,
+  publisher = {ACM},
+  doi       = {10.1145/3600006.3613165}
+}
+
+% Official: Cerebras blog post, which gives this citation
+% (https://cerebras.ai/blog/slimpajama-a-627b-token-cleaned-and-deduplicated-version-of-redpajama).
+@misc{soboleva2023slimpajama,
+  author       = {Soboleva, Daria and Al-Khateeb, Faisal and Myers, Robert and Steeves, Jacob R and Hestness, Joel and Dey, Nolan},
+  title        = {{SlimPajama: A 627B token cleaned and deduplicated version of RedPajama}},
+  month        = jun,
+  year         = {2023},
+  howpublished = {\url{https://cerebras.ai/blog/slimpajama-a-627b-token-cleaned-and-deduplicated-version-of-redpajama}},
+  url          = {https://huggingface.co/datasets/cerebras/SlimPajama-627B}
+}
+
+% Official: Hugging Face dataset page (https://huggingface.co/datasets/DKYoon/SlimPajama-6B; created
+% Aug 21, 2023): the 6B-token SlimPajama sample Part 1 trains on.
+% TODO: the uploader's full name (only the account name "DKYoon" is shown); check before citing.
+@misc{slimpajama6b,
+  author       = {{DKYoon}},
+  title        = {{SlimPajama-6B}},
+  year         = {2023},
+  howpublished = {Hugging Face dataset},
+  url          = {https://huggingface.co/datasets/DKYoon/SlimPajama-6B}
+}
+
+% Official: GitHub repository (https://github.com/karpathy/nanoGPT; created Dec 28, 2022).
+@misc{karpathy2022nanogpt,
+  author       = {Karpathy, Andrej},
+  title        = {{nanoGPT}},
+  year         = {2022},
+  howpublished = {GitHub repository},
+  url          = {https://github.com/karpathy/nanoGPT}
+}
+
+% Official: DOI 10.1137/S0097539701398375 (registration metadata via doi.org). The Exp3 family of
+% bandit algorithms, which includes Exp3.S, the bandit in Part 1's curriculum (Graves et al. 2017).
+@article{auer2002nonstochastic,
+  title     = {The Nonstochastic Multiarmed Bandit Problem},
+  author    = {Auer, Peter and Cesa-Bianchi, Nicol{\`o} and Freund, Yoav and Schapire, Robert E.},
+  journal   = {SIAM Journal on Computing},
+  volume    = {32},
+  number    = {1},
+  pages     = {48--77},
+  year      = {2002},
+  publisher = {Society for Industrial and Applied Mathematics},
+  doi       = {10.1137/S0097539701398375}
+}

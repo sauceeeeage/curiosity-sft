@@ -20,7 +20,7 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 - **No curiosity measure beats random sampling at equal compute** [pre-set].
   - RAND has the lowest held-out loss on every seed: every one of the 9 other methods is worse on 3/3 seeds.
   - The best measure, WC-Count, is +0.0012 behind RAND (0.8586 vs 0.8574). It stays behind on 5/5 seeds when seeds 3–4 are added (+0.0016).
-  - For scale, 5× more data (FULL) lowers the loss by 0.032.
+  - For scale, 5× more data (FULL, one seed) lowers the loss by 0.032 (0.031 against RAND on the same seed). **For the best selectors, the gaps to RAND (0.0010–0.0016) are 20–30× smaller than the effect of 5× more data; for the worst, 2–7×** (LP-rel and LP-abs ≈ 0.004, MID-PPL 0.017; `results/paper/f1_final_vs_rand.csv`).
   - Sources: `results/exp1a/tables.md`, F1 [`figures/exp1a_f1_target_loss.pdf`](../figures/exp1a_f1_target_loss.pdf), runs `runs/20261203_exp1a_*`.
 - **Weight-change and reference-based measures tie the simple baselines; learning-progress measures are clearly worse.**
   - WC-Count 0.8586, WC-Adam 0.8589 and GOLD-ref 0.8590 are level with UNIF (0.8584) and HIGH-LOSS (0.8587).
@@ -174,10 +174,15 @@ Unlabelled numbers are the pre-set primary metric or plain descriptions of what 
 ## Human-likeness and GOLD-self (log-only analyses, appendix; decision 37.3; added Dec 5)
 
 Sources: `scripts/human_likeness.py` → `results/human_likeness/tables.md`; definitions fixed before computing.
-- **Only the learning-progress measures lose interest in clusters whose loss plateaus, and for them it is built into the score.** Boredom index (share change of plateaued clusters minus the others', percentage points): LP-rel −1.38 and LP-abs −0.79 (3/3 seeds each); GOLD-ref −0.09 (3/3, but within RAND's seed spread of −0.14 to +0.23); the weight-change measures +0.11 to +0.13.
-- **The REPEAT contrast in F2:** LP-rel's REPEAT probe loss keeps falling by 13–41% per round (0.674 → 0.069), so memorizing the duplicates looks like steady progress, and LP-rel keeps about 6% of its data on them. GOLD-ref drops REPEAT (4.9% → 1.2–1.5%) in the round its loss falls below AI2-SFT's floor (0.346 vs 0.391).
+- **No measure shows boredom beyond what's built into its score.** Boredom index (how much a cluster's share changes after its probe loss plateaus, minus the other clusters' change, in percentage points; negative = loses interest):
+  - LP-rel −1.38 and LP-abs −0.79 (3/3 seeds each). Their scores *are* the loss drop, so this is built in.
+  - GOLD-ref −0.09 (3/3), but within RAND's seed spread (−0.14 to +0.23).
+  - The weight-change measures +0.11 to +0.13: the other way.
+- **Memorizing duplicates looks like steady progress to LP-rel.** Its REPEAT probe loss keeps falling by 13–41% per round (0.674 → 0.069), so REPEAT never plateaus for it, and LP-rel keeps about 6% of its data there.
+- **GOLD-ref dropping REPEAT is a specific case caused by its reference floor, not general boredom.** REPEAT's share falls from 4.9% to 1.2–1.5% in the round its loss drops below AI2-SFT's floor (0.346 vs 0.391), which sets GOLD-ref's score to zero.
 - **GOLD-self after the fact** (floor from the learner's own loss curve; computed on GOLD-ref's runs): rankings agree only moderately with GOLD-ref's (Spearman +0.40 to +0.50, rounds 4–7). It ranks REPEAT near the top (0.80–0.90 of 1), where GOLD-ref ranks it at the bottom.
-- **[post hoc] On the junk test, GOLD-self would not have been fooled by the mismatched replies:** rank 0.38–0.40, against GOLD-ref's 0.95–0.97 (rounds 4–7; GOLD-ref's own trajectories). So the two floors fail in opposite places: the reference floor on junk the reference model also finds hard, the self floor on duplicates the learner memorizes.
+- **[post hoc] On the junk test, GOLD-self would not have been fooled by the mismatched replies:** rank 0.38–0.40, against GOLD-ref's 0.95–0.97 (rounds 4–7; computed on GOLD-ref's own trajectories, so a live GOLD-self run could differ).
+- **[post hoc] The two floors fail in opposite places.** The reference floor (AI2-SFT) is fooled by junk the reference model also finds hard (mismatched replies, ranked near the top). The self floor (the learner's own curve) is fooled by duplicates the learner memorizes (REPEAT, ranked near the top).
 
 ## Limitations
 
@@ -185,4 +190,4 @@ Sources: `scripts/human_likeness.py` → `results/human_likeness/tables.md`; def
 
 ## Still to come
 
-- M12 approval (paper assets: `docs/reports/M12.md`, `figures/paper/`, `results/tables/`).
+- The paper text (the user), in `paper/main.tex` (skeleton, figures, Table 1 and appendix in place; `scripts/build_paper.py`).
