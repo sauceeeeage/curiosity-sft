@@ -1,0 +1,39 @@
+exp,method,seed,cluster,name,size,frac_of_F
+full,full,0,12,real 12,1281,0.9984528847651248
+full,full,0,23,real 23,1441,0.9984528847651248
+full,full,0,1,real 1,1042,0.9997052226792009
+full,full,0,2,real 2,1716,0.9997052226792009
+full,full,0,3,real 3,1076,0.9997052226792009
+full,full,0,5,real 5,1713,0.9997052226792009
+full,full,0,7,real 7,875,0.9997052226792009
+full,full,0,8,real 8,1486,0.9997052226792009
+full,full,0,9,real 9,874,0.9997052226792009
+full,full,0,16,real 16,1316,0.9997052226792009
+full,full,0,17,real 17,2084,0.9997052226792009
+full,full,0,18,real 18,1857,0.9997052226792009
+full,full,0,19,real 19,865,0.9997052226792009
+full,full,0,20,real 20,1990,0.9997052226792009
+full,full,0,24,real 24,2422,0.9997052226792009
+full,full,0,25,real 25,1243,0.9997052226792009
+full,full,0,27,real 27,1496,0.9997052226792009
+full,full,0,28,real 28,1972,0.9997052226792009
+full,full,0,29,real 29,1779,0.9997052226792009
+full,full,0,31,real 31,1400,0.9997052226792009
+full,full,0,0,real 0,1867,1.0
+full,full,0,4,real 4,1620,1.0
+full,full,0,6,real 6,1153,1.0
+full,full,0,10,real 10,1413,1.0
+full,full,0,11,real 11,1795,1.0
+full,full,0,13,real 13,2080,1.0
+full,full,0,14,real 14,1631,1.0
+full,full,0,15,real 15,1328,1.0
+full,full,0,21,real 21,1663,1.0
+full,full,0,22,real 22,1153,1.0
+full,full,0,26,real 26,938,1.0
+full,full,0,30,real 30,1431,1.0
+full,full,0,32,NOISE,1000,1.0
+full,full,0,33,REPEAT,1000,1.0
+mvp-diag,lp-rel,0,17,REPEAT,200,0.5047219017088439
+mvp-diag,lp-rel,0,16,NOISE,200,0.9868210699983815
+tau-sens0.25,wc-count,0,7,real 7,875,0.9293573250032351
+tau-sens0.25,wc-count,1,7,real 7,875,0.9523100921637584

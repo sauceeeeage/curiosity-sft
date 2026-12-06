@@ -1,0 +1,11 @@
+method,seed,dir,adapter,adapter_kept,target_loss,macro
+rand,5,runs/20261206_exp1a_rand_s5,runs/20261206_exp1a_rand_s5/final,True,0.8572370724547668,0.9350430142452306
+rand,6,runs/20261206_exp1a_rand_s6,runs/20261206_exp1a_rand_s6/final,True,0.8569851052262567,0.9346429353947248
+rand,7,runs/20261206_exp1a_rand_s7,runs/20261206_exp1a_rand_s7/final,True,0.8574607183663858,0.9367183687774256
+rand,8,runs/20261206_exp1a_rand_s8,runs/20261206_exp1a_rand_s8/final,True,0.8572737777022854,0.935811373956636
+rand,9,runs/20261206_exp1a_rand_s9,runs/20261206_exp1a_rand_s9/final,True,0.8572364414914893,0.9361584834248254
+t-learn,5,runs/20261206_exp3_t-learn_s5,runs/20261206_exp3_t-learn_s5/final,True,0.8573904271399387,0.9323350130140942
+t-learn,6,runs/20261206_exp3_t-learn_s6,runs/20261206_exp3_t-learn_s6/final,True,0.8583381300279703,0.9333858397961752
+t-learn,7,runs/20261206_exp3_t-learn_s7,runs/20261206_exp3_t-learn_s7/final,True,0.8571655350719053,0.9318407668693283
+t-learn,8,runs/20261206_exp3_t-learn_s8,runs/20261206_exp3_t-learn_s8/final,True,0.8575103645140114,0.9324616533770265
+t-learn,9,runs/20261206_exp3_t-learn_s9,runs/20261206_exp3_t-learn_s9/final,True,0.8570405494460442,0.9320387179368207
