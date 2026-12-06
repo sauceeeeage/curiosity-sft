@@ -301,3 +301,35 @@ loop takes are logging only, so the charged overhead is ~0.
   `configs/fu-junk20/pretrain-t-s0..4.yaml`, written by `scripts/followup_configs.py`. They copy every
   shared setting from `configs/exp1a/rand.yaml` or `configs/junk20/rand.yaml` (LR, budget F, rounds,
   τ, ε, evaluation); a test checks this.
+
+## Low-priority check: could the sandbox timeout have rejected correct code? (CPU, read-only)
+
+Asked after the outage: the fresh sets' KodCode filter showed that the sandbox's 10-s timeout can
+depend on machine load. Could the same timeout have rejected correct code in the solve-rate checks or
+the pass-rate evals? `scripts/followup_sandbox_timeouts.py` re-ran the logged code in the sandbox,
+niced, beside the running queue; it changed nothing. Files: `results/followups/sandbox_timeouts*.{md,csv}`.
+
+- **KodCode held-out pass-rate eval** (200 problems, every run):
+  - 222 timeouts in 29,394 item checks across 163 runs (0.76%), from 16 distinct problems; some time out
+    in most runs.
+  - 220 of them were re-run 3 times at the same 10 s, and all 660 re-runs timed out again.
+  - Up to 3 replies per problem (32 replies, 14 problems) were also re-run with a 60-s limit: 30 still
+    time out, and 2 finish in 11 s and 20 s but fail their tests. None passes.
+  - The 2 replies not found are from two MVP runs on Dec 2 that kept no generations file; neither is in a
+    main comparison.
+  - HumanEval+ and MBPP+ ran only in the finalist evals (10 items each here) and had no timeouts.
+- **Exp 1b solve-rate checks** (LP-solve and GOLD-solve, code probes):
+  - All 2,253 failed code replies in the 6 runs were re-run at 10 s. None passes now: 1,526 fail,
+    726 error and 1 times out.
+  - Only 1 re-run took more than 5 s.
+- **When the checks ran:**
+  - The solve checks and evals run inside each run's own process while its training is paused, and the
+    queues run one GPU job at a time, so a run's sandbox checks never overlapped its own training.
+  - The one known overlap with other heavy CPU work is this afternoon's fresh-set build (15:22–15:34),
+    which ran beside RAND at 0.5F seed 0 (eval near 15:30). That run's KodCode eval logged no timeouts
+    (`results/followups/sandbox_timeouts_eval.csv` has none from it).
+- **Reading:** no sign that the timeout rejected correct model code in the evals or the solve-rate
+  checks. Those timeouts are code that is genuinely slow or never finishes.
+  - Where the timeout does matter is the data filters, which run *reference* solutions: the pool's and
+    the fresh sets' KodCode filters, and the held-out KodCode problems. There, load can change which
+    problems get in, as the fresh-set rebuild showed. That is covered by the reproducibility note.
