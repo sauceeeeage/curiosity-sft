@@ -302,6 +302,126 @@ loop takes are logging only, so the charged overhead is ~0.
   shared setting from `configs/exp1a/rand.yaml` or `configs/junk20/rand.yaml` (LR, budget F, rounds,
   τ, ε, evaluation); a test checks this.
 
+
+### P3. Which clusters does T-LEARN over-weight? (CPU, logged numbers)
+
+`scripts/followup_p3_overweight.py` → `results/followups/p3_overweight.{md,csv}` (full 34-cluster table).
+
+**Definitions, fixed before looking.**
+- **Training share:** a cluster's share of all examples a run trained on (`selection.jsonl`). Main pool,
+  seeds 0–4.
+- **Over-weighted:** T-LEARN's mean share is at least 1.5× the reference's; under-weighted: at most
+  1/1.5.
+- **Same across seeds:** in how many of the 5 seeds the same-seed ratio is ≥ 1.5. Also, how well the
+  seeds agree on the per-cluster ratios: the mean pairwise rank correlation (Spearman) across the 34
+  clusters.
+- **Small:** the 11 real clusters with the smallest pool share, as in last night's analysis C.
+- **Contribution of a cluster to the cluster-balanced gain:** its loss gap to RAND divided by 32. The
+  32 contributions add up to the cluster-balanced gap.
+
+**Against RAND: six over-weighted clusters, the same ones in every seed.**
+
+| Cluster | Pool share | Small | RAND | T-LEARN | × RAND (seeds ≥ 1.5×) | Gap, old set | Gap, balanced set | About |
+|---|---|---|---|---|---|---|---|---|
+| 7 | 1.8% | yes | 1.7% | 5.8% | 3.34 (5/5) | −0.024 | −0.024 | medical, scientific and AI-domain tasks (classification, abstract writing, question generation) |
+| 3 | 2.2% | yes | 2.1% | 4.9% | 2.26 (5/5) | −0.020 | −0.032 | does a premise entail a hypothesis (natural-language inference) |
+| 9 | 1.7% | yes | 1.7% | 3.0% | 1.75 (5/5) | −0.009 | −0.007 | SQL databases and queries |
+| 2 | 3.4% | | 3.5% | 6.0% | 1.74 (5/5) | −0.008 | −0.004 | classifying language, translating, judging sentence validity (FLAN-style tasks) |
+| 14 | 3.3% | | 3.2% | 5.3% | 1.65 (5/5) | −0.009 | −0.011 | general-information questions (history, society, education) |
+| 1 | 2.1% | yes | 2.0% | 3.3% | 1.62 (4/5) | +0.001 | −0.001 | everyday word problems (nutrition, distribution, yields) |
+
+- **Same across seeds:** yes.
+  - Five of the six reach 1.5× in all 5 seeds; cluster 1 in 4 of 5.
+  - The seeds agree closely on which clusters get more and which less: a mean rank correlation of 0.89
+    across the 34 clusters.
+  - Two more small clusters sit just under the threshold and also gain a lot: 12 (1.43×, −0.017 on the
+    old set) and 22 (1.38×, −0.011).
+- **What they are about:** mostly short NLP-style tasks. These are classification, inference, extraction
+  and question generation, plus SQL and general questions. The sample prompts in the results file show
+  the FLAN-style "task definition" format.
+- **Under-weighted** (at most 1/1.5 of RAND's share): seven clusters, almost all mathematical:
+  - algebra and calculus (16);
+  - mixed math and logic (31);
+  - geometry and design problems (11);
+  - optimization and budget problems (18);
+  - probability and statistics (20);
+  - scheduling and cost arithmetic (8);
+  - "diverse tasks testing language, structure and formatting" (17).
+
+  Only one of them (16) is small. Their losses get a little worse, by +0.001 to +0.009 each; together
+  that is +0.0008 of the cluster-balanced gap on the old set, and +0.0007 on the balanced set.
+- **Are they the small clusters behind the cluster-balanced gain?** Largely, yes.
+  - Four of the six over-weighted clusters are small.
+  - Together, the six contribute −0.0022 of T-LEARN's −0.0030 cluster-balanced gap on the old set,
+    and −0.0025 of −0.0032 on the fresh balanced set.
+  - The two biggest single gains are both small clusters, 7 and 3. Their gains hold on the fresh
+    balanced set (−0.024 and −0.032), where each cluster has 100 test examples instead of 37 and 45.
+- **Against WC-Count: nothing differs.**
+  - No cluster gets 1.5× WC-Count's share; T-LEARN's shares are 0.81–1.28× WC-Count's.
+  - The seeds' ratios agree poorly (0.33), as expected when the ratios are all near 1, i.e. mostly noise.
+  - So T-LEARN's mix is essentially WC-Count's mix, and its examples are just as short (434.5 vs
+    433.6 tokens; RAND: 483.8). On the old set, its larger cluster-balanced gain (−0.0030 vs WC-Count's
+    −0.0009) therefore can't come from the mix or the length.
+  - What differs is the amount of training: T-LEARN trains on 12% more examples (10,592 vs 9,476),
+    because its measuring costs 4.75% of F instead of WC-Count's 15.0% (`results/followups/per_run.csv`).
+  - Against RAND, both the mix and the length differ; items 4 (MIX-T, the mix alone) and 5 (RAND-short,
+    the length alone) test them.
+
+
+## Results so far (written while the queue runs; the final write-up comes when the batch is done)
+
+### Item 1. T-LEARN vs RAND on the fresh sets: the pre-set confirmation
+
+**Pre-set rule:** T-LEARN beats RAND on the cluster-balanced loss if it is lower on all 5 new seeds (5–9),
+on the balanced set. **Result: lower on 5/5, mean −0.0040** (per seed −0.0038, −0.0022, −0.0052,
+−0.0035, −0.0052). **T-LEARN beats RAND on the cluster-balanced loss.**
+
+| Seeds | Cluster-balanced, balanced set (primary) | Cluster-balanced, fresh natural-mix | Cluster-balanced, old set | Main, fresh natural-mix (primary) | Main, old set |
+|---|---|---|---|---|---|
+| 5–9 (new) | −0.0040 (5/5 lower) | −0.0037 (5/5) | −0.0033 (5/5) | −0.0000 (3/5) | +0.0003 (2/5) |
+| 0–4 (already seen) | −0.0032 (5/5) | −0.0033 (5/5) | −0.0030 (5/5) | +0.0000 (3/5) | +0.0000 (3/5) |
+
+- **Main loss:** no difference, on either set.
+- **Robustness check:** item 1R (the same 20 adapters on the rebuilt sets) is still queued. Per the rule
+  fixed at 18:05, if the verdict differs there, both are reported and the result is called fragile.
+- **Per-seed table:** `results/followups/item1_per_seed.csv`. Full tables: `results/followups/results.md`.
+
+**Draft figure:** `figures/appendix/followups_tlearn_confirm_draft.{pdf,png}` (`scripts/followup_fig_confirm.py`;
+numbers in `results/followups/fig_confirm_data.csv`).
+- **What it shows:** the per-seed T-LEARN − RAND gap at column width, with the cluster-balanced loss on top
+  and the main loss below.
+- **Sets:** seeds 0–4 on the old held-out set (hollow markers, exploratory); seeds 5–9 on the fresh sets
+  (filled markers, the pre-set confirmation: balanced set for the cluster-balanced loss, natural-mix set for
+  the main loss).
+- **Marks:** each group's mean is drawn, with its count of seeds below zero.
+- It is a draft, to be finalized after items 4 and 5.
+
+### Item 6. RAND at 0.5F and the equivalent-data view
+
+- **RAND at 0.5F**, seeds 0–2: 564–592 s per run. Main loss on the old set 0.8696 (RAND at F: 0.8573).
+- **Analysis B, redone** with three anchors (`results/followups/equiv_data.md`).
+  - **Doubling rates agree.** The change per doubling between 0.5F and F is 0.90× the one between F and 5F
+    on the main loss, and 0.98× on the cluster-balanced loss. On the fresh sets: 0.91 and 0.98.
+  - So the "fixed change per doubling" assumption holds well over 0.5F–5F.
+  - **Conversions barely move:** every method except MID-PPL now converts inside the anchors, and the
+    values shift by at most 0.04×F from last night's two-anchor numbers.
+- **T-LEARN's cluster-balanced gain as equivalent data, on the balanced set** (`scripts/followup_equiv_tlearn.py`
+  → `results/followups/equiv_tlearn.md`):
+  - The gain is a lower loss than RAND's, so it converts to more than F, where the F-to-5F segment applies.
+    The new anchor enters through the change per doubling, so all three choices are reported:
+    - F→5F: 0.0173;
+    - 0.5F→F, paired seeds 0–2: 0.0165;
+    - a line through all three anchors: 0.0170.
+
+| Seeds | Gap | Equivalent data (F→5F) | (0.5F→F) | (line) | Seed range |
+|---|---|---|---|---|---|
+| 5–9 (confirmation) | −0.0040 | 1.17×F | 1.18×F | 1.18×F | 1.09–1.23×F |
+| 0–4 (already seen) | −0.0032 | 1.14×F | 1.14×F | 1.14×F | 1.05–1.26×F |
+
+  - **Reading:** at the same compute, T-LEARN's cluster-balanced loss matches RAND trained on about 17%
+    more data. That holds whichever slope is used.
+  - On the main loss its gap is worth exactly 1.00×F (seed range 0.93–1.04×F): no gain.
+
 ## Low-priority check: could the sandbox timeout have rejected correct code? (CPU, read-only)
 
 Asked after the outage: the fresh sets' KodCode filter showed that the sandbox's 10-s timeout can

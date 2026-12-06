@@ -1,0 +1,11 @@
+seed,group,cb_set,main_set,cb_gap,main_gap
+0,exploratory,old held-out,old held-out,-0.002004337471710693,-3.0084067010771598e-05
+1,exploratory,old held-out,old held-out,-0.004766614006463499,-0.0011865026646415977
+2,exploratory,old held-out,old held-out,-0.0029707939056445865,-3.15504260649524e-05
+3,exploratory,old held-out,old held-out,-0.0025668027433777274,0.00044729245327601586
+4,exploratory,old held-out,old held-out,-0.0027482336596895696,0.0009542861328223351
+5,confirmation,balanced,fresh natural,-0.00381357244210212,-0.00020845501360777785
+6,confirmation,balanced,fresh natural,-0.0021791700044676565,0.0014077164830995637
+7,confirmation,balanced,fresh natural,-0.0051693405922275115,-0.0008344114678334735
+8,confirmation,balanced,fresh natural,-0.0034858429478440422,0.0003229889781486417
+9,confirmation,balanced,fresh natural,-0.005226273407733628,-0.0008946986929078138

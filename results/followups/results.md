@@ -26,7 +26,20 @@ Pre-set rule: T-LEARN beats RAND on the cluster-balanced loss if lower on all 5 
 
 ## Item 2. PRETRAIN-T, main pool, seeds 5–9
 
-No finished runs.
+Runs: 2 (seeds 5,6); charged overhead 0.00%; examples trained 11082 (RAND 9980, T-LEARN 10576); mean tokens per example 436.0 (RAND 484.1, T-LEARN 434.9).
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| PRETRAIN-T − RAND | main loss, fresh natural-mix set (primary) | – | 0/0 | – |  | only 0/5 seeds scored: nothing declared |
+| PRETRAIN-T − RAND | main loss, old held-out set | 5,6 | 2/2 | −0.0011 | −0.0014, −0.0007 | comparison only |
+| PRETRAIN-T − RAND | cluster-balanced loss, balanced set (primary) | – | 0/0 | – |  | only 0/5 seeds scored: nothing declared |
+| PRETRAIN-T − RAND | cluster-balanced loss, fresh natural-mix set | – | 0/0 | – |  | comparison only |
+| PRETRAIN-T − RAND | cluster-balanced loss, old held-out set | 5,6 | 2/2 | −0.0030 | −0.0037, −0.0023 | comparison only |
+| PRETRAIN-T − T-LEARN | main loss, fresh natural-mix set (primary) | – | 0/0 | – |  | comparison only |
+| PRETRAIN-T − T-LEARN | main loss, old held-out set | 5,6 | 2/2 | −0.0018 | −0.0016, −0.0021 | comparison only |
+| PRETRAIN-T − T-LEARN | cluster-balanced loss, balanced set (primary) | – | 0/0 | – |  | comparison only |
+| PRETRAIN-T − T-LEARN | cluster-balanced loss, fresh natural-mix set | – | 0/0 | – |  | comparison only |
+| PRETRAIN-T − T-LEARN | cluster-balanced loss, old held-out set | 5,6 | 2/2 | −0.0010 | −0.0010, −0.0011 | comparison only |
 
 ## Item 4. MIX-T, main pool, seeds 5–9
 
