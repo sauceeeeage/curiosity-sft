@@ -34,6 +34,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M8 Joint | **approved** Dec 5 (decision 36.1); tagged `m8`; report `docs/reports/M8.md` (wording of the cross-part observations revised, decision 36.3). LP-abs order replay (decision 35.5) report `docs/reports/lpabs_order_replay.md` **approved** (decision 36.2). 12 runs, no failures: phase 1 (seed 1337) Dec 4 16:35–20:12; phase 2 (seed 1338) 21:15–00:44; J2 control (natural without noise, seeds 1337 and 1338, decision 35.3) Dec 5 00:44–02:28; ≈ 8.8 GPU-h. **J1(a) gate** [pre-set]: step-0 PASS (10.723997 vs 10.724002); final macro PASS at the edge (4.1967 vs their unrounded 4.2465, −0.0499); same-batch training losses agree to within 5e-5 for steps 0–3, then drift gradually and change sign (numerical drift L4 vs 4090, not a setup difference); natural vs their L4 natural +0.060 (not a gate). **J1** (macro; which domains = shuffled pg counts − natural, which order = pg's order − shuffled): seed 1337 +0.360 / +0.177, seed 1338 +0.664 / +0.023; pg's gap to natural is mostly which domains (84% on average). **J2:** noise costs natural +0.364 / +0.469 macro (same seed); pg + noise +0.36 / +0.35 vs its no-noise sequence; pg's noise picks front-loaded (13–17% of the first 200 steps). Tables `scripts/m8_results.py` → `results/joint/`; figure `figures/m8_j1_per_domain.pdf`. Setup: local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled; commit 9fc0876 adds the control as `PHASE=3`), own uv env (approved packages only); teammate agreed (decision 33.8); we run J1 and J2 (decisions 31.2, 32.5–32.10) |
 | M12 Paper assets | **approved** (decision 38), tagged `m12` (`docs/reports/M12.md`); paper fixes per decision 39 (report §8). Proposal approved with changes (decision 37). Main figures F1–F4 at exact AAAI sizes and Table 1 (`scripts/paper_figures.py` → `figures/paper/`, `results/paper/`, `results/tables/table1.tex`); appendix figures (A1–A9) and 31 appendix tables (`scripts/appendix_tables.py` → `results/tables/appendix/`); boredom check, GOLD-self after the fact and its junk-test table (`scripts/human_likeness.py` → `results/human_likeness/`, ≈ 25 min CPU). Figure text 8 pt everywhere (`style.py`). pytest 142 passed, 24 skipped (GPU). **Approved** Dec 5 (decision 38); tagged `m12`. Decision 38 follow-ups **done** Dec 5 (M12 report §7): F3-wide, F1-alt, A4 cluster table (2 parts), appendix table sizes re-measured with `aaai2027.sty`, RESULTS wording, paper skeleton in `paper/` (AuthorKit27; builds with no errors via `scripts/build_paper.py`; `references.bib` 27 entries, 1 TODO) |
 | Overnight Dec 6: follow-ups after Exp 3 (decision 40) | **done, for review** (Dec 6 05:18–09:54, unattended); report `docs/reports/overnight_2026-12-06.md`; 21 GPU runs, no failures (≈ 4.6 GPU-h); all exploratory. **Junk test with T-LEARN** [pre-set]: beats RAND (5/5, −0.0032) and UNIF (5/5, −0.0017); lower than WC-Count 5/5 (−0.0026); post-hoc diagnostic: its teacher under-predicts the mismatched-reply clusters (rank 0.21 vs WC-Count's 0.73) and rarely re-measures them, so the gain is a prediction error, not junk detection. **Main pool RAND/T-LEARN seeds 5–9:** 5 complete pairs, adapters kept; old held-out scores only (secondary, no conclusion; primary = fresh test set). **CPU analyses** (`results/overnight/`): E T-LEARN ablation (pre-set choice: pretrained teacher, no measuring; rank corr. 0.933 vs 0.885), A mid-run gaps, D exhaustion (none in main/junk20 runs), C small clusters, B equivalent data (proposal: RAND at 0.5×F, ≈ 0.5 GPU-h) |
+| Follow-ups Dec 6 afternoon (decision 41) | **in progress** (queue from 15:21, unattended); report `docs/reports/followups_2026-12-06.md`; all exploratory, labeled "follow-ups after Exp 3". **Power outage 16:44** (decisions 41.1–41.3): one run lost and rerun from scratch (PRETRAIN-T main s5); everything else intact; queue made restart-safe and restarted 18:17 |
 
 ## M7 plan
 
@@ -350,6 +351,45 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
     2. **CPU analyses** (E T-LEARN cost and input ablation with a pre-set choice rule; A mid-run gaps; D cluster exhaustion; C small clusters; B gaps as equivalent data). Anything needing a GPU evaluation is listed for the next day.
     3. **No changes to existing methods' code;** new code only for the queue and analyses. Commit, don't push.
     - **Done** Dec 6 05:18–09:54, 21/21 runs. Deviation (noted in the report): T-LEARN needed cluster features for junk20, built on CPU by `scripts/overnight_junk_features.py` with the main pool's rule; `configs/junk20/t-learn.yaml` from the existing generator.
+
+
+## Follow-up batch (Dec 6 afternoon, 2026)
+
+41. From the user (Dec 6, about 15:15; run unattended, labeled "follow-ups after Exp 3", all exploratory; commit, don't push):
+    1. **Prep (CPU):**
+       - P1: fresh test sets from unused Tulu/KodCode data (same filters and decontamination; disjoint from everything; existing centroids): a natural-mix set (2,000) and a balanced companion set (100 per real cluster).
+       - P2: new samplers PRETRAIN-T (the pre-set ablation pick), MIX-T (T-LEARN's average per-cluster mix, fixed) and RAND-short (random, tilted to T-LEARN's mean length), with unit tests.
+       - P3: which clusters T-LEARN over-weights.
+    2. **Scoring, fixed before any fresh-test score was seen:**
+       - Main loss: primary = fresh natural-mix set; secondary = old held-out set.
+       - Cluster-balanced loss: primary = balanced set; also reported on the fresh natural-mix and old sets.
+       - Junk-pool runs: primary = last night's clean held-out loss; secondary = the fresh sets.
+    3. **GPU items in priority order** (one queue, one job at a time, hard timeouts, STOP file, incomplete runs excluded, no changes to existing methods' code):
+       1. RAND/T-LEARN seeds 0–9 on the fresh sets. Pre-set: T-LEARN beats RAND on the cluster-balanced loss if lower on all 5 new seeds.
+       2. PRETRAIN-T, main pool, s5–9 (5/5 rules on both losses vs RAND).
+       3. PRETRAIN-T, junk20, s0–4 (5/5 rule on the clean held-out loss vs RAND).
+       4. MIX-T, s5–9. Same rules; within ±0.0005 of T-LEARN on the cluster-balanced loss → its gain is explained by its mix alone.
+       5. RAND-short, s5–9. Within ±0.0005 of T-LEARN on both losses → its edge is explained by length.
+       6. RAND at 0.5×F, s0–2; analysis B redone with it as a third anchor.
+       7. Score every other saved main-pool adapter on the fresh sets.
+    - Implementation notes:
+      - The new selectors are in a new module, `selectors/followups.py`, plus 3 registry entries; no existing method changed.
+      - "Within ±0.0005" is read as the mean paired difference over seeds 5–9 on the primary set (fixed before scoring).
+41.1 **Power outage, Dec 6 16:44:31** (the machine came back at 16:53).
+   - **Lost:** only the queue's running job, PRETRAIN-T main s5 (85% done). It was moved to `runs/_incomplete_poweroutage/` and rerun from scratch.
+   - **Intact:** git (`fsck` clean, no locks, 4b1765f pushed), the 26 other runs dated today (last night's 21 + this afternoon's), all 121 files written since 14:30, the 24 fresh-set score files, all older run summaries, and the tests (155 passed).
+   - The damage check is at the top of the report.
+41.2 **Fresh test sets after the outage** (the user's decision, Dec 6 18:05):
+   - **Primary:** the original files in `data/fresh_tests/`. They are intact: they match the hashes recorded at 15:34. Their 24 scores are kept.
+   - **Why a rebuild differs:** a same-seed rebuild differs in 3 code clusters (61/2,000 and 123/3,200 examples), because the KodCode sandbox filter's 10-s timeout depends on machine load. That is a property of the build, not outage damage.
+   - **The rebuild:** kept in `data/fresh_tests_rebuild/`. Item 1's 20 adapters are also scored on it (item 1R, after item 5, before item 7), as a robustness check.
+   - **Fixed now:** the originals stay primary whatever the rebuild shows. If item 1's verdict differs on the rebuild, both are reported and the result is called fragile.
+   - **Reproducibility note** (for the paper): the test sets and the main pool are defined by their saved files and example lists, not by rerunning the builders. A fresh rebuild can differ slightly because of the KodCode sandbox's 10-s timeout. Lists and hashes: `results/followups/example_lists/`.
+41.3 **Restart-safe queue** (from 18:17):
+   - A run counts only with a done marker (`DONE.json`), written after the run passes the completeness check and its files are synced to disk (temporary file, then rename).
+   - On restart, runs without a valid marker are moved to `runs/_incomplete/` and rerun from scratch with the same seed, never resumed from a checkpoint.
+   - Score files are written durably and count only if they match their per-example arrays.
+   - Tested with a real kill and restart (`tests/test_followup_queue.py`).
 
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 

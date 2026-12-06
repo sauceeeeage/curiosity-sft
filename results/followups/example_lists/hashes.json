@@ -1,0 +1,14 @@
+{
+ "what": "SHA-1 of the data files that define the test sets and the main pool; scripts/followup_example_lists.py",
+ "sha1": {
+  "data/fresh_tests/fresh_natural.parquet": "352d85dc2b0536580a129816b4772a80fb3c88af",
+  "data/fresh_tests/fresh_balanced.parquet": "f9c8e8e0416dbc12e9074e7f8866b7025e62b546",
+  "data/fresh_tests_rebuild/fresh_natural.parquet": "7bd3de511b68614122d9c90639347e581c1e4860",
+  "data/fresh_tests_rebuild/fresh_balanced.parquet": "1967efc50263a68220bfeec47bdd2a30cf7b8a0d",
+  "data/pools/main/pool.parquet": "56d41738d4e06d83de9e525aaf30568ce9c914ef",
+  "data/pools/main/probes.parquet": "70ee80013f415012fb75d2df55bd6006fdc8f7fe",
+  "data/pools/main/eval.parquet": "ff3cee3f82cf9f6d4caa558f1e759dd37c9d16dd",
+  "data/pools/main/dev.parquet": "ce48bae7b9502a8bc13d56dcae42b06805b4d273",
+  "data/pools/main/kodcode_heldout.parquet": "e6b4941a5895a74877c49b7bb6fd22bf96e706bf"
+ }
+}

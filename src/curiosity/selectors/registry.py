@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from curiosity.selectors.base import Selector
+from curiosity.selectors.followups import MixT, PretrainT, RandShort
 from curiosity.selectors.rand import Rand
 from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, ScoreSelector, WCAdam, WCCount
 from curiosity.selectors.solve import GoldSolve, LPSolve
@@ -38,6 +39,10 @@ def make_selector(method: str, cfg: dict) -> Selector:
     makers["t-llm"] = lambda: TLLM(eps, t["k"], t["shortlist"])
     makers["t-llm-blind"] = lambda: TLLMBlind(eps, t["k"], t["shortlist"])
     makers["t-llm-shuffled"] = lambda: TLLMShuffled(eps, t["k"], t["shortlist"])
+    fu = cfg.get("followup") or {}  # follow-ups after Exp 3 (Dec 6): selectors/followups.py
+    makers["pretrain-t"] = lambda: PretrainT(tau, eps, fu["pretrained_fit"], cfg["pool_dir"])
+    makers["mix-t"] = lambda: MixT(fu["mix_shares"])
+    makers["rand-short"] = lambda: RandShort(fu["length_lambda"])
     for order in ORDERS:  # Exp 2 order replay; `replay.lr` picks source or constant LR
         makers[f"order-{order}"] = (lambda o=order: Replay(o, (cfg.get("replay") or {}).get("lr", "source"),
                                                            cfg["optim"]["warmup_frac"]))
