@@ -75,7 +75,20 @@ def dots(ax, y, vals, color, mean=None, size=10):
     ax.scatter(v, np.full(len(v), y), s=size, color=color, edgecolors="white", linewidths=0.5, zorder=3)
 
 
+def offscale(ax, y, value, xlim, color, marker_size=22, show_value=True):
+    """A value outside the zoomed x axis: a triangle at the axis edge pointing the way it lies, with the
+    value printed next to it (decision 39.2)."""
+    left = value < xlim[0]
+    x = xlim[0] if left else xlim[1]
+    ax.scatter([x], [y], marker="<" if left else ">", s=marker_size, color=color, clip_on=False, zorder=4)
+    if show_value:
+        ax.annotate(f"{value:+.3f}".replace("-", "\u2212"), xy=(x, y), xytext=(6 if left else -6, 0),
+                    textcoords="offset points", va="center", ha="left" if left else "right", fontsize=8, color=style.INK)
+
+
 # ------------------------------------------------------------------------------------------- F1
+F1A_HIDE = ["mid-ppl", "static-e2h"]  # dropped from F1(a) only: their curves stretch the y axis (decision 39.1)
+F1B_XLIM = (-0.0012, 0.0062)          # F1(b) zoom; FULL and MID-PPL are shown as off-scale arrows (decision 39.2)
 def f1():
     plt = style.plt
     runs = [r for r in finished_runs("exp1a") if r["seed"] in SEEDS]
@@ -92,7 +105,7 @@ def f1():
     W, H = style.FULL_W, 2.45
     fig, axes = plt.subplots(1, 2, figsize=(W, H), layout="constrained", gridspec_kw={"width_ratios": [1.0, 1.15]})
     ax = axes[0]
-    for m in EXP1A_ORDER:
+    for m in [x for x in EXP1A_ORDER if x not in F1A_HIDE]:
         st = style.METHOD_STYLE[m]
         g = d[d["method"] == m].groupby("round").agg(x=("frac_budget", "mean"), dy=("diff_vs_rand", "mean"))
         ax.plot(g["x"], g["dy"], color=st["color"], ls=st["ls"], lw=1.1, marker="o", ms=2.2, label=st["label"])
@@ -104,20 +117,29 @@ def f1():
 
     ax = axes[1]
     order = fin.groupby("method")["diff_vs_rand"].mean().sort_values(ascending=False).index.tolist()
+    lo, hi = F1B_XLIM
     for i, m in enumerate(order):
-        dots(ax, i, fin.loc[fin["method"] == m, "diff_vs_rand"], style.METHOD_STYLE[m]["color"])
+        v = fin.loc[fin["method"] == m, "diff_vs_rand"].to_numpy()
+        if lo <= v.min() and v.max() <= hi:
+            dots(ax, i, v, style.METHOD_STYLE[m]["color"])
+        elif v.min() > hi or v.max() < lo:  # the whole method is off the zoomed axis
+            offscale(ax, i, float(v.mean()), F1B_XLIM, style.METHOD_STYLE[m]["color"])
+        else:
+            raise SystemExit(f"F1(b): {m} straddles the zoom edge; widen F1B_XLIM")
     yf = len(order) + 0.4
     fv = float(full["diff_vs_rand"].iloc[0])
-    ax.scatter([fv], [yf], marker="D", s=22, color=style.INK, zorder=3)
-    ax.annotate(f"{fv:+.3f}".replace("-", "\u2212"), xy=(fv, yf), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8)
+    offscale(ax, yf, fv, F1B_XLIM, style.INK, show_value=False)  # its value goes in the row label
+    ax.set_xlim(*F1B_XLIM)
+    ax.set_xticks([0, 0.002, 0.004, 0.006], ["0", "0.002", "0.004", "0.006"])
     ax.axvline(0, color=style.INK, lw=0.9, ls=style.METHOD_STYLE["rand"]["ls"])
     ax.axhline(len(order) - 0.35, color=style.AXIS, lw=0.6)
-    ax.set_yticks(list(range(len(order))) + [yf], [label(m) for m in order] + ["FULL (5× data, 1 seed)"])
+    ax.set_yticks(list(range(len(order))) + [yf],
+                  [label(m) for m in order] + ["FULL (5\u00d7): " + f"{fv:+.3f}".replace("-", "\u2212")])
     ax.set_ylim(-0.6, yf + 0.6)
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("Final target loss minus RAND (right = worse)")
-    ax.set_title("(b) End of run, full held-out set (dots: seeds)", loc="left", pad=3)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncol=5,
+    ax.set_title("(b) End of run, full held-out set", loc="left", pad=3)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncol=8,
                handlelength=1.8, columnspacing=1.2, handletextpad=0.4)
     return save(fig, "F1_exp1a_target_loss", W, H)
 
@@ -284,6 +306,9 @@ F1ALT_GROUPS = [
 ]
 
 
+F1ALT_XLIM = (-0.0016, 0.0118)  # zoomed (decision 39.2): MID-PPL is an off-scale arrow; FULL is noted below the axis
+
+
 def f1_alt():
     """Column-width alternative to F1 (decision 38.4): every Part 2 method's final target loss minus
     RAND (same seed), one dot per seed, grouped by experiment; FULL is noted as off-scale."""
@@ -309,7 +334,13 @@ def f1_alt():
     for gi, (grp, e, methods) in enumerate(F1ALT_GROUPS[::-1]):  # drawn bottom-up
         order = (d[d["group"] == grp].groupby("method")["diff_vs_rand"].mean().sort_values().index.tolist())
         for m in order:
-            dots(ax, y, d.loc[(d["group"] == grp) & (d["method"] == m), "diff_vs_rand"], style.METHOD_STYLE[m]["color"], size=8)
+            v = d.loc[(d["group"] == grp) & (d["method"] == m), "diff_vs_rand"].to_numpy()
+            if F1ALT_XLIM[0] <= v.min() and v.max() <= F1ALT_XLIM[1]:
+                dots(ax, y, v, style.METHOD_STYLE[m]["color"], size=8)
+            elif v.min() > F1ALT_XLIM[1] or v.max() < F1ALT_XLIM[0]:
+                offscale(ax, y, float(v.mean()), F1ALT_XLIM, style.METHOD_STYLE[m]["color"], marker_size=18)
+            else:
+                raise SystemExit(f"F1-alt: {m} straddles the zoom edge; widen F1ALT_XLIM")
             ticks.append(y)
             labels.append(label(m))
             y += 1
@@ -323,8 +354,8 @@ def f1_alt():
     fv = float(full["diff_vs_rand"].iloc[0])
     ax.set_yticks(ticks, labels)
     ax.set_ylim(-0.7, top + 1.0)
-    ax.set_xlim(-0.0025, 0.019)
-    ax.set_xticks([0, 0.01], ["0", "0.01"])
+    ax.set_xlim(*F1ALT_XLIM)
+    ax.set_xticks([0, 0.005, 0.01], ["0", "0.005", "0.010"])
     ax.grid(axis="y", visible=False)
     ax.set_xlabel("Target loss minus RAND (right = worse)\n\u2190 FULL (5\u00d7 data): " + f"{fv:+.3f}".replace("-", "\u2212") + ", off-scale")
     return save(fig, "F1_alt_all_methods", W, H)

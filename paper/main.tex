@@ -7,7 +7,7 @@
 % Build: uv run python scripts/build_paper.py  (pdflatex + bibtex; reports errors).
 % Page rule (decision 38.1): 4 pages of main text; references and the appendix don't count.
 \documentclass[letterpaper]{article} % DO NOT CHANGE THIS
-\usepackage{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[preprint]{aaai2027}  % kit option "preprint": no AAAI copyright line (decision 39.3; not an AAAI publication)
 \usepackage[hyphens]{url}  % DO NOT CHANGE THIS
 \usepackage{graphicx} % DO NOT CHANGE THIS
 \urlstyle{rm} % DO NOT CHANGE THIS
@@ -77,11 +77,13 @@
 % DRAFT CAPTION (numbers: results/paper/f1_final_vs_rand.csv):
 % Exp 1a at equal compute (the budget F includes each method's own selection overhead), seeds 0-2.
 % (a) Target loss minus RAND on a 500-example held-out subset after each scoring round (mean of
-% 3 seeds). (b) Final target loss on the full 2,000-example held-out set minus RAND, same seed;
-% dots are seeds, bars the mean. No method beats RAND on any seed. FULL (one pass over the whole
-% 50k pool, 5x the data; seed 0 only) is 0.031 below RAND: for the best selectors the gaps to RAND
-% (0.0010-0.0016) are 20-30x smaller than that effect; for the worst, 2-7x (LP-rel and LP-abs about
-% 0.004, MID-PPL 0.017).
+% 3 seeds). MID-PPL and STATIC-E2H are left out of (a) because their curves (up to +0.018) would
+% squeeze the others; they are in (b) and Table 1. (b) Final target loss on the full 2,000-example
+% held-out set minus RAND, same seed; dots are seeds, bars the mean; the axis is zoomed, and
+% triangles at its edges mark values off the scale, with their values printed. No method beats
+% RAND on any seed. FULL (one pass over the whole 50k pool, 5x the data; seed 0 only) is 0.031
+% below RAND: for the best selectors the gaps to RAND (0.0010-0.0016) are 20-30x smaller than that
+% effect; for the worst, 2-7x (LP-rel and LP-abs about 0.004, MID-PPL 0.017).
 \caption{[Draft caption in the source.]}
 \label{fig:f1}
 \end{figure*}
@@ -94,7 +96,8 @@
 % Every Part 2 method (LoRA, equal compute): final target loss minus RAND on the same seed (dots:
 % seeds 0-2; bars: means), grouped by experiment: Exp 1a (curiosity measures and baselines), Exp 1b
 % (correctness-based curiosity) and Exp 3 (teachers; T-LLM-SHUFFLED is an ablation). Only T-LEARN
-% and T-EXCESS reach RAND's level. FULL (5x the data, seed 0) is 0.031 below RAND, off the scale.
+% and T-EXCESS reach RAND's level. Zoomed axis: MID-PPL (+0.017) is marked by a triangle at the right
+% edge with its value; FULL (5x the data, seed 0) is 0.031 below RAND, off the scale (noted under the axis).
 \caption{[Draft caption in the source.]}
 \label{fig:f1alt}
 \end{figure}

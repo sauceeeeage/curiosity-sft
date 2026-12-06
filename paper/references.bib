@@ -3,7 +3,7 @@
 % Each entry was checked on Dec 5, 2026 against the official source named in the comment above it
 % (venue proceedings page or BibTeX, DOI registration, arXiv record, or the dataset/code owner's page).
 % Where the official source gave BibTeX, its fields are kept (abstracts and PDF links dropped,
-% non-ASCII letters written as LaTeX accents). Entries that could not be verified carry "TODO".
+% non-ASCII letters written as LaTeX accents). Entries that could not be verified carry "TODO" (none now).
 
 % =============================================================== PLAN §16: related work
 
@@ -309,8 +309,8 @@
 }
 
 % Official: Hugging Face dataset page (https://huggingface.co/datasets/DKYoon/SlimPajama-6B; created
-% Aug 21, 2023): the 6B-token SlimPajama sample Part 1 trains on.
-% TODO: the uploader's full name (only the account name "DKYoon" is shown); check before citing.
+% Aug 21, 2023): the 6B-token SlimPajama sample Part 1 trains on. Author as Hugging Face shows it
+% (the account name "DKYoon"; decision 39.4: no full name guessed).
 @misc{slimpajama6b,
   author       = {{DKYoon}},
   title        = {{SlimPajama-6B}},
@@ -340,4 +340,233 @@
   year      = {2002},
   publisher = {Society for Industrial and Applied Mathematics},
   doi       = {10.1137/S0097539701398375}
+}
+
+% =============================================================== Added Dec 5 (decision 39.4)
+% Each checked against the official source in its comment; all 17 requested papers were verified.
+
+% ---- Human curiosity
+
+% Official: DOI 10.1371/journal.pone.0036399 (registration metadata via doi.org).
+@article{kidd2012goldilocks,
+  title     = {The Goldilocks Effect: Human Infants Allocate Attention to Visual Sequences That Are Neither Too Simple Nor Too Complex},
+  author    = {Kidd, Celeste and Piantadosi, Steven T. and Aslin, Richard N.},
+  journal   = {PLoS ONE},
+  volume    = {7},
+  number    = {5},
+  pages     = {e36399},
+  year      = {2012},
+  publisher = {Public Library of Science},
+  doi       = {10.1371/journal.pone.0036399}
+}
+
+% Official: DOI 10.1109/TEVC.2006.890271 (registration metadata via doi.org; the second author's
+% name arrived as "Frdric" and is written Fr\'ed\'eric here).
+@article{oudeyer2007intrinsic,
+  title     = {Intrinsic Motivation Systems for Autonomous Mental Development},
+  author    = {Oudeyer, Pierre-Yves and Kaplan, Fr{\'e}d{\'e}ric and Hafner, Verena V.},
+  journal   = {IEEE Transactions on Evolutionary Computation},
+  volume    = {11},
+  number    = {2},
+  pages     = {265--286},
+  year      = {2007},
+  publisher = {IEEE},
+  doi       = {10.1109/TEVC.2006.890271}
+}
+
+% Official: DOI 10.1016/j.tics.2013.09.001 (registration metadata via doi.org).
+@article{gottlieb2013information,
+  title     = {Information-seeking, curiosity, and attention: computational and neural mechanisms},
+  author    = {Gottlieb, Jacqueline and Oudeyer, Pierre-Yves and Lopes, Manuel and Baranes, Adrien},
+  journal   = {Trends in Cognitive Sciences},
+  volume    = {17},
+  number    = {11},
+  pages     = {585--593},
+  year      = {2013},
+  publisher = {Elsevier},
+  doi       = {10.1016/j.tics.2013.09.001}
+}
+
+% Official: DOI 10.1016/j.neuron.2015.09.010 (registration metadata via doi.org).
+@article{kidd2015psychology,
+  title     = {The Psychology and Neuroscience of Curiosity},
+  author    = {Kidd, Celeste and Hayden, Benjamin Y.},
+  journal   = {Neuron},
+  volume    = {88},
+  number    = {3},
+  pages     = {449--460},
+  year      = {2015},
+  publisher = {Elsevier},
+  doi       = {10.1016/j.neuron.2015.09.010}
+}
+
+% Official: DOI 10.1177/1745691612454304 (registration metadata via doi.org).
+@article{gureckis2012selfdirected,
+  title     = {Self-Directed Learning: A Cognitive and Computational Perspective},
+  author    = {Gureckis, Todd M. and Markant, Douglas B.},
+  journal   = {Perspectives on Psychological Science},
+  volume    = {7},
+  number    = {5},
+  pages     = {464--481},
+  year      = {2012},
+  publisher = {SAGE Publications},
+  doi       = {10.1177/1745691612454304}
+}
+
+% ---- Curiosity and curricula in ML
+
+% Official: DOI 10.1145/1553374.1553380 (registration metadata via doi.org; ICML 2009).
+@inproceedings{bengio2009curriculum,
+  title     = {Curriculum learning},
+  author    = {Bengio, Yoshua and Louradour, J{\'e}r{\^o}me and Collobert, Ronan and Weston, Jason},
+  booktitle = {Proceedings of the 26th Annual International Conference on Machine Learning},
+  series    = {ICML '09},
+  pages     = {41--48},
+  year      = {2009},
+  publisher = {ACM},
+  doi       = {10.1145/1553374.1553380}
+}
+
+% Official: DOI 10.1109/TAMD.2010.2056368 (registration metadata via doi.org).
+@article{schmidhuber2010formal,
+  title     = {Formal Theory of Creativity, Fun, and Intrinsic Motivation (1990--2010)},
+  author    = {Schmidhuber, J{\"u}rgen},
+  journal   = {IEEE Transactions on Autonomous Mental Development},
+  volume    = {2},
+  number    = {3},
+  pages     = {230--247},
+  year      = {2010},
+  publisher = {IEEE},
+  doi       = {10.1109/TAMD.2010.2056368}
+}
+
+% Official: PMLR v70 (https://proceedings.mlr.press/v70/pathak17a.html).
+@inproceedings{pathak2017curiosity,
+  title     = {Curiosity-driven Exploration by Self-supervised Prediction},
+  author    = {Deepak Pathak and Pulkit Agrawal and Alexei A. Efros and Trevor Darrell},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  pages     = {2778--2787},
+  year      = {2017},
+  editor    = {Precup, Doina and Teh, Yee Whye},
+  volume    = {70},
+  series    = {Proceedings of Machine Learning Research},
+  month     = {06--11 Aug},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v70/pathak17a.html}
+}
+
+% Official: ICLR 2019 virtual site (https://iclr.cc/virtual/2019/poster/930, which links
+% https://openreview.net/forum?id=rJNwDjAqYX); authors from the arXiv record 1808.04355.
+% The "noisy TV" problem: prediction-based curiosity is drawn to unpredictable noise.
+@inproceedings{burda2019largescale,
+  title     = {Large-Scale Study of Curiosity-Driven Learning},
+  author    = {Burda, Yuri and Edwards, Harri and Pathak, Deepak and Storkey, Amos and Darrell, Trevor and Efros, Alexei A.},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2019},
+  url       = {https://openreview.net/forum?id=rJNwDjAqYX}
+}
+
+% ---- Benchmarks and tools we used
+
+% Official: arXiv record 2107.03374 (HumanEval).
+@misc{chen2021humaneval,
+  title         = {Evaluating Large Language Models Trained on Code},
+  author        = {Chen, Mark and Tworek, Jerry and Jun, Heewoo and Yuan, Qiming and Pinto, Henrique Ponde de Oliveira and Kaplan, Jared and Edwards, Harri and Burda, Yuri and Joseph, Nicholas and Brockman, Greg and Ray, Alex and Puri, Raul and Krueger, Gretchen and Petrov, Michael and Khlaaf, Heidy and Sastry, Girish and Mishkin, Pamela and Chan, Brooke and Gray, Scott and Ryder, Nick and Pavlov, Mikhail and Power, Alethea and Kaiser, Lukasz and Bavarian, Mohammad and Winter, Clemens and Tillet, Philippe and Such, Felipe Petroski and Cummings, Dave and Plappert, Matthias and Chantzis, Fotios and Barnes, Elizabeth and Herbert-Voss, Ariel and Guss, William Hebgen and Nichol, Alex and Paino, Alex and Tezak, Nikolas and Tang, Jie and Babuschkin, Igor and Balaji, Suchir and Jain, Shantanu and Saunders, William and Hesse, Christopher and Carr, Andrew N. and Leike, Jan and Achiam, Josh and Misra, Vedant and Morikawa, Evan and Radford, Alec and Knight, Matthew and Brundage, Miles and Murati, Mira and Mayer, Katie and Welinder, Peter and McGrew, Bob and Amodei, Dario and McCandlish, Sam and Sutskever, Ilya and Zaremba, Wojciech},
+  year          = {2021},
+  eprint        = {2107.03374},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2107.03374}
+}
+
+% Official: arXiv record 2108.07732 (MBPP).
+@misc{austin2021mbpp,
+  title         = {Program Synthesis with Large Language Models},
+  author        = {Austin, Jacob and Odena, Augustus and Nye, Maxwell and Bosma, Maarten and Michalewski, Henryk and Dohan, David and Jiang, Ellen and Cai, Carrie and Terry, Michael and Le, Quoc and Sutton, Charles},
+  year          = {2021},
+  eprint        = {2108.07732},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.PL},
+  url           = {https://arxiv.org/abs/2108.07732}
+}
+
+% Official: NeurIPS 2023 proceedings (BibTeX from
+% https://proceedings.neurips.cc/paper_files/paper/2023/file/43e9d647ccd3e4b7b5baab53f0368686-Bibtex-Conference.bib;
+% the last author's name is in capitals there and written Lingming Zhang here). EvalPlus: HumanEval+, MBPP+.
+@inproceedings{liu2023evalplus,
+  author    = {Liu, Jiawei and Xia, Chunqiu Steven and Wang, Yuyao and Zhang, Lingming},
+  booktitle = {Advances in Neural Information Processing Systems},
+  doi       = {10.52202/075280-0943},
+  editor    = {A. Oh and T. Naumann and A. Globerson and K. Saenko and M. Hardt and S. Levine},
+  pages     = {21558--21572},
+  publisher = {Curran Associates, Inc.},
+  title     = {Is Your Code Generated by {ChatGPT} Really Correct? Rigorous Evaluation of Large Language Models for Code Generation},
+  url       = {https://proceedings.neurips.cc/paper_files/paper/2023/file/43e9d647ccd3e4b7b5baab53f0368686-Paper-Conference.pdf},
+  volume    = {36},
+  year      = {2023}
+}
+
+% Official: NeurIPS 2021 Datasets and Benchmarks proceedings (BibTeX from
+% https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/file/be83ab3ecd0db773eb2dc1b0a17836a1-Bibtex-round2.bib).
+@inproceedings{hendrycks2021math,
+  author    = {Hendrycks, Dan and Burns, Collin and Kadavath, Saurav and Arora, Akul and Basart, Steven and Tang, Eric and Song, Dawn and Steinhardt, Jacob},
+  booktitle = {Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks},
+  editor    = {J. Vanschoren and S. Yeung},
+  title     = {Measuring Mathematical Problem Solving With the {MATH} Dataset},
+  url       = {https://datasets-benchmarks-proceedings.neurips.cc/paper_files/paper/2021/file/be83ab3ecd0db773eb2dc1b0a17836a1-Paper-round2.pdf},
+  volume    = {1},
+  year      = {2021}
+}
+
+% Official: ICLR 2024 proceedings (BibTeX from
+% https://proceedings.iclr.cc/paper_files/paper/2024/file/aca97732e30bcf1303bc22ac3924fd16-Bibtex-Conference.bib).
+% The source of the MATH-500 subset.
+@inproceedings{lightman2024verify,
+  author    = {Lightman, Hunter and Kosaraju, Vineet and Burda, Yuri and Edwards, Harrison and Baker, Bowen and Lee, Teddy and Leike, Jan and Schulman, John and Sutskever, Ilya and Cobbe, Karl},
+  booktitle = {International Conference on Learning Representations},
+  editor    = {B. Kim and Y. Yue and S. Chaudhuri and K. Fragkiadaki and M. Khan and Y. Sun},
+  pages     = {39578--39601},
+  title     = {Let's Verify Step by Step},
+  url       = {https://proceedings.iclr.cc/paper_files/paper/2024/file/aca97732e30bcf1303bc22ac3924fd16-Paper-Conference.pdf},
+  volume    = {2024},
+  year      = {2024}
+}
+
+% Official: ACL Anthology, Findings of NAACL 2025 (https://aclanthology.org/2025.findings-naacl.282.bib).
+@inproceedings{gu2025olmes,
+  title     = {{OLMES}: A Standard for Language Model Evaluations},
+  author    = {Gu, Yuling and Tafjord, Oyvind and Kuehl, Bailey and Haddad, Dany and Dodge, Jesse and Hajishirzi, Hannaneh},
+  editor    = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {NAACL} 2025},
+  month     = apr,
+  year      = {2025},
+  address   = {Albuquerque, New Mexico},
+  publisher = {Association for Computational Linguistics},
+  url       = {https://aclanthology.org/2025.findings-naacl.282/},
+  doi       = {10.18653/v1/2025.findings-naacl.282},
+  pages     = {5020--5048}
+}
+
+% Official: DOI 10.1145/3626772.3657878 (registration metadata via doi.org; SIGIR 2024). The bge
+% embedding models (we use BAAI/bge-small-en-v1.5 to cluster the pool).
+@inproceedings{xiao2024cpack,
+  title     = {C-Pack: Packed Resources For General Chinese Embeddings},
+  author    = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  series    = {SIGIR 2024},
+  pages     = {641--649},
+  year      = {2024},
+  publisher = {ACM},
+  doi       = {10.1145/3626772.3657878}
+}
+
+% Official: ICLR 2022 virtual site (https://iclr.cc/virtual/2022/poster/6210, which links
+% https://openreview.net/forum?id=shpkpVXzo3h); authors from the arXiv record 2110.02861.
+% The 8-bit AdamW used for full fine-tuning (M5).
+@inproceedings{dettmers2022eightbit,
+  title     = {8-bit Optimizers via Block-wise Quantization},
+  author    = {Dettmers, Tim and Lewis, Mike and Shleifer, Sam and Zettlemoyer, Luke},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2022},
+  url       = {https://openreview.net/forum?id=shpkpVXzo3h}
 }
