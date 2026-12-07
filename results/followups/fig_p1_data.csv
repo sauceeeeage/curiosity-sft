@@ -1,0 +1,66 @@
+family,method,seed,gap
+Baselines,unif,0,0.002071250569695815
+Baselines,unif,1,0.0005727078425141752
+Baselines,unif,2,0.0004056718170343254
+Baselines,unif,3,0.0012791170972977772
+Baselines,unif,4,0.0018314945434364516
+Baselines,high-loss,0,0.0019652232847701123
+Baselines,high-loss,1,0.0007898318042453001
+Baselines,high-loss,2,0.0013289012886227303
+Baselines,mid-ppl,0,0.016960613980485872
+Baselines,mid-ppl,1,0.016560171369504273
+Baselines,mid-ppl,2,0.01664400843219882
+Baselines,static-e2h,0,0.004075323053765234
+Baselines,static-e2h,1,0.004207804528217007
+Baselines,static-e2h,2,0.004520176018581679
+Learning progress,lp-rel,0,0.0049950651677138636
+Learning progress,lp-rel,1,0.003963348533831734
+Learning progress,lp-rel,2,0.004017646919702411
+Learning progress,lp-rel,3,0.005341583869596933
+Learning progress,lp-rel,4,0.00532414404399284
+Learning progress,lp-abs,0,0.004607027317480639
+Learning progress,lp-abs,1,0.003570486305264353
+Learning progress,lp-abs,2,0.0038607573754325664
+Partly known,gold-ref,0,0.00231222381813756
+Partly known,gold-ref,1,0.0010877121383154886
+Partly known,gold-ref,2,0.0014930052593780108
+Weight change,wc-count,0,0.0014331528820431538
+Weight change,wc-count,1,0.000829652513187451
+Weight change,wc-count,2,0.0013451916836307865
+Weight change,wc-count,3,0.0016255416969667147
+Weight change,wc-count,4,0.0025663000533058256
+Weight change,wc-adam,0,0.0023431011597326856
+Weight change,wc-adam,1,0.001013336307787882
+Weight change,wc-adam,2,0.0013603991823790684
+Solve rate,lp-solve,0,0.006035424284586366
+Solve rate,lp-solve,1,0.004837452375013651
+Solve rate,lp-solve,2,0.0050577501568555006
+Solve rate,gold-solve,0,0.0031462924215551746
+Solve rate,gold-solve,1,0.0028842920911745784
+Solve rate,gold-solve,2,0.0032774304847006386
+Teachers,t-learn,0,-3.0084067010771598e-05
+Teachers,t-learn,1,-0.0011865026646415977
+Teachers,t-learn,2,-3.15504260649524e-05
+Teachers,t-learn,3,0.00044729245327601586
+Teachers,t-learn,4,0.0009542861328223351
+Teachers,t-excess,0,0.0007275467605836194
+Teachers,t-excess,1,-0.000711638919591473
+Teachers,t-excess,2,-5.561914527718592e-06
+Teachers,t-llm,0,0.010564819630177524
+Teachers,t-llm,1,0.011222585586740053
+Teachers,t-llm,2,0.007888805126387455
+Teachers,t-llm-blind,0,0.006385214559869401
+Teachers,t-llm-blind,1,0.004189334413710055
+Teachers,t-llm-blind,2,0.0061164415791636895
+Teachers,t-llm-shuffled,0,0.010975635742338508
+Teachers,t-llm-shuffled,1,0.003514776834125821
+Teachers,t-llm-shuffled,2,0.010449011396639452
+Follow-ups (post hoc),pretrain-t,5,-0.0014078187106667528
+Follow-ups (post hoc),pretrain-t,6,-0.0007192557204507288
+Follow-ups (post hoc),pretrain-t,7,-0.0019507803924702083
+Follow-ups (post hoc),pretrain-t,8,-0.0009109619673313141
+Follow-ups (post hoc),pretrain-t,9,-0.0017010062555155026
+Follow-ups (post hoc),rand-short,5,-0.0017146942524645103
+Follow-ups (post hoc),rand-short,6,-0.0011322958980781728
+Follow-ups (post hoc),rand-short,7,-0.0012243396657082295
+Follow-ups (post hoc),rand-short,8,-0.0024385163789111264

@@ -1,0 +1,21 @@
+panel,seeds,seed,gap
+Main test,0-4 old set (exploratory),0,-3.0084067010771598e-05
+Main test,0-4 old set (exploratory),1,-0.0011865026646415977
+Main test,0-4 old set (exploratory),2,-3.15504260649524e-05
+Main test,0-4 old set (exploratory),3,0.00044729245327601586
+Main test,0-4 old set (exploratory),4,0.0009542861328223351
+Main test,5-9 fresh sets (pre-set),5,-0.00020845501360777785
+Main test,5-9 fresh sets (pre-set),6,0.0014077164830995637
+Main test,5-9 fresh sets (pre-set),7,-0.0008344114678334735
+Main test,5-9 fresh sets (pre-set),8,0.0003229889781486417
+Main test,5-9 fresh sets (pre-set),9,-0.0008946986929078138
+Topic-balanced test,0-4 old set (exploratory),0,-0.002004337471710693
+Topic-balanced test,0-4 old set (exploratory),1,-0.004766614006463499
+Topic-balanced test,0-4 old set (exploratory),2,-0.0029707939056445865
+Topic-balanced test,0-4 old set (exploratory),3,-0.0025668027433777274
+Topic-balanced test,0-4 old set (exploratory),4,-0.0027482336596895696
+Topic-balanced test,5-9 fresh sets (pre-set),5,-0.00381357244210212
+Topic-balanced test,5-9 fresh sets (pre-set),6,-0.0021791700044676565
+Topic-balanced test,5-9 fresh sets (pre-set),7,-0.0051693405922275115
+Topic-balanced test,5-9 fresh sets (pre-set),8,-0.0034858429478440422
+Topic-balanced test,5-9 fresh sets (pre-set),9,-0.005226273407733628
