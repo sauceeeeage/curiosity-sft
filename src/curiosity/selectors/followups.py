@@ -11,6 +11,11 @@ only for them (like RAND and UNIF), and their charged overhead is ~0.
   scripts/followup_fit_pretrain_t.py. Its predictions are charged as `teacher` (tiny).
 - MIX-T: a fixed per-cluster mix (T-LEARN's average training share per cluster, from a JSON
   file made by scripts/followup_mixt_shares.py); random unused examples within each cluster.
+- WC-ONCE (added later, post hoc): WC-Count measured only once. Identical to WC-Count (same uniform
+  warmup, round 1, rank-normalize, tau, epsilon), except that it measures WC-Count on every cluster only
+  at round 1 (charged as usual) and keeps those scores for the rest of the run: from round 2 on it asks
+  the loop to probe no cluster (the T-LEARN mechanism with an empty list), so nothing more is measured
+  or charged, and the mix is re-formed from the round-1 scores over the clusters still active.
 - RAND-short: random sampling tilted toward shorter examples. Every example gets the key
   −λ·(its length in tokens) + Gumbel noise and examples are trained in decreasing key order:
   this draws examples one after another without replacement, each with probability proportional
@@ -25,7 +30,7 @@ import json
 import numpy as np
 
 from curiosity.selectors.base import ClusterSampler, Selector
-from curiosity.selectors.score_based import ScoreSelector, mix_probs, rank_normalize
+from curiosity.selectors.score_based import ScoreSelector, WCCount, mix_probs, rank_normalize
 
 
 def load_ridge(path: str):
@@ -137,3 +142,34 @@ class RandShort(Selector):
     def load_state_dict(self, d: dict) -> None:
         super().load_state_dict(d)
         self.pos = d["pos"]
+
+
+class WCOnce(WCCount):
+    name = "wc-once"
+
+    def init(self, pool, rng) -> None:
+        super().init(pool, rng)
+        self.wc1 = None  # round-1 WC-Count scores, kept for the whole run
+
+    def clusters_to_probe(self, r: int) -> list[int] | None:
+        """None (every cluster) up to round 1, then an empty list: nothing is measured or charged."""
+        return None if r <= 1 else []
+
+    def score_round(self, r: int, stats: dict):
+        if r <= 1:
+            out = super().score_round(r, stats)
+            if r == 1:
+                self.wc1 = np.array(self.wc, dtype=float)
+            return out
+        active = self.sampler.active()
+        rank = rank_normalize(self.wc1, active)
+        self.p = mix_probs(rank, active, self.tau, self.eps)
+        return {"raw": self.wc1.copy(), "rank": rank, "p": self.p, "active": active,
+                "log": {"probed": [], "scores_from_round": 1}}
+
+    def state_dict(self) -> dict:
+        return {**super().state_dict(), "wc1": None if self.wc1 is None else self.wc1.tolist()}
+
+    def load_state_dict(self, d: dict) -> None:
+        super().load_state_dict(d)
+        self.wc1 = None if d.get("wc1") is None else np.array(d["wc1"])

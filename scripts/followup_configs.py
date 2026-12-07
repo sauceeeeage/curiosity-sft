@@ -6,6 +6,8 @@ methods differ from RAND and T-LEARN only in `method` and the `followup` block t
 - configs/fu-main/pretrain-t.yaml   (fit: results/followups/pretrain_t/main.json)
 - configs/fu-main/mix-t.yaml        (mix: results/followups/mix_t_shares.json)
 - configs/fu-main/rand-short.yaml   (lambda: results/followups/rand_short_lambda.json)
+- configs/fu-main/wc-once.yaml       (WC-ONCE, added later, post hoc: configs/exp1a/wc-count.yaml with
+  only `exp` and `method` changed)
 - configs/fu-junk20/pretrain-t-s<k>.yaml, k = 0..4 (fit: results/followups/pretrain_t/junk20_s<k>.json;
   run with --seed k only)
 
@@ -49,6 +51,10 @@ def main():
         cfg["method"] = m
         cfg["followup"] = fu
         write(f"configs/fu-main/{m}.yaml", cfg, note)
+    cfg = base("configs/exp1a/wc-count.yaml", "fu-main")
+    cfg["method"] = "wc-once"
+    write("configs/fu-main/wc-once.yaml", cfg,
+          "WC-ONCE (post hoc), main pool: configs/exp1a/wc-count.yaml with only exp and method changed.")
     for k in range(5):
         cfg = base("configs/junk20/rand.yaml", "fu-junk20")
         cfg["method"] = "pretrain-t"

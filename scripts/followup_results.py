@@ -12,6 +12,12 @@ Pre-set rules (from the plan; "lower" = the method's loss minus the reference's,
    reported too, labeled as already seen.
 2. PRETRAIN-T (main, seeds 5-9) beats RAND on the main loss if lower on all 5 seeds; the same rule
    for the cluster-balanced loss. Also compared with T-LEARN 5-9.
+WC. WC-ONCE (added later, post hoc; main pool, seeds 0-4): WC-Count measured only at round 1. Compared
+   with WC-Count, T-LEARN and RAND (same seeds) on both losses, on the old held-out set and the fresh
+   sets (k/n). Pre-set reading (fixed before any WC-ONCE score): if the mean paired difference WC-ONCE
+   minus WC-Count over seeds 0-4 lies within +-0.0005 on both losses, on the primary sets (main: fresh
+   natural-mix; cluster-balanced: balanced set), report that measuring once chooses as well as measuring
+   every round. The same check on the old held-out set is reported alongside.
 3., 4. Cancelled for scope (the user's decision, Dec 6 ~20:15): PRETRAIN-T on junk20 and MIX-T. Listed
    only; no analysis, no verdict.
 5. RAND-short (main, seeds 5-9): if it is within +-0.0005 of T-LEARN on both losses, T-LEARN's edge is
@@ -36,7 +42,7 @@ from curiosity.analysis.load import _jsonl, cluster_ids, finished_runs
 OUT = "results/followups"
 SCORES = f"{OUT}/scores"
 WITHIN = 0.0005
-NAMES = {"rand": "RAND", "t-learn": "T-LEARN", "pretrain-t": "PRETRAIN-T", "mix-t": "MIX-T",
+NAMES = {"rand": "RAND", "t-learn": "T-LEARN", "pretrain-t": "PRETRAIN-T", "mix-t": "MIX-T", "wc-once": "WC-ONCE",
          "rand-short": "RAND-short", "unif": "UNIF", "wc-count": "WC-Count", "rand-half": "RAND at 0.5F"}
 METRICS = {"main_fresh": "main loss, fresh natural-mix set (primary)",
            "main_old": "main loss, old held-out set",
@@ -176,6 +182,36 @@ def main():
                        "length alone does not explain T-LEARN's edge")
             verdicts["item5_length"] = txt
             L += [f"Length check (RAND-short − T-LEARN, mean of seeds 5–9, primary sets): {txt}.", ""]
+
+    # ---- WC-ONCE (post hoc)
+    wo = sub(df, "main", "wc-once", ["fu-main"])
+    wcc = sub(df, "main", "wc-count", ["exp1a"])
+    L += ["## WC-ONCE (post hoc): WC-Count measured only at round 1, main pool, seeds 0–4", ""]
+    if wo.empty:
+        L += ["No finished runs.", ""]
+    else:
+        L.append(f"Runs: {len(wo)} (seeds {','.join(map(str, sorted(wo.index)))}); charged overhead {wo['overhead'].mean():.2%} "
+                 f"(WC-Count {wcc.loc[list(seen), 'overhead'].mean():.2%}, T-LEARN {tl.loc[list(seen), 'overhead'].mean():.2%}); "
+                 f"examples trained {wo['examples'].mean():.0f} (WC-Count {wcc.loc[list(seen), 'examples'].mean():.0f}, "
+                 f"T-LEARN {tl.loc[list(seen), 'examples'].mean():.0f}, RAND {rand.loc[list(seen), 'examples'].mean():.0f}); "
+                 f"mean tokens per example {wo['mean_tokens'].mean():.1f}.")
+        L.append("")
+        cmp_rows(L, wo, [("WC-Count", wcc), ("T-LEARN", tl), ("RAND", rand)], list(METRICS), seen, "WC-ONCE")
+        reads = {}
+        for label, cols in (("primary sets", ("main_fresh", "cb_bal")), ("old held-out set", ("main_old", "cb_old"))):
+            r1, d1 = within(wo, wcc, cols[0], seen)
+            r2, d2 = within(wo, wcc, cols[1], seen)
+            if r1 is None or r2 is None:
+                reads[label] = "not all seeds scored: nothing declared"
+            elif r1 and r2:
+                reads[label] = (f"**within ±0.0005 on both losses (main {f(d1.mean())}, cluster-balanced {f(d2.mean())}): "
+                                "measuring once chooses as well as measuring every round**")
+            else:
+                reads[label] = (f"not within ±0.0005 on both losses (main {f(d1.mean())}, cluster-balanced {f(d2.mean())})")
+        verdicts["wc_once_primary"] = reads["primary sets"]
+        verdicts["wc_once_old"] = reads["old held-out set"]
+        L += [f"Pre-set reading (WC-ONCE − WC-Count, mean of seeds 0–4), primary sets: {reads['primary sets']}. "
+              f"Old held-out set: {reads['old held-out set']}.", ""]
 
     # ---- items 3, 4 and 7: cancelled for scope (the user's decision, Dec 6 ~20:15; see the report)
     L += ["## Items 3, 4 and 7: cancelled for scope", "",

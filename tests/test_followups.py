@@ -205,3 +205,55 @@ def test_mix_t_shares_are_a_distribution_over_all_clusters():
     d = json.load(open("results/followups/mix_t_shares.json"))
     s = np.array(d["share"])
     assert len(s) == 34 and abs(s.sum() - 1) < 1e-9 and (s > 0).all()
+
+
+# ---------- WC-ONCE (post hoc) ----------
+def _wc_stats(vals, key="wc_count_x1_A"):
+    return {"probe_loss": dict.fromkeys(range(N), 1.0), "wc": {c: {key: float(v)} for c, v in enumerate(vals)}}
+
+
+def _wc_once():
+    cfg = {"selection": SEL}
+    a, b = make_selector("wc-once", cfg), make_selector("wc-count", cfg)
+    for s in (a, b):
+        s.init(_Pool(), np.random.default_rng(0))
+        s.prepare({})
+        s.score_round(0, {"probe_loss": dict.fromkeys(range(N), 1.0), "wc": None})
+    return a, b
+
+
+def test_wc_once_measures_every_cluster_once_then_nothing():
+    a, _ = _wc_once()
+    assert a.needs_wc and a.uses_rounds  # round 1 is measured and charged exactly like WC-Count's
+    assert a.clusters_to_probe(1) is None
+    assert all(a.clusters_to_probe(r) == [] for r in range(2, 8))  # empty list: the loop measures nothing
+
+
+def test_wc_once_round1_is_wc_count_then_frozen():
+    a, b = _wc_once()
+    v1 = [0.3, 0.1, 0.5, 0.2, 0.6, 0.4]
+    out_a, out_b = a.score_round(1, _wc_stats(v1)), b.score_round(1, _wc_stats(v1))
+    assert np.allclose(out_a["p"], out_b["p"])  # identical to WC-Count at round 1
+    p1 = out_a["p"].copy()
+    later = a.score_round(2, {"probe_loss": {}, "wc": {}})  # what the loop passes when nothing is probed
+    assert np.allclose(later["p"], p1) and np.allclose(later["raw"], v1) and later["log"]["probed"] == []
+    out_b2 = b.score_round(2, _wc_stats(list(reversed(v1))))  # WC-Count would move with new scores
+    assert not np.allclose(out_b2["p"], p1)
+
+
+def test_wc_once_reforms_the_mix_over_active_clusters():
+    a, _ = _wc_once()
+    a.score_round(1, _wc_stats([0.3, 0.1, 0.5, 0.2, 0.6, 0.4]))
+    a.sampler.queues[4] = []  # the top cluster runs out
+    out = a.score_round(3, {"probe_loss": {}, "wc": {}})
+    assert out["p"][4] == 0 and abs(out["p"].sum() - 1) < 1e-12
+
+
+def test_wc_once_state_roundtrip():
+    a, _ = _wc_once()
+    a.score_round(1, _wc_stats([0.3, 0.1, 0.5, 0.2, 0.6, 0.4]))
+    st = _roundtrip(a)
+    b = make_selector("wc-once", {"selection": SEL})
+    b.init(_Pool(), np.random.default_rng(0))
+    b.load_state_dict(st)
+    assert np.allclose(b.score_round(2, {"probe_loss": {}, "wc": {}})["p"], a.score_round(2, {"probe_loss": {}, "wc": {}})["p"])

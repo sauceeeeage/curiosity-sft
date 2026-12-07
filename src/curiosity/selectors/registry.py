@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from curiosity.selectors.base import Selector
-from curiosity.selectors.followups import MixT, PretrainT, RandShort
+from curiosity.selectors.followups import MixT, PretrainT, RandShort, WCOnce
 from curiosity.selectors.rand import Rand
 from curiosity.selectors.score_based import GoldRef, HighLoss, LPAbs, LPRel, ScoreSelector, WCAdam, WCCount
 from curiosity.selectors.solve import GoldSolve, LPSolve
@@ -43,6 +43,7 @@ def make_selector(method: str, cfg: dict) -> Selector:
     makers["pretrain-t"] = lambda: PretrainT(tau, eps, fu["pretrained_fit"], cfg["pool_dir"])
     makers["mix-t"] = lambda: MixT(fu["mix_shares"])
     makers["rand-short"] = lambda: RandShort(fu["length_lambda"])
+    makers["wc-once"] = lambda: WCOnce(tau, eps, sel.get("wc_count_variant", "wc_count_x1"))
     for order in ORDERS:  # Exp 2 order replay; `replay.lr` picks source or constant LR
         makers[f"order-{order}"] = (lambda o=order: Replay(o, (cfg.get("replay") or {}).get("lr", "source"),
                                                            cfg["optim"]["warmup_frac"]))

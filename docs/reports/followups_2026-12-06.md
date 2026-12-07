@@ -223,6 +223,33 @@ generalize. The user made this decision before seeing any result from items 2–
 - **Restarted (20:20:50, PID 101548)** with item 5 first, then item 1R. A FINISH file is in place, so the
   queue exits by itself after the last job.
 
+**Added at about 20:35 (the user's request; post hoc, labeled so): WC-ONCE.** This is a real-run version
+of the ablation's "round-1 scores forever" finding.
+- **The method:** identical to WC-Count (same uniform warmup, round 1, rank-normalize, τ, ε), except that
+  it measures WC-Count on every cluster only at round 1. That round is charged as usual, and its scores
+  are kept for the rest of the run.
+- **No change to the loop or to WC-Count's code.**
+  - `WCOnce` is a subclass in `selectors/followups.py`. From round 2 on it asks the loop to probe an empty
+    list of clusters (the mechanism T-LEARN uses for its subset), so nothing more is measured or charged.
+  - The mix is re-formed from the round-1 scores over the clusters still active.
+  - Config: `configs/fu-main/wc-once.yaml`, which is `configs/exp1a/wc-count.yaml` with only `exp` and
+    `method` changed.
+  - 4 new unit tests; full suite 162 passed, 24 skipped.
+- **Runs:** main pool, seeds 0–4, paired with the existing WC-Count, T-LEARN and RAND runs. A smoke test
+  goes first.
+- **Scoring:** the old held-out set (each run's own end-of-run eval, as in the main table) and the fresh
+  sets.
+  - WC-Count's own seed 0–4 adapters are scored on the fresh sets too, because the comparison needs them.
+    That is 5 adapters from the cancelled item 7.
+- **Queue position:** after item 5 (RAND-short) and before item 1R.
+- **Pre-set reading** (fixed before any WC-ONCE score):
+  - If the mean paired difference WC-ONCE − WC-Count over seeds 0–4 lies within ±0.0005 on both losses,
+    the report says that measuring once chooses as well as measuring every round.
+  - It is applied on the batch's primary sets (main loss: fresh natural-mix set; cluster-balanced loss:
+    balanced set). The same check on the old held-out set is reported alongside; if the two disagree,
+    the report says so.
+  - Also reported: its overhead, and k/n seeds against WC-Count, T-LEARN and RAND on both losses.
+
 ## Prep (CPU)
 
 ### P1. Fresh test sets
@@ -408,7 +435,7 @@ numbers in `results/followups/fig_confirm_data.csv`).
   (filled markers, the pre-set confirmation: balanced set for the cluster-balanced loss, natural-mix set for
   the main loss).
 - **Marks:** each group's mean is drawn, with its count of seeds below zero.
-- It is a draft, to be finalized after items 4 and 5.
+- It is a draft, to be finalized after item 5 (item 4 was cancelled for scope).
 
 
 ### Item 2. PRETRAIN-T, main pool, seeds 5–9
