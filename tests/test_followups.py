@@ -271,3 +271,17 @@ def test_shortn_and_steps_configs_differ_only_where_intended():
         assert {x for x in rand if rs[x] != rand[x]} == {"exp", "optim"}
         assert {x for x in rand["optim"] if rs["optim"][x] != rand["optim"][x]} == {"batch_size"}
         assert 40 <= rs["optim"]["batch_size"] < 64 and rs["method"] == "rand"
+
+
+def test_e2_cut_keeps_the_prompt_and_the_first_reply_tokens():
+    import sys
+
+    sys.path.insert(0, "scripts")
+    from followup_e2_wc_length import cut
+
+    IG = -100
+    ids = list(range(10))
+    labels = [IG, IG, IG, 3, 4, 5, 6, 7, 8, 9]  # prompt 0-2, reply 3-9 (7 reply tokens)
+    assert cut(ids, labels, 4, IG) == (ids[:7], labels[:7])
+    assert cut(ids, labels, 7, IG) == (ids, labels)
+    assert cut(ids, labels, 8, IG) is None

@@ -3,6 +3,7 @@
  "item2_main": "**PRETRAIN-T beats RAND**",
  "item2_cb": "**PRETRAIN-T beats RAND**",
  "item5_length": "not within \u00b10.0005 on both (main \u22120.0020, cluster-balanced +0.0001): length alone does not explain T-LEARN's edge",
- "wc_once_primary": "not all seeds scored: nothing declared",
- "wc_once_old": "not within \u00b10.0005 on both losses (main \u22120.0020, cluster-balanced \u22120.0028)"
+ "wc_once_primary": "not within \u00b10.0005 on both losses (main \u22120.0021, cluster-balanced \u22120.0029)",
+ "wc_once_old": "not within \u00b10.0005 on both losses (main \u22120.0020, cluster-balanced \u22120.0028)",
+ "item1_rebuild": "same verdict as on the original sets (T-LEARN beats RAND)"
 }

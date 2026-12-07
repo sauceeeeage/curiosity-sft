@@ -27,6 +27,14 @@ RS. RAND-STEPS (post hoc, seeds 5-9): RAND at F with the batch size set so its s
    RAND-short's on the same seed. Reading fixed before its runs: if within +-0.0005 of RAND-short on the
    main loss (fresh natural-mix set, mean paired difference), RAND-short's gain is explained by more
    optimizer steps.
+1R. Item 1's 20 adapters on the rebuilt fresh sets (robustness check, after the outage). Fixed before any
+   rebuild score was seen: the original sets stay primary; item 1's rule is applied to the rebuild too, and
+   if its verdict differs from the primary one, both are reported and the result is called fragile.
+C. RAND-short on junk20 (post hoc, seeds 0-4), clean held-out loss (the junk test's metric). Readings fixed
+   before its runs, d = T-LEARN minus RAND-short (same seed): T-LEARN lower on >= 4/5 seeds and mean d <
+   -0.0005: T-LEARN's junk win goes beyond length; |mean d| <= 0.0005: T-LEARN's junk win is matched by length;
+   mean d > +0.0005: length alone does better than T-LEARN. Also RAND-short vs RAND and UNIF, and its training
+   share per junk type.
 3., 4. Cancelled for scope (the user's decision, Dec 6 ~20:15): PRETRAIN-T on junk20 and MIX-T. Listed
    only; no analysis, no verdict.
 5. RAND-short (main, seeds 5-9): if it is within +-0.0005 of T-LEARN on both losses, T-LEARN's edge is
@@ -58,6 +66,8 @@ METRICS = {"main_fresh": "main loss, fresh natural-mix set (primary)",
            "cb_bal": "cluster-balanced loss, balanced set (primary)",
            "cb_nat": "cluster-balanced loss, fresh natural-mix set",
            "cb_old": "cluster-balanced loss, old held-out set"}
+METRICS_RB = {"cb_bal_rb": "cluster-balanced loss, REBUILT balanced set", "main_fresh_rb": "main loss, REBUILT natural-mix set",
+              "cb_nat_rb": "cluster-balanced loss, REBUILT natural-mix set"}
 
 
 def f(v, nd=4):
@@ -127,7 +137,7 @@ def cmp_rows(L, a, refs, cols, seeds, name_a, rules=()):
             s, d, k, verdict = rule(a, b, col, seeds, name_a, ref_name)
             reading = verdict if (ref_name, col) in rules else "comparison only"
             out[(ref_name, col)] = (s, d, k, reading)
-            L.append(f"| {name_a} − {ref_name} | {METRICS[col]} | {','.join(map(str, s)) or '–'} | {k}/{len(s)} | "
+            L.append(f"| {name_a} − {ref_name} | {METRICS.get(col) or METRICS_RB[col]} | {','.join(map(str, s)) or '–'} | {k}/{len(s)} | "
                      f"{f(d.mean()) if len(d) else '–'} | {', '.join(f(v) for v in d)} | {reading} |")
     L.append("")
     return out
@@ -224,6 +234,37 @@ def main():
         L += [f"Pre-set reading (WC-ONCE − WC-Count, mean of seeds 0–4), primary sets: {reads['primary sets']}. "
               f"Old held-out set: {reads['old held-out set']}.", ""]
 
+    # ---- item 1R: the rebuilt fresh sets
+    def rebuild(exp, m):
+        out = {}
+        for sd in range(10):
+            pth = f"{OUT}/scores_rebuild/{exp}_{m}_s{sd}.json"
+            if os.path.exists(pth):
+                with open(pth) as fh:
+                    st = json.load(fh)["sets"]
+                out[sd] = {"main_fresh_rb": st["fresh_natural"]["loss"], "cb_bal_rb": st["fresh_balanced"]["macro"],
+                           "cb_nat_rb": st["fresh_natural"]["macro"]}
+        return pd.DataFrame(out).T
+
+    rr, rt = rebuild("exp1a", "rand"), rebuild("exp3", "t-learn")
+    L += ["## Item 1R. RAND and T-LEARN on the rebuilt fresh sets (robustness check)", ""]
+    if rr.empty or rt.empty:
+        L += ["No scores yet.", ""]
+    else:
+        L.append("Item 1's rule applied to the rebuild (T-LEARN lower than RAND on the cluster-balanced loss, balanced set, "
+                 "on all 5 new seeds). The original sets stay primary.")
+        L.append("")
+        r1r = cmp_rows(L, rt, [("RAND", rr)], ["cb_bal_rb", "main_fresh_rb", "cb_nat_rb"], new, "T-LEARN",
+                       rules={("RAND", "cb_bal_rb")})
+        v_re, v_pr = r1r[("RAND", "cb_bal_rb")][3], verdicts["item1"]
+        same = ("beats" in v_re) == ("beats" in v_pr) and "nothing declared" not in v_re
+        txt = (f"same verdict as on the original sets ({v_pr.strip('*')})" if same else
+               (f"only part of the rebuild is scored: nothing declared ({v_re})" if "nothing declared" in v_re else
+                f"**the verdict differs: original sets {v_pr.strip('*')}, rebuild {v_re.strip('*')}; the result is fragile**"))
+        verdicts["item1_rebuild"] = txt
+        L += [f"Robustness: {txt}.", ""]
+        cmp_rows(L, rt, [("RAND", rr)], ["cb_bal_rb", "main_fresh_rb"], seen, "T-LEARN")
+
     # ---- SHORT-N and RAND-STEPS (post hoc)
     sn, rs = sub(df, "main", "short-n", ["fu-shortn"]), sub(df, "main", "rand-steps", ["fu-steps"])
     rsh = sub(df, "main", "rand-short", ["fu-main"])
@@ -261,6 +302,49 @@ def main():
                 if ok else f"not within ±0.0005 of RAND-short (mean {f(d.mean())}): more optimizer steps do not explain RAND-short's gain"))
         verdicts["rand_steps"] = txt
         L += [f"Pre-set reading (main loss, fresh natural-mix set, RAND-STEPS − RAND-short): {txt}.", ""]
+
+    # ---- item C: RAND-short on junk20
+    jrs = sub(df, "junk20", "rand-short", ["fu-junk20"])
+    jr, jt, ju = (sub(df, "junk20", m_, ["junk20"]) for m_ in ("rand", "t-learn", "unif"))
+    L += ["## Item C (post hoc). RAND-short on the junk20 pool, seeds 0–4 (clean held-out loss)", ""]
+    if jrs.empty:
+        L += ["No finished runs.", ""]
+    else:
+        cmp_rows(L, jt, [("RAND-short", jrs)], ["main_old", "cb_old"], range(5), "T-LEARN")
+        s_, d = paired(jt, jrs, "main_old", range(5))
+        if len(s_) < 5:
+            txt = f"only {len(s_)}/5 seeds: nothing declared"
+        elif (d < 0).sum() >= 4 and d.mean() < -0.0005:
+            txt = f"**T-LEARN's junk win goes beyond length** (mean {f(d.mean())}, T-LEARN lower on {int((d < 0).sum())}/5)"
+        elif abs(d.mean()) <= 0.0005:
+            txt = f"**T-LEARN's junk win is matched by length** (mean {f(d.mean())})"
+        elif d.mean() > 0.0005:
+            txt = f"**length alone does better than T-LEARN** (mean {f(d.mean())}, RAND-short lower on {int((d > 0).sum())}/5)"
+        else:
+            txt = (f"none of the pre-set readings applies (mean {f(d.mean())}, T-LEARN lower on {int((d < 0).sum())}/5: "
+                   "more than 0.0005 lower on average but on fewer than 4 seeds)")
+        verdicts["item_c"] = txt
+        L += [f"Pre-set reading (T-LEARN − RAND-short, clean held-out loss): {txt}.", ""]
+        cmp_rows(L, jrs, [("RAND", jr), ("UNIF", ju)], ["main_old", "cb_old"], range(5), "RAND-short")
+        man = json.load(open("data/pools/junk20/manifest.json"))
+        kind = {int(c): k for c, k in man["cluster_ids"]["junk_kind"].items()}
+        from curiosity.analysis.load import selection
+
+        rows_ = []
+        for e, m_ in (("fu-junk20", "rand-short"), ("junk20", "rand"), ("junk20", "unif"), ("junk20", "t-learn")):
+            for r in finished_runs(e):
+                if r["method"] == m_ and r["seed"] < 5:
+                    cl = selection(r)["cluster"].to_numpy()
+                    rows_.append({"method": m_, "noise": float(np.isin(cl, [c for c, k in kind.items() if k == "noise"]).mean()),
+                                  "mismatch": float(np.isin(cl, [c for c, k in kind.items() if k == "mismatch"]).mean()),
+                                  "tokens": r["summary"]["compute"]["tokens"]["train"] / r["summary"]["examples_trained"]})
+        js = pd.DataFrame(rows_).groupby("method").mean()
+        L += ["Training share per junk type (pool: 10% random-token, 10% mismatched replies) and mean trained length:", "",
+              "| Method | Random-token | Mismatched replies | Tokens per example |", "|---|---|---|---|"]
+        for m_ in ("rand", "unif", "t-learn", "rand-short"):
+            if m_ in js.index:
+                L.append(f"| {NAMES[m_]} | {js.loc[m_, 'noise']:.1%} | {js.loc[m_, 'mismatch']:.1%} | {js.loc[m_, 'tokens']:.1f} |")
+        L.append("")
 
     # ---- items 3, 4 and 7: cancelled for scope (the user's decision, Dec 6 ~20:15; see the report)
     L += ["## Items 3, 4 and 7: cancelled for scope", "",

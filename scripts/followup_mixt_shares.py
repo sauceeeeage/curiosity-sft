@@ -14,11 +14,15 @@ averaged over 20 simulated draws (seeds 100-119, not the run seeds), equals the 
 mean for the run seeds 5-9 is then computed with the same code the run uses.
 -> results/followups/rand_short_lambda.json
 
-Usage: uv run python scripts/followup_mixt_shares.py
+Added Dec 7 (item C, post hoc): the same tilt rule on the junk20 pool, with T-LEARN's junk20 mean length
+(seeds 0-4) as the target -> results/followups/rand_short_lambda_junk20.json (--junk20).
+
+Usage: uv run python scripts/followup_mixt_shares.py [--junk20]
 """
 
 import json
 import os
+import sys
 
 import numpy as np
 import pandas as pd
@@ -122,5 +126,49 @@ def main():
                                         "sim_mean_tokens", "run_seeds_mean_tokens", "run_seeds_n_examples")}, indent=1))
 
 
+def junk20():
+    """RAND-short's tilt on junk20: lambda so the mean trained length matches T-LEARN's on junk20 (seeds 0-4)."""
+    import yaml
+
+    pool = pd.read_parquet("data/pools/junk20/pool.parquet", columns=["id", "n_tokens"])
+    with open("data/pools/junk20/manifest.json") as f:
+        man = json.load(f)
+    ntok = dict(zip(pool["id"], pool["n_tokens"]))
+    lens = {}
+    for r in finished_runs("junk20"):
+        if r["method"] == "t-learn" and r["seed"] in range(5):
+            L = [ntok[i] for s in _jsonl(os.path.join(r["dir"], "selection.jsonl")) for i in s["ids"]]
+            lens[r["seed"]] = float(np.mean(L))
+    assert sorted(lens) == [0, 1, 2, 3, 4]
+    with open("configs/junk20/rand.yaml") as f:
+        cfg = yaml.safe_load(f)
+    with open("runs/20261203_exp1a_rand_s0/config.yaml") as f:
+        n_mm = int(yaml.safe_load(f)["resolved"]["matmul_params"])
+    n_tokens = pool["n_tokens"].to_numpy()
+    F = budget_flops(n_mm, cfg["budget"]["examples"], man["pool_mean_tokens"], "lora")
+    target = float(np.mean(list(lens.values())))
+    lo, hi = 0.0, 0.02
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        m, _ = mean_len(mid, n_tokens, n_mm, F, range(100, 120))
+        lo, hi = (mid, hi) if m > target else (lo, mid)
+    lam = (lo + hi) / 2
+    m_runs, per = mean_len(lam, n_tokens, n_mm, F, range(5))
+    with open("results/followups/rand_short_lambda.json") as f:
+        lam_main = json.load(f)["lambda_per_token"]
+    d = {"what": "RAND-short's tilt on junk20 (item C, post hoc): lambda so the mean trained length matches T-LEARN's "
+                 "on junk20, seeds 0-4; scripts/followup_mixt_shares.py --junk20",
+         "lambda_per_token": lam, "target_mean_tokens": target, "tlearn_mean_tokens_per_seed": lens,
+         "run_seeds_mean_tokens": dict(zip(range(5), per)), "main_pool_lambda": lam_main,
+         "main_pool_lambda_mean_tokens_on_junk20": mean_len(lam_main, n_tokens, n_mm, F, range(100, 120))[0]}
+    with open(os.path.join(OUT, "rand_short_lambda_junk20.json"), "w") as f:
+        json.dump(d, f, indent=1)
+    print(json.dumps({k: d[k] for k in ("lambda_per_token", "target_mean_tokens", "run_seeds_mean_tokens",
+                                        "main_pool_lambda_mean_tokens_on_junk20")}, indent=1))
+
+
 if __name__ == "__main__":
-    main()
+    if "--junk20" in sys.argv:
+        junk20()
+    else:
+        main()

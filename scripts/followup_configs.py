@@ -12,6 +12,9 @@ methods differ from RAND and T-LEARN only in `method` and the `followup` block t
   it has trained exactly as many examples as RAND on seed k (budget mode "examples"; less compute than F)
 - configs/fu-steps/rand-s<k>.yaml, k = 5..9 (RAND-STEPS, post hoc): RAND at F with the batch size (examples
   per step) set so its step count matches RAND-short's on seed k; nothing else changed
+- configs/fu-junk20/rand-short.yaml (item C, post hoc): RAND-short on junk20, shared settings of
+  configs/junk20/rand.yaml; lambda from results/followups/rand_short_lambda_junk20.json (the same tilt rule,
+  matched to T-LEARN's junk20 mean length)
 - configs/fu-junk20/pretrain-t-s<k>.yaml, k = 0..4 (fit: results/followups/pretrain_t/junk20_s<k>.json;
   run with --seed k only)
 
@@ -90,6 +93,13 @@ def main():
     write("configs/fu-main/wc-once.yaml", cfg,
           "WC-ONCE (post hoc), main pool: configs/exp1a/wc-count.yaml with only exp and method changed.")
     shortn_and_steps()
+    with open("results/followups/rand_short_lambda_junk20.json") as f:
+        lam_j = json.load(f)["lambda_per_token"]
+    cfg = base("configs/junk20/rand.yaml", "fu-junk20")
+    cfg["method"] = "rand-short"
+    cfg["followup"] = {"length_lambda": lam_j}
+    write("configs/fu-junk20/rand-short.yaml", cfg, "RAND-short (item C, post hoc), junk20 pool: shared settings of "
+          "configs/junk20/rand.yaml; lambda matched to T-LEARN's junk20 mean length.")
     for k in range(5):
         cfg = base("configs/junk20/rand.yaml", "fu-junk20")
         cfg["method"] = "pretrain-t"

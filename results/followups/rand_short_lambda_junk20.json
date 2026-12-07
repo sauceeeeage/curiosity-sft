@@ -1,0 +1,21 @@
+{
+ "what": "RAND-short's tilt on junk20 (item C, post hoc): lambda so the mean trained length matches T-LEARN's on junk20, seeds 0-4; scripts/followup_mixt_shares.py --junk20",
+ "lambda_per_token": 0.0006159331330036367,
+ "target_mean_tokens": 440.1444262517777,
+ "tlearn_mean_tokens_per_seed": {
+  "0": 441.33439398322247,
+  "1": 432.7245072024261,
+  "2": 439.30284123632174,
+  "3": 443.0817591785334,
+  "4": 444.2786296583851
+ },
+ "run_seeds_mean_tokens": {
+  "0": 439.29471674092935,
+  "1": 436.7876322213181,
+  "2": 440.15398633257405,
+  "3": 442.84188817598533,
+  "4": 441.0647252145335
+ },
+ "main_pool_lambda": 0.0007009268688943848,
+ "main_pool_lambda_mean_tokens_on_junk20": 434.47806249360883
+}

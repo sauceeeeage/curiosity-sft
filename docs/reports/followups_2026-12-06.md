@@ -279,6 +279,41 @@ WC-ONCE and item 1R, under the same queue rules. **The GPU must be completely fr
   - **RAND-STEPS − RAND-short:** if within ±0.0005 (mean paired difference), RAND-short's gain is explained
     by more optimizer steps.
 
+**Added at about 00:40 on Dec 7 (the user's request; post hoc, labeled so): C and E2.** Queued after
+RAND-STEPS, in this order, under the same queue rules and the same 09:00 deadline.
+- **C, RAND-short on junk20, seeds 0–4.** Junk runs' shared settings (`configs/fu-junk20/rand-short.yaml`).
+  - **Tilt:** the same rule as on the main pool, so λ is matched to T-LEARN's junk20 mean length
+    (440.1 tokens, seeds 0–4). λ = 0.000616 per token gives 436.8–442.8 tokens on the run seeds; the
+    main-pool λ would give 434.5 (`results/followups/rand_short_lambda_junk20.json`).
+  - **Metric:** the junk test's clean held-out loss, from each run's own end-of-run eval (no fresh scoring).
+  - **Readings, fixed before its runs** (T-LEARN − RAND-short, same seed):
+    - T-LEARN lower on at least 4/5 seeds and by more than 0.0005 on average: T-LEARN's junk win goes
+      beyond length;
+    - mean within ±0.0005: T-LEARN's junk win is matched by length;
+    - RAND-short lower by more than 0.0005 on average: length alone does better than T-LEARN.
+    - Also reported: RAND-short vs RAND and vs UNIF, and its training share per junk type.
+- **E2, does WC-Count have a built-in length pull?** (`scripts/followup_e2_wc_length.py`)
+  - **Setup:** for seeds 0 and 1, train exactly as the Exp 1a WC-Count runs did, up to their round-1
+    measurement (1/8 of F, the same uniform warmup), and keep the adapter and optimizer state
+    (`cache/e2_wc_length/`).
+  - **Measurement:** WC-Count per cluster on its 4 WC probes, with each reply cut to 64, 128 and 256 tokens
+    (the prompt unchanged) and uncut. A probe whose reply is shorter than the cut is dropped at that
+    length, and the count kept is reported.
+  - **Check:** the uncut values must reproduce the logged round-1 WC-Count of the same seed.
+  - **Readings, fixed before the runs:**
+    - within clusters: WC-Count at 256 tokens lower than at 64 tokens in at least 75% of clusters means a
+      built-in pull toward short text;
+    - across clusters at 128 tokens: a rank correlation with the uncut ranking of at least 0.5 means mostly
+      content; at most 0.2 means mostly length; in between, mixed.
+- **GPU estimates (written before launching):**
+
+| Item | Jobs | Estimate |
+|---|---|---|
+| C: RAND-short on junk20 | smoke test, 5 runs at about 14.5 min (junk runs took 832–874 s) | about 1.25 GPU-h |
+| E2: WC-Count length pull | 2 jobs, about 6 min each (training to 1/8 of F, plus 4 WC passes over 34 clusters) | about 0.2 GPU-h |
+
+- **Expected end:** about 04:00, five hours before the deadline.
+
 ## Prep (CPU)
 
 ### P1. Fresh test sets
@@ -452,8 +487,15 @@ on the balanced set. **Result: lower on 5/5, mean −0.0040** (per seed −0.003
 | 0–4 (already seen) | −0.0032 (5/5) | −0.0033 (5/5) | −0.0030 (5/5) | +0.0000 (3/5) | +0.0000 (3/5) |
 
 - **Main loss:** no difference, on either set.
-- **Robustness check:** item 1R (the same 20 adapters on the rebuilt sets) is still queued. Per the rule
-  fixed at 18:05, if the verdict differs there, both are reported and the result is called fragile.
+- **Robustness check, item 1R: the same verdict.** The same 20 adapters were scored on the rebuilt fresh
+  sets (`data/fresh_tests_rebuild/`; they differ from the originals in 61 of 2,000 and 123 of 3,200
+  examples, all in 3 code clusters).
+  - On the rebuilt balanced set, T-LEARN is again lower than RAND on all 5 new seeds: mean −0.0040
+    (−0.0040, −0.0023, −0.0051, −0.0034, −0.0052), against −0.0040 on the original set.
+  - The main loss is unchanged: −0.0000, 3/5.
+  - Per the rule fixed at 18:05 (report both and call it fragile if the verdicts differ), the result is
+    **not fragile**.
+  - Tables: `results/followups/results.md`, section "Item 1R".
 - **Per-seed table:** `results/followups/item1_per_seed.csv`. Full tables: `results/followups/results.md`.
 
 **Draft figure:** `figures/appendix/followups_tlearn_confirm_draft.{pdf,png}` (`scripts/followup_fig_confirm.py`;
@@ -495,11 +537,10 @@ numbers in `results/followups/fig_confirm_data.csv`).
 
 ### Item 5. RAND-short, main pool, seeds 5–9
 
-**Pre-set reading:** if RAND-short is within ±0.0005 of T-LEARN on both losses (mean paired difference over
-seeds 5–9, primary sets), T-LEARN's edge is reported as explained by length. **The condition is not met.**
-- On the cluster-balanced loss it is met: +0.0001.
-- On the main loss RAND-short is better than T-LEARN, by −0.0020, on all 5 seeds. So the rule's statement
-  is not made.
+**Pre-set rule** (RAND-short within ±0.0005 of T-LEARN on both losses, mean paired difference over seeds
+5–9, primary sets): **not met, because RAND-short is better on the main test.**
+- **The plain numbers:** matched on the topic-balanced test (+0.0001); better on the main test (−0.0020,
+  5/5).
 
 | RAND-short minus | Main, fresh natural-mix (primary) | Cluster-balanced, balanced set (primary) | Main, old set | Cluster-balanced, old set |
 |---|---|---|---|---|
@@ -523,6 +564,31 @@ seeds 5–9, primary sets), T-LEARN's edge is reported as explained by length. *
   - Its cluster-balanced gain is 0.0011 larger (−0.0050 vs −0.0039).
   - Its extra cluster-balanced gain is the part that its choice of clusters could account for.
 - **Check:** the scoring job's old-set check on seed 5 reproduced the logged loss exactly (0.855522).
+
+
+### WC-ONCE (post hoc): WC-Count measured only at round 1, seeds 0–4
+
+**Pre-set reading:** if WC-ONCE is within ±0.0005 of WC-Count on both losses (primary sets), measuring once
+chooses as well as measuring every round. **The condition is not met.** WC-ONCE is *better* than WC-Count
+on both losses and every seed, so the statement is not made.
+
+| WC-ONCE minus | Main, fresh natural-mix (primary) | Topic-balanced, balanced set (primary) | Main, old set | Topic-balanced, old set |
+|---|---|---|---|---|
+| WC-Count | −0.0021 (5/5 lower) | −0.0029 (5/5) | −0.0020 (5/5) | −0.0028 (5/5) |
+| T-LEARN | −0.0005 (5/5) | −0.0007 (5/5) | −0.0004 (5/5) | −0.0007 (5/5) |
+| RAND | −0.0005 (4/5) | −0.0039 (5/5) | −0.0004 (4/5) | −0.0037 (5/5) |
+
+- **Overhead and training:**
+  - charged overhead 2.14% of F (WC-Count 14.96%, T-LEARN 4.75%);
+  - 10,946 examples (WC-Count 9,476, T-LEARN 10,592, RAND 9,987);
+  - 432.0 tokens per example.
+- **Reading (post hoc):** measuring once does better than measuring every round. But this can't separate
+  the choice from the budget that measuring less saves: WC-ONCE trains on 16% more examples than WC-Count,
+  of the same short length.
+- **Consistency with the offline replay:** the replay found that the round-1 scores alone rank the clusters
+  almost exactly as the fresh scores do (0.956).
+- **Check:** the scoring job's old-set check on seed 0 reproduced the logged loss exactly (0.856082).
+  WC-Count's seed 0–4 adapters were scored on the fresh sets for this comparison.
 
 ### Item 6. RAND at 0.5F and the equivalent-data view
 
