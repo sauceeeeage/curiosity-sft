@@ -468,7 +468,16 @@ numbers in `results/followups/fig_confirm_data.csv`).
 - **RAND at 0.5F**, seeds 0–2: 564–592 s per run. Main loss on the old set 0.8696 (RAND at F: 0.8573).
 - **Analysis B, redone** with three anchors (`results/followups/equiv_data.md`).
   - **Doubling rates agree.** The change per doubling between 0.5F and F is 0.90× the one between F and 5F
-    on the main loss, and 0.98× on the cluster-balanced loss. On the fresh sets: 0.91 and 0.98.
+    on the main loss, and 0.97× on the cluster-balanced loss. On the fresh sets: 0.91 and 0.96.
+  - **Updated in the evening (the user's "one number per method everywhere"):** analysis B now uses every
+    method's available seeds, each paired with RAND on the same seed, and RAND at F is the mean of all 10
+    RAND seeds (it was seeds 0–4).
+    - The only method with more seeds is T-LEARN (10 instead of 5). On the main loss its gap is +0.0001
+      instead of +0.00003, and its equivalent data 0.99×F instead of 1.00×F.
+    - On the cluster-balanced loss it is −0.0031 instead of −0.0030, and still 1.14×F.
+    - Every other conversion moved by less than 0.001×F.
+    - The doubling-rate ratios above are the all-seeds values (with seeds 0–4: 0.90 and 0.98; fresh sets
+      0.91 and 0.98).
   - So the "fixed change per doubling" assumption holds well over 0.5F–5F.
   - **Conversions barely move:** every method except MID-PPL now converts inside the anchors, and the
     values shift by at most 0.04×F from last night's two-anchor numbers.

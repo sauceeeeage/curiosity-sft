@@ -16,8 +16,11 @@ D = F x 2^(-g / b), using b_low when g > 0 (worse than RAND, D < F) and b_high w
 gap is now an interpolation if D >= 0.5F and an extrapolation only below that.
 
 Losses: main (natural mix) and cluster-balanced (mean of the 32 real clusters), on
-- the old held-out set (every run's own end-of-run eval; RAND-at-F anchor = mean of seeds 0-4, as
-  last night; methods: Exp 1a, 1b, 3 and FULL, seeds 0-4);
+- the old held-out set (every run's own end-of-run eval; methods: Exp 1a, 1b, 3 and FULL);
+Seeds (changed Dec 6 evening, "one number per method everywhere"): every method uses all its available
+seeds, each paired with RAND on the same seed, and the RAND-at-F anchor is the mean of all RAND seeds
+(0-9). The first version used seeds 0-4 only, keeping the confirmation seeds 5-9 out until they had
+been scored; they now are.
 - the fresh sets, where scored (results/followups/scores/): main loss on the fresh natural-mix set,
   cluster-balanced loss on the balanced companion set (the primary sets fixed before scoring).
 Seed noise converted the same way: RAND's seed sd as a factor 2^(sd / b_low).
@@ -55,7 +58,7 @@ def fresh(r: dict):
 
 
 def convert(res: dict, col: str, label: str):
-    rand = sorted(s for m, s in res if m == "rand" and s <= 4)
+    rand = sorted(s for m, s in res if m == "rand")
     half = sorted(s for m, s in res if m == "rand-half")
     if len(rand) < 2 or not half or ("full", 0) not in res:
         return None, []
@@ -71,7 +74,7 @@ def convert(res: dict, col: str, label: str):
                "rand_noise_factor_low": 2 ** (sd_R / b_low), "rand_noise_factor_high": 2 ** (sd_R / b_high)}
     rows = []
     for m in sorted({m for m, _ in res} - {"rand", "full", "rand-half"}):
-        seeds = sorted(s for mm, s in res if mm == m and ("rand", s) in res and s <= 4)
+        seeds = sorted(s for mm, s in res if mm == m and ("rand", s) in res)
         if not seeds:
             continue
         g = np.array([res[(m, s)][col] - res[("rand", s)][col] for s in seeds])
@@ -92,8 +95,6 @@ def main():
     res_old, res_fresh = {}, {}
     for exp in EXPS + ("fu-half",):
         for r in finished_runs(exp):
-            if r["seed"] > 4:
-                continue
             m = "rand-half" if exp == "fu-half" else r["method"]
             res_old[(m, r["seed"])] = old(r)
             fr = fresh(r)

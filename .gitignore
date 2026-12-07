@@ -37,3 +37,6 @@ __pycache__/
 
 # raw OLMES outputs (large); metrics.json files are committed
 /results/olmes/**/*.jsonl
+
+# review bundles for the user (figures, tables, data), never committed
+/exports/

@@ -43,6 +43,11 @@ Teachers,t-learn,1,-0.0011865026646415977
 Teachers,t-learn,2,-3.15504260649524e-05
 Teachers,t-learn,3,0.00044729245327601586
 Teachers,t-learn,4,0.0009542861328223351
+Teachers,t-learn,5,0.00015335468517196915
+Teachers,t-learn,6,0.0013530248017136204
+Teachers,t-learn,7,-0.0002951832944805277
+Teachers,t-learn,8,0.00023658681172600282
+Teachers,t-learn,9,-0.00019589204544501193
 Teachers,t-excess,0,0.0007275467605836194
 Teachers,t-excess,1,-0.000711638919591473
 Teachers,t-excess,2,-5.561914527718592e-06
@@ -64,3 +69,4 @@ Follow-ups (post hoc),rand-short,5,-0.0017146942524645103
 Follow-ups (post hoc),rand-short,6,-0.0011322958980781728
 Follow-ups (post hoc),rand-short,7,-0.0012243396657082295
 Follow-ups (post hoc),rand-short,8,-0.0024385163789111264
+Follow-ups (post hoc),rand-short,9,-0.0020176101654064693
