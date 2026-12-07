@@ -98,16 +98,71 @@ Robustness: same verdict as on the original sets (T-LEARN beats RAND).
 
 | Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
 |---|---|---|---|---|---|---|
-| T-LEARN − RAND | cluster-balanced loss, REBUILT balanced set | – | 0/0 | – |  | comparison only |
-| T-LEARN − RAND | main loss, REBUILT natural-mix set | – | 0/0 | – |  | comparison only |
+| T-LEARN − RAND | cluster-balanced loss, REBUILT balanced set | 0,1,2,3,4 | 5/5 | −0.0032 | −0.0035, −0.0058, −0.0026, −0.0028, −0.0014 | comparison only |
+| T-LEARN − RAND | main loss, REBUILT natural-mix set | 0,1,2,3,4 | 3/5 | +0.0000 | −0.0001, −0.0017, −0.0001, +0.0005, +0.0015 | comparison only |
 
 ## SHORT-N (post hoc): RAND-short stopped at RAND's example count, seeds 5–9
 
-No finished runs.
+Runs: 5; examples trained 9980 (RAND 9980); mean tokens per example 433.5.
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| SHORT-N − RAND | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 2/5 | −0.0001 | −0.0005, +0.0004, +0.0000, +0.0004, −0.0007 | comparison only |
+| SHORT-N − RAND | main loss, old held-out set | 5,6,7,8,9 | 2/5 | +0.0002 | −0.0003, +0.0006, +0.0006, −0.0000, +0.0002 | comparison only |
+| SHORT-N − RAND | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 5/5 | −0.0013 | −0.0003, −0.0012, −0.0019, −0.0014, −0.0017 | comparison only |
+| SHORT-N − RAND | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 5/5 | −0.0012 | −0.0012, −0.0007, −0.0017, −0.0002, −0.0021 | comparison only |
+| SHORT-N − RAND | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 4/5 | −0.0010 | −0.0010, +0.0002, −0.0012, −0.0014, −0.0017 | comparison only |
+| SHORT-N − RAND-short | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 0/5 | +0.0019 | +0.0016, +0.0016, +0.0017, +0.0024, +0.0023 | comparison only |
+| SHORT-N − RAND-short | main loss, old held-out set | 5,6,7,8,9 | 0/5 | +0.0019 | +0.0014, +0.0018, +0.0018, +0.0024, +0.0022 | comparison only |
+| SHORT-N − RAND-short | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 0/5 | +0.0025 | +0.0021, +0.0019, +0.0023, +0.0031, +0.0033 | comparison only |
+| SHORT-N − RAND-short | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 0/5 | +0.0024 | +0.0020, +0.0019, +0.0021, +0.0030, +0.0028 | comparison only |
+| SHORT-N − RAND-short | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 0/5 | +0.0026 | +0.0017, +0.0022, +0.0026, +0.0036, +0.0028 | comparison only |
+
+Pre-set reading (main loss, fresh natural-mix set, SHORT-N − RAND): **the number of examples is what counts** (mean −0.0001, lower on 2/5).
 
 ## RAND-STEPS (post hoc): RAND at F with RAND-short's step count, seeds 5–9
 
-No finished runs.
+Runs: 5; steps 174.8 (RAND-short 174.8, RAND 156.4); examples trained 9980.
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| RAND-STEPS − RAND-short | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 0/5 | +0.0011 | +0.0012, +0.0009, +0.0005, +0.0017, +0.0014 | comparison only |
+| RAND-STEPS − RAND-short | main loss, old held-out set | 5,6,7,8,9 | 0/5 | +0.0009 | +0.0008, +0.0007, +0.0001, +0.0021, +0.0008 | comparison only |
+| RAND-STEPS − RAND-short | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 0/5 | +0.0026 | +0.0013, +0.0024, +0.0026, +0.0037, +0.0029 | comparison only |
+| RAND-STEPS − RAND-short | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 0/5 | +0.0022 | +0.0019, +0.0016, +0.0020, +0.0025, +0.0028 | comparison only |
+| RAND-STEPS − RAND-short | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 0/5 | +0.0025 | +0.0015, +0.0015, +0.0025, +0.0042, +0.0030 | comparison only |
+| RAND-STEPS − RAND | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 5/5 | −0.0009 | −0.0009, −0.0004, −0.0012, −0.0004, −0.0015 | comparison only |
+| RAND-STEPS − RAND | main loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0008 | −0.0009, −0.0004, −0.0011, −0.0003, −0.0012 | comparison only |
+| RAND-STEPS − RAND | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 5/5 | −0.0013 | −0.0011, −0.0008, −0.0016, −0.0008, −0.0022 | comparison only |
+| RAND-STEPS − RAND | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 5/5 | −0.0014 | −0.0013, −0.0010, −0.0018, −0.0007, −0.0020 | comparison only |
+| RAND-STEPS − RAND | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0011 | −0.0012, −0.0006, −0.0012, −0.0008, −0.0016 | comparison only |
+
+Pre-set reading (main loss, fresh natural-mix set, RAND-STEPS − RAND-short): not within ±0.0005 of RAND-short (mean +0.0011): more optimizer steps do not explain RAND-short's gain.
+
+## Item C (post hoc). RAND-short on the junk20 pool, seeds 0–4 (clean held-out loss)
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| T-LEARN − RAND-short | main loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0022 | −0.0020, −0.0025, −0.0026, −0.0019, −0.0023 | comparison only |
+| T-LEARN − RAND-short | cluster-balanced loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0057 | −0.0054, −0.0057, −0.0060, −0.0056, −0.0057 | comparison only |
+
+Pre-set reading (T-LEARN − RAND-short, clean held-out loss): **T-LEARN's junk win goes beyond length** (mean −0.0022, T-LEARN lower on 5/5).
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| RAND-short − RAND | main loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0009 | −0.0012, −0.0016, −0.0002, −0.0013, −0.0003 | comparison only |
+| RAND-short − RAND | cluster-balanced loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0021 | −0.0019, −0.0027, −0.0015, −0.0032, −0.0012 | comparison only |
+| RAND-short − UNIF | main loss, old held-out set | 0,1,2,3,4 | 0/5 | +0.0005 | +0.0006, +0.0002, +0.0009, +0.0009, +0.0000 | comparison only |
+| RAND-short − UNIF | cluster-balanced loss, old held-out set | 0,1,2,3,4 | 0/5 | +0.0012 | +0.0013, +0.0004, +0.0012, +0.0023, +0.0008 | comparison only |
+
+Training share per junk type (pool: 10% random-token, 10% mismatched replies) and mean trained length:
+
+| Method | Random-token | Mismatched replies | Tokens per example |
+|---|---|---|---|
+| RAND | 9.8% | 10.0% | 481.3 |
+| UNIF | 5.3% | 5.5% | 486.4 |
+| T-LEARN | 3.1% | 4.0% | 440.1 |
+| RAND-short | 10.1% | 10.2% | 440.0 |
 
 ## Items 3, 4 and 7: cancelled for scope
 

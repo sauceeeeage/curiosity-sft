@@ -5,5 +5,8 @@
  "item5_length": "not within \u00b10.0005 on both (main \u22120.0020, cluster-balanced +0.0001): length alone does not explain T-LEARN's edge",
  "wc_once_primary": "not within \u00b10.0005 on both losses (main \u22120.0021, cluster-balanced \u22120.0029)",
  "wc_once_old": "not within \u00b10.0005 on both losses (main \u22120.0020, cluster-balanced \u22120.0028)",
- "item1_rebuild": "same verdict as on the original sets (T-LEARN beats RAND)"
+ "item1_rebuild": "same verdict as on the original sets (T-LEARN beats RAND)",
+ "short_n": "**the number of examples is what counts** (mean \u22120.0001, lower on 2/5)",
+ "rand_steps": "not within \u00b10.0005 of RAND-short (mean +0.0011): more optimizer steps do not explain RAND-short's gain",
+ "item_c": "**T-LEARN's junk win goes beyond length** (mean \u22120.0022, T-LEARN lower on 5/5)"
 }

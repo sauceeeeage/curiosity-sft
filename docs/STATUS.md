@@ -34,7 +34,7 @@ Day 0 = Wed Dec 2, 2026 (setup started in the evening). **Day 1 = Thu Dec 3** fo
 | M8 Joint | **approved** Dec 5 (decision 36.1); tagged `m8`; report `docs/reports/M8.md` (wording of the cross-part observations revised, decision 36.3). LP-abs order replay (decision 35.5) report `docs/reports/lpabs_order_replay.md` **approved** (decision 36.2). 12 runs, no failures: phase 1 (seed 1337) Dec 4 16:35–20:12; phase 2 (seed 1338) 21:15–00:44; J2 control (natural without noise, seeds 1337 and 1338, decision 35.3) Dec 5 00:44–02:28; ≈ 8.8 GPU-h. **J1(a) gate** [pre-set]: step-0 PASS (10.723997 vs 10.724002); final macro PASS at the edge (4.1967 vs their unrounded 4.2465, −0.0499); same-batch training losses agree to within 5e-5 for steps 0–3, then drift gradually and change sign (numerical drift L4 vs 4090, not a setup difference); natural vs their L4 natural +0.060 (not a gate). **J1** (macro; which domains = shuffled pg counts − natural, which order = pg's order − shuffled): seed 1337 +0.360 / +0.177, seed 1338 +0.664 / +0.023; pg's gap to natural is mostly which domains (84% on average). **J2:** noise costs natural +0.364 / +0.469 macro (same seed); pg + noise +0.36 / +0.35 vs its no-noise sequence; pg's noise picks front-loaded (13–17% of the first 200 steps). Tables `scripts/m8_results.py` → `results/joint/`; figure `figures/m8_j1_per_domain.pdf`. Setup: local clone `../nanoGPT-joint`, branch `joint-m8` (pushes disabled; commit 9fc0876 adds the control as `PHASE=3`), own uv env (approved packages only); teammate agreed (decision 33.8); we run J1 and J2 (decisions 31.2, 32.5–32.10) |
 | M12 Paper assets | **approved** (decision 38), tagged `m12` (`docs/reports/M12.md`); paper fixes per decision 39 (report §8). Proposal approved with changes (decision 37). Main figures F1–F4 at exact AAAI sizes and Table 1 (`scripts/paper_figures.py` → `figures/paper/`, `results/paper/`, `results/tables/table1.tex`); appendix figures (A1–A9) and 31 appendix tables (`scripts/appendix_tables.py` → `results/tables/appendix/`); boredom check, GOLD-self after the fact and its junk-test table (`scripts/human_likeness.py` → `results/human_likeness/`, ≈ 25 min CPU). Figure text 8 pt everywhere (`style.py`). pytest 142 passed, 24 skipped (GPU). **Approved** Dec 5 (decision 38); tagged `m12`. Decision 38 follow-ups **done** Dec 5 (M12 report §7): F3-wide, F1-alt, A4 cluster table (2 parts), appendix table sizes re-measured with `aaai2027.sty`, RESULTS wording, paper skeleton in `paper/` (AuthorKit27; builds with no errors via `scripts/build_paper.py`; `references.bib` 27 entries, 1 TODO) |
 | Overnight Dec 6: follow-ups after Exp 3 (decision 40) | **done, for review** (Dec 6 05:18–09:54, unattended); report `docs/reports/overnight_2026-12-06.md`; 21 GPU runs, no failures (≈ 4.6 GPU-h); all exploratory. **Junk test with T-LEARN** [pre-set]: beats RAND (5/5, −0.0032) and UNIF (5/5, −0.0017); lower than WC-Count 5/5 (−0.0026); post-hoc diagnostic: its teacher under-predicts the mismatched-reply clusters (rank 0.21 vs WC-Count's 0.73) and rarely re-measures them, so the gain is a prediction error, not junk detection. **Main pool RAND/T-LEARN seeds 5–9:** 5 complete pairs, adapters kept; old held-out scores only (secondary, no conclusion; primary = fresh test set). **CPU analyses** (`results/overnight/`): E T-LEARN ablation (pre-set choice: pretrained teacher, no measuring; rank corr. 0.933 vs 0.885), A mid-run gaps, D exhaustion (none in main/junk20 runs), C small clusters, B equivalent data (proposal: RAND at 0.5×F, ≈ 0.5 GPU-h) |
-| Follow-ups Dec 6 afternoon (decision 41) | **in progress** (queue from 15:21, unattended); report `docs/reports/followups_2026-12-06.md`; all exploratory, labeled "follow-ups after Exp 3". **Power outage 16:44** (decisions 41.1–41.3): one run lost and rerun from scratch (PRETRAIN-T main s5); everything else intact; queue made restart-safe and restarted 18:17 |
+| Follow-ups Dec 6 afternoon (decisions 41–42) | **done, experiments wrapped up** (queue Dec 6 15:21 – Dec 7 03:31, unattended; 72 jobs ok, ≈ 10.6 GPU-h); report `docs/reports/followups_2026-12-06.md`; all exploratory, labeled "follow-ups after Exp 3" (post hoc where marked). **Power outage 16:44** (41.1–41.3): one run lost and rerun; queue made restart-safe. **Pre-set:** T-LEARN beats RAND on the topic-balanced loss (fresh balanced set, 5/5, −0.0040; same on the rebuilt sets); PRETRAIN-T beats RAND on both losses; RAND-short rule not met because RAND-short is better on the main test (matched on topic-balanced +0.0001, better on main −0.0020, 5/5). Items 3, 4, 7 cancelled for scope (42.1). Post hoc: WC-ONCE, SHORT-N, RAND-STEPS, C, E2 (42.3). Figures S1–S3, P1–P3, Table 1 v2 (42.4) |
 
 ## M7 plan
 
@@ -391,6 +391,35 @@ Approved by the user on Dec 2, 2026 (M0 kickoff).
    - Score files are written durably and count only if they match their per-example arrays.
    - Tested with a real kill and restart (`tests/test_followup_queue.py`).
 
+42. **Experiments wrapped up** (the user, Dec 6 about 20:15, with additions until Dec 7 00:40; the queue finished Dec 7 03:31; report `docs/reports/followups_2026-12-06.md`).
+   1. **Cancelled for scope**, decided before the user saw results from items 2–4: PRETRAIN-T and MIX-T depend on logs or mixes from earlier runs on the same pool, so even a win would not generalize.
+      - **Item 3, PRETRAIN-T on junk20:** 3 of 5 runs finished; seed 3 was stopped after 19 s; no analysis and no verdict.
+      - **Item 4, MIX-T:** not run; the code and mix file are kept, unused.
+      - **Item 7, scoring the other adapters:** not run.
+   2. **Kept, and reported by their pre-set rules:**
+      - **Item 2, PRETRAIN-T beats RAND on both losses:** main −0.0018 and topic-balanced −0.0050, 5/5 each.
+      - **Item 5, RAND-short:** the rule is **not met, because RAND-short is better on the main test**. Plain numbers: matched on the topic-balanced test (+0.0001); better on the main test (−0.0020, 5/5).
+      - **Item 1R:** item 1's verdict holds on the rebuilt sets (−0.0040, 5/5), so the result is not fragile.
+   3. **Added post hoc** (the user's requests; labeled post hoc; readings fixed before their runs):
+      - **WC-ONCE** (WC-Count measured only at round 1): not within ±0.0005 of WC-Count, because it is better (main −0.0021, topic-balanced −0.0029, 5/5).
+      - **SHORT-N** (RAND-short stopped at RAND's example count): "the number of examples is what counts" (main −0.0001 vs RAND).
+      - **RAND-STEPS** (RAND with RAND-short's step count): not within ±0.0005 of RAND-short (+0.0011), so more steps do not explain RAND-short's gain. RAND-STEPS is still −0.0009 vs RAND.
+      - **C, RAND-short on junk20:** "T-LEARN's junk win goes beyond length" (T-LEARN −0.0022 vs RAND-short, 5/5).
+      - **E2, WC-Count's length pull:** a built-in pull toward short text (24 of 27 clusters, both seeds), and cluster differences mostly content (rank correlation 0.71–0.72).
+      - **CPU analyses** (post hoc, exploratory): the averaging check, gaps by test reply length, length and count per method, D and E1.
+      - **The deadline:** a watchdog enforced the GPU-free deadline of 09:00 Dec 7; the queue ended at 03:31.
+   4. **Figures and tables:**
+      - slide figures S1–S3 in `figures/slides/` (12 pt, Open Sans: Lato isn't installed, and the user kept Open Sans);
+      - paper figures v2 P1–P3 in `figures/paper_v2/` (8–9 pt, per CLAUDE.md); the old figures are kept;
+      - Table 1 v2 in `results/tables/table1_v2.{tex,csv}`: n column, cluster-balanced gap, equivalent data, and Teachers and Follow-ups blocks; the old Table 1 is kept;
+      - a review bundle in `exports/` (gitignored), rebuilt by `scripts/figs_v2.py`.
+      - **"One number per method everywhere":** all available seeds per method, each paired with RAND on the same seed. Analysis B's anchors also use all RAND seeds. T-LEARN's main gap is +0.0001 (10 seeds) and 0.99×F.
+   5. **For the paper (the user writes it):**
+      - T-LEARN's confirmed topic-balanced gain is matched by RAND-short.
+      - Gains concentrate on short test replies, and averaging the loss per example instead of per token makes them 2–4× larger.
+      - The WC-based selectors lean toward short-reply clusters, partly through a built-in pull of the score.
+      - These are post hoc readings except where a pre-set rule is named.
+
 ## GPU-hour estimate and day plan (updated Dec 3 after decision 27)
 
 Per-run times from M2 measurements (`results/main/time_estimate.json`): ≈ 17 min for a full-budget LoRA run (training + logging + vLLM eval); ≈ 20 min with solve-rate generation.
@@ -482,3 +511,4 @@ Every milestone still stops for approval; delays in approvals push this plan bac
 | LP-abs order replay (decision 35.5) | ≈ 0.6 (3 replay runs Dec 5 02:27–03:04 at 12.1–12.2 min incl. vLLM eval) |
 | Natural-warmup ablation (decision 34.4) | ≈ 1.05 (Exp 1a GPU regression 20:12–20:31; 2 full-FT runs 20:31–21:15) |
 | Overnight Dec 6 follow-ups (decision 40) | ≈ 4.65 (21 runs 05:18–09:54 at 12.7–13.5 min incl. vLLM eval; junk20 T-LEARN smoke test 2 min) |
+| Follow-ups Dec 6–7 (decisions 41–42) | ≈ 10.6 (queue Dec 6 15:21 – Dec 7 03:31: 72 jobs = 36 training runs at 9.4–14.8 min (the 0.5F runs are the short ones), 7 smoke tests, 2 E2 jobs, 27 scoring jobs covering 74 adapters at ≈ 100 s each; 9 min lost to the power outage) |

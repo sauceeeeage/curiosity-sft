@@ -1,7 +1,72 @@
 # Follow-ups after Exp 3, Dec 6 2026 (afternoon batch)
 
-Everything here is a follow-up after Exp 3 and exploratory. The queue section below was written
-while the queue ran (it started at 15:21 with item 6); the rest is added when the batch is done.
+Everything here is a follow-up after Exp 3 and exploratory; the runs added during the evening are post
+hoc and labeled so. The queue section was written while the queue ran (from 15:21 on Dec 6 to 03:32 on
+Dec 7).
+
+## Summary
+
+**What ran.**
+- One unattended GPU queue: 72 jobs finished, with no crash and no retry. About 10.6 GPU-hours in all,
+  including the 9 minutes a run lost to the power outage.
+- **Pre-set items:** 6 (RAND at 0.5F), 1 (fresh-set scoring of RAND and T-LEARN, seeds 0–9), 2 (PRETRAIN-T),
+  5 (RAND-short), and 1R (robustness check on the rebuilt sets).
+- **Added post hoc, at your request:**
+  - WC-ONCE (WC-Count measured only at round 1);
+  - SHORT-N (RAND-short stopped at RAND's example count);
+  - RAND-STEPS (RAND with RAND-short's step count);
+  - C (RAND-short on the junk pool);
+  - E2 (WC-Count's length pull).
+- **Cancelled for scope** (your decision at about 20:15, made before you saw results from items 2–4):
+  - item 3, PRETRAIN-T on junk20: 3 of 5 runs had finished, seed 3 was stopped, and there is no analysis;
+  - item 4, MIX-T: not run;
+  - item 7, scoring the other adapters: not run.
+- **Power outage at 16:44:** one run was lost and rerun from scratch, and everything else was intact (damage
+  check below). The queue was then made restart-safe: runs count only with a done marker, and an
+  incomplete run is never resumed from a checkpoint.
+- **GPU state:** the GPU is free. The queue exited at 03:31:47 and logged no python or vLLM process, and
+  the deadline watchdog exited at 03:31:58.
+
+**Pre-set results** (primary scoring: main loss on the fresh natural-mix set; cluster-balanced or
+"topic-balanced" loss on the balanced set).
+- **Item 1: T-LEARN beats RAND on the topic-balanced loss.** It is lower on all 5 new seeds (−0.0040), and
+  the rebuilt sets give the same verdict (−0.0040, 5/5), so the result is not fragile. On the main loss
+  there is no difference (−0.0000, 3/5).
+- **Item 2: PRETRAIN-T beats RAND on both losses.** Main −0.0018 and topic-balanced −0.0050, 5/5 each. It
+  is also lower than T-LEARN on 5/5 seeds.
+- **Item 5, RAND-short: the rule is not met, because RAND-short is better on the main test.**
+  Plain numbers: it matches T-LEARN on the topic-balanced test (+0.0001) and is better on the main test
+  (−0.0020, 5/5).
+- **WC-ONCE: not within ±0.0005 of WC-Count, because it is better.** Main −0.0021 and topic-balanced
+  −0.0029, 5/5 each. Its overhead is 2% of F, against WC-Count's 15%.
+- **SHORT-N:** "the number of examples is what counts" (main −0.0001 vs RAND, 2/5). Its topic-balanced loss
+  is −0.0013, 5/5.
+- **RAND-STEPS:** not within ±0.0005 of RAND-short (+0.0011), so more optimizer steps don't explain
+  RAND-short's gain. Still, RAND-STEPS is −0.0009 better than RAND on the main loss (5/5).
+- **C, RAND-short on junk20:** "T-LEARN's junk win goes beyond length". T-LEARN is lower than RAND-short by
+  0.0022 on all 5 seeds. RAND-short trains on as much junk as RAND does (10.1% / 10.2%).
+- **E2, WC-Count's length pull** (both seeds; the uncut values reproduce the logged ones exactly):
+  - "built-in pull toward short text": the same replies cut to 256 tokens score lower than cut to 64 in
+    24 of 27 clusters;
+  - "mostly content" across clusters: rank correlation 0.71–0.72 at 128 tokens.
+- **Item 6:** RAND at 0.5F gives a third anchor for the equivalent-data view, and the "fixed change per
+  doubling" assumption holds (ratios 0.90–0.97). T-LEARN's topic-balanced gain is worth about 1.17× RAND's
+  data.
+
+**What it adds up to (post hoc reading, for the paper's discussion):**
+- **Where T-LEARN's confirmed gain comes from.** Its topic-balanced gain over RAND is real and robust, but a
+  random sampler tilted to the same short examples matches it (RAND-short) and also gains on the main test.
+- **Why shorter examples help.** At equal compute, shorter examples buy more optimizer steps (about half of
+  the main-test gain, from RAND-STEPS) and more distinct examples. The gains sit in short test replies:
+  −0.020 on the shortest quarter, while the longest quarter gets slightly worse.
+- **The WC-based selectors lean toward short replies.** WC-Count favors short-reply clusters (rank
+  correlation −0.90), and part of that is a built-in pull of the score toward short text (E2).
+  - T-LEARN's over-weighted clusters include the three shortest-reply clusters in the pool.
+  - Its per-cluster gains line up with RAND-short's (+0.73).
+- **On the junk pool, T-LEARN's edge is not length.** It trains on far less junk than RAND-short (7.1% vs
+  20.3%). The earlier caveat stands: that came from a teacher prediction error.
+- **Fixed overheads matter.** WC-ONCE and PRETRAIN-T, which measure little or nothing, beat their measuring
+  counterparts.
 
 ## Power outage at 16:44: damage check
 
@@ -139,10 +204,6 @@ smoke test from Dec 3 untouched since 00:26 that night. It predates the outage a
 - **Restarted at 18:17:57** in tmux `followups`, new PID 28662. PRETRAIN-T seed 5 is rerunning from
   scratch. The state file from before the restart is kept as
   `logs/followups/state_before_outage_restart.json`.
-
-## Summary
-
-(written when the batch is done)
 
 ## Queue
 
@@ -473,7 +534,21 @@ loop takes are logging only, so the charged overhead is ~0.
     (MIX-T, the mix alone) was cancelled for scope.
 
 
-## Results so far (written while the queue runs; the final write-up comes when the batch is done)
+## Results
+
+Full tables, generated: `results/followups/results.md` (all items, every set, per seed) and
+`results/followups/verdicts.json`.
+
+**Queue outcome.**
+- **Timing:** the queue ran 15:21 on Dec 6 to 03:31 on Dec 7, with the restart after the outage at 18:17
+  and the scope restart at 20:20.
+- **Jobs:**
+  - 72 finished ok, with no crash or retry;
+  - 1 incomplete by design: item 3's seed 3, stopped for scope after 19 s and moved to `runs/_incomplete/`;
+  - the run interrupted by the outage was rerun from scratch and finished, and its first attempt is in
+    `runs/_incomplete_poweroutage/`.
+- **GPU time:** about 10.6 GPU-hours: the queue's jobs (smoke tests included) took 10.4 h, plus the 9
+  minutes the interrupted run lost before the outage.
 
 ### Item 1. T-LEARN vs RAND on the fresh sets: the pre-set confirmation
 
@@ -590,6 +665,36 @@ on both losses and every seed, so the statement is not made.
 - **Check:** the scoring job's old-set check on seed 0 reproduced the logged loss exactly (0.856082).
   WC-Count's seed 0–4 adapters were scored on the fresh sets for this comparison.
 
+### SHORT-N and RAND-STEPS (post hoc): what in RAND-short helps? (seeds 5–9)
+
+**SHORT-N** is RAND-short's sampler stopped at exactly RAND's example count on each seed (9,980 on average;
+433.5 tokens each; less compute than F).
+- **Pre-set reading** (main loss, fresh natural-mix set, SHORT-N − RAND): **"the number of examples is what
+  counts"**. The mean is −0.0001, lower on 2/5 seeds (−0.0005, +0.0004, +0.0000, +0.0004, −0.0007).
+- **Topic-balanced loss (balanced set):** −0.0013, lower on 5/5.
+
+**RAND-STEPS** is RAND at F with 57–58 examples per step, so its steps match RAND-short's (174.8 vs 174.8) on
+RAND's own examples.
+- **Pre-set reading** (main loss, fresh natural-mix set, RAND-STEPS − RAND-short): **not within ±0.0005**
+  (+0.0011, RAND-short lower on 5/5). So more optimizer steps do not explain RAND-short's gain.
+
+**Gaps vs RAND, all three runs on the primary sets:**
+
+| Run | What differs from RAND | Main, fresh natural-mix | Topic-balanced, balanced set |
+|---|---|---|---|
+| RAND-STEPS | +12% optimizer steps, same examples | −0.0009 (5/5 lower) | −0.0013 (5/5) |
+| SHORT-N | shorter examples, same count and steps | −0.0001 (2/5) | −0.0013 (5/5) |
+| RAND-short | shorter examples, 12% more of them, +12% steps | −0.0020 (5/5) | −0.0039 (5/5) |
+
+**Reading (post hoc, no rule):**
+- **Main test:** more optimizer steps give about half of RAND-short's gain, and shorter examples at a fixed
+  count give about nothing.
+- **Topic-balanced test:** steps and shortness each give about a third, and together with the extra examples
+  RAND-short gets the full −0.0039.
+- **So:** RAND-short's gain is not one thing. It is more updates and more distinct examples within F, plus
+  (for the topic-balanced test) the shift toward short-reply clusters.
+- **Check:** both scoring jobs' old-set checks reproduced the logged losses exactly.
+
 ### Item 6. RAND at 0.5F and the equivalent-data view
 
 - **RAND at 0.5F**, seeds 0–2: 564–592 s per run. Main loss on the old set 0.8696 (RAND at F: 0.8573).
@@ -625,6 +730,126 @@ on both losses and every seed, so the statement is not made.
     more data. That holds whichever slope is used.
   - On the main loss its gap is worth exactly 1.00×F (seed range 0.93–1.04×F): no gain.
 
+
+### Item C (post hoc): RAND-short on the junk20 pool, seeds 0–4
+
+Clean held-out loss (the junk test's metric). RAND-short's tilt was matched to T-LEARN's junk20 mean length,
+fixed before the runs: 440.0 tokens vs T-LEARN's 440.1.
+
+**Pre-set reading** (T-LEARN − RAND-short): **"T-LEARN's junk win goes beyond length"**. T-LEARN is lower on
+5/5 seeds, mean −0.0022 (−0.0020, −0.0025, −0.0026, −0.0019, −0.0023). On the cluster-balanced loss:
+−0.0057, 5/5.
+
+| RAND-short minus | Clean held-out loss | Cluster-balanced (old set) |
+|---|---|---|
+| RAND | −0.0009 (5/5 lower) | −0.0021 (5/5) |
+| UNIF | +0.0005 (0/5) | +0.0012 (0/5) |
+
+**Training share per junk type** (the pool has 10% of each):
+
+| Method | Random-token | Mismatched replies | Tokens per example |
+|---|---|---|---|
+| RAND | 9.8% | 10.0% | 481.3 |
+| UNIF | 5.3% | 5.5% | 486.4 |
+| T-LEARN | 3.1% | 4.0% | 440.1 |
+| RAND-short | 10.1% | 10.2% | 440.0 |
+
+- **Shortness doesn't avoid junk:** RAND-short trains on as much junk as RAND. Its small gain over RAND
+  matches the main pool's (more steps and examples).
+- **T-LEARN's junk edge is its junk avoidance.** As the overnight diagnostic found, that came from its
+  teacher under-predicting the mismatched-reply clusters, not from detecting junk.
+
+### E2 (post hoc): does WC-Count have a built-in pull toward short text?
+
+`scripts/followup_e2_wc_length.py` → `results/followups/e2_wc_length.md` and `e2_wc_length_s{0,1}.json`. The
+adapter and optimizer state at the round-1 point are kept in `cache/e2_wc_length/` (not committed).
+
+- **Setup:** WC-Count was trained exactly as in Exp 1a up to its round-1 point (1/8 of F), for seeds 0 and 1.
+  Then WC-Count was computed per cluster on its 4 WC probes, with the replies cut to 64, 128 and 256 tokens
+  (prompt unchanged) and uncut.
+- **Check:** the uncut values reproduce the logged round-1 WC-Count exactly (maximum difference 0.0, both
+  seeds).
+- **Probes kept** (of 128 over the 32 real clusters): 104 at 64 tokens, 86 at 128, 70 at 256.
+
+| Reading (fixed before the runs) | Seed 0 | Seed 1 |
+|---|---|---|
+| Within clusters: WC-Count at 256 tokens lower than at 64 tokens | 24 of 27 clusters (89%): **built-in pull toward short text** | 24 of 27 (89%): **built-in pull toward short text** |
+| Across clusters at 128 tokens: rank correlation with the uncut ranking | 0.71 (28 clusters): **mostly content** | 0.72 (28 clusters): **mostly content** |
+
+- **In words:** cutting the same replies shorter raises their WC-Count, so the score itself favors short
+  text. But at a fixed length, clusters still rank mostly as they do uncut, so the ranking is not *only*
+  length.
+- **Caveat:** 5 clusters have no WC probe with a 64-token reply, so they drop out of the within-cluster
+  test. They are the shortest-reply clusters, among them T-LEARN's favorites 3 and 7.
+
+### D and E1 (post hoc, CPU, descriptive): reply length, cluster choice and per-cluster gains
+
+`scripts/followup_length_clusters.py` → `results/followups/length_clusters.{md,csv}`, `length_clusters_e1.csv`.
+- **E1, WC-Count score vs reply length** (logged Exp 1a WC-Count runs, seeds 0–4, 32 real clusters):
+  - the rank correlation with the WC probes' mean reply length is −0.90, and with the pool's −0.86,
+    averaged over rounds 1–7 and seeds;
+  - it is stable from round 1 to round 7;
+  - shorter-reply clusters score higher.
+- **D, where T-LEARN and RAND-short put their weight** (shares and gaps from seeds 5–9; gaps on the balanced
+  set):
+  - Relative to RAND, both put more weight on short-reply clusters: rank correlation −0.67 for T-LEARN and
+    −0.86 for RAND-short.
+  - Of the 6 clusters T-LEARN over-weights (≥ 1.5× RAND's share), three have the shortest replies in the
+    pool: cluster 3 (rank 1 of 32), 2 (rank 2) and 7 (rank 4). The others are 14 (rank 10), 9 (rank 15)
+    and 1 (rank 17).
+  - Four of the six are small clusters.
+- **D, per-cluster gains:**
+  - T-LEARN's and RAND-short's per-cluster gains vs RAND line up: rank correlation +0.73.
+  - Both gain most on short-reply clusters: +0.75 for T-LEARN, +0.88 for RAND-short.
+
+### Length, steps and how the loss is averaged (the user's questions 2–5, Dec 6 evening)
+
+**Trained length, example count and optimizer steps within F** (batch size is fixed in examples: 64 per
+step; each step's loss is its summed token loss over its tokens):
+
+| Method (seeds) | Tokens per example | Examples | Optimizer steps | Training FLOPs |
+|---|---|---|---|---|
+| RAND (5–9) | 484.1 | 9,980 | 156.4 | 1.00 F |
+| RAND-short (5–9) | 433.7 | 11,139 | 174.8 | 1.00 F |
+| PRETRAIN-T (5–9) | 434.8 | 11,112 | 174.0 | 1.00 F |
+| T-LEARN (5–9) | 434.9 | 10,576 | 166.4 | 0.95 F |
+| WC-Count (0–4) | 433.6 | 9,476 | 149.6 | 0.85 F |
+
+**How the held-out loss is averaged.** All tokens are pooled: summed token loss over the token count. The
+topic-balanced loss is the mean of the 32 clusters' pooled losses. Recomputed from the saved per-example
+arrays (fresh sets, seeds 5–9; `results/followups/averaging_check.csv`), every gain holds both ways and is
+2–4× larger per example:
+
+| Gap vs RAND | Main: pooled | Main: per example | Topic-balanced: pooled | Topic-balanced: per example |
+|---|---|---|---|---|
+| RAND-short | −0.0020 (5/5) | −0.0089 (5/5) | −0.0039 (5/5) | −0.0089 (5/5) |
+| PRETRAIN-T | −0.0018 (5/5) | −0.0083 (5/5) | −0.0050 (5/5) | −0.0098 (5/5) |
+| T-LEARN | −0.0000 (3/5) | −0.0086 (5/5) | −0.0040 (5/5) | −0.0104 (5/5) |
+
+**By test reply length** (fresh natural-mix set, pooled within each quarter;
+`results/followups/gap_by_test_length.csv`):
+- **Shortest quarter** (under 93 tokens): all three gain about −0.020, 5/5 each.
+- **Longest quarter** (over 514 tokens, which holds 53% of all test tokens): all three lose slightly, by
+  +0.0003 to +0.0021. T-LEARN loses the most, which cancels its pooled main-test gain.
+
+**Why shorter examples help at equal compute (my explanation, written before SHORT-N and RAND-STEPS
+finished; partly tested by them).** Shorter examples buy about 12% more examples and 12% more optimizer
+steps within F, and they shift the training mix toward short, complete answers. The gains sit almost
+entirely in short test replies, and the pooled main loss is dominated by long ones. That pointed to
+composition more than step count.
+
+The follow-up runs refine this:
+- **Steps:** more steps alone give about half of RAND-short's main-test gain (RAND-STEPS −0.0009).
+- **Shortness alone:** shortness at a fixed example count gives about nothing on the main test, and a third
+  of the topic-balanced gain (SHORT-N).
+- **So:** both mechanisms contribute, and neither explains it alone.
+
+**Every method's gaps next to trained length and count** (exploratory; old held-out set, all seeds;
+`results/followups/length_scatter.{md,csv}`, `figures/appendix/followups_length_scatter.pdf`):
+- the rank correlation with mean trained length is +0.76 (main) and +0.83 (topic-balanced): the shorter,
+  the better;
+- with the number of examples it is −0.62 and −0.59: the more, the better.
+- Length, count and cluster choice move together, so this is not causal.
 
 ## Cancelled for scope: items 3, 4 and 7
 
