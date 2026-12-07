@@ -26,32 +26,31 @@ Pre-set rule: T-LEARN beats RAND on the cluster-balanced loss if lower on all 5 
 
 ## Item 2. PRETRAIN-T, main pool, seeds 5–9
 
-Runs: 2 (seeds 5,6); charged overhead 0.00%; examples trained 11082 (RAND 9980, T-LEARN 10576); mean tokens per example 436.0 (RAND 484.1, T-LEARN 434.9).
+Runs: 5 (seeds 5,6,7,8,9); charged overhead 0.00%; examples trained 11112 (RAND 9980, T-LEARN 10576); mean tokens per example 434.8 (RAND 484.1, T-LEARN 434.9).
 
 | Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
 |---|---|---|---|---|---|---|
-| PRETRAIN-T − RAND | main loss, fresh natural-mix set (primary) | – | 0/0 | – |  | only 0/5 seeds scored: nothing declared |
-| PRETRAIN-T − RAND | main loss, old held-out set | 5,6 | 2/2 | −0.0011 | −0.0014, −0.0007 | comparison only |
-| PRETRAIN-T − RAND | cluster-balanced loss, balanced set (primary) | – | 0/0 | – |  | only 0/5 seeds scored: nothing declared |
-| PRETRAIN-T − RAND | cluster-balanced loss, fresh natural-mix set | – | 0/0 | – |  | comparison only |
-| PRETRAIN-T − RAND | cluster-balanced loss, old held-out set | 5,6 | 2/2 | −0.0030 | −0.0037, −0.0023 | comparison only |
-| PRETRAIN-T − T-LEARN | main loss, fresh natural-mix set (primary) | – | 0/0 | – |  | comparison only |
-| PRETRAIN-T − T-LEARN | main loss, old held-out set | 5,6 | 2/2 | −0.0018 | −0.0016, −0.0021 | comparison only |
-| PRETRAIN-T − T-LEARN | cluster-balanced loss, balanced set (primary) | – | 0/0 | – |  | comparison only |
-| PRETRAIN-T − T-LEARN | cluster-balanced loss, fresh natural-mix set | – | 0/0 | – |  | comparison only |
-| PRETRAIN-T − T-LEARN | cluster-balanced loss, old held-out set | 5,6 | 2/2 | −0.0010 | −0.0010, −0.0011 | comparison only |
-
-## Item 4. MIX-T, main pool, seeds 5–9
-
-No finished runs.
+| PRETRAIN-T − RAND | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 5/5 | −0.0018 | −0.0018, −0.0007, −0.0028, −0.0012, −0.0024 | **PRETRAIN-T beats RAND** |
+| PRETRAIN-T − RAND | main loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0013 | −0.0014, −0.0007, −0.0020, −0.0009, −0.0017 | comparison only |
+| PRETRAIN-T − RAND | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 5/5 | −0.0050 | −0.0049, −0.0031, −0.0068, −0.0042, −0.0058 | **PRETRAIN-T beats RAND** |
+| PRETRAIN-T − RAND | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 5/5 | −0.0047 | −0.0042, −0.0029, −0.0075, −0.0036, −0.0055 | comparison only |
+| PRETRAIN-T − RAND | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0043 | −0.0037, −0.0023, −0.0064, −0.0039, −0.0051 | comparison only |
+| PRETRAIN-T − T-LEARN | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 5/5 | −0.0017 | −0.0016, −0.0021, −0.0020, −0.0015, −0.0015 | comparison only |
+| PRETRAIN-T − T-LEARN | main loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0016 | −0.0016, −0.0021, −0.0017, −0.0011, −0.0015 | comparison only |
+| PRETRAIN-T − T-LEARN | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 5/5 | −0.0010 | −0.0011, −0.0009, −0.0016, −0.0007, −0.0006 | comparison only |
+| PRETRAIN-T − T-LEARN | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 5/5 | −0.0010 | −0.0008, −0.0010, −0.0021, −0.0006, −0.0005 | comparison only |
+| PRETRAIN-T − T-LEARN | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0010 | −0.0010, −0.0011, −0.0015, −0.0006, −0.0010 | comparison only |
 
 ## Item 5. RAND-short, main pool, seeds 5–9
 
 No finished runs.
 
-## Item 3. PRETRAIN-T on the junk20 pool, seeds 0–4
+## Items 3, 4 and 7: cancelled for scope
 
-No finished runs.
+Cancelled by the user's scope decision at about 20:15 on Dec 6: PRETRAIN-T and MIX-T depend on logs or mixes from earlier runs on the same pool, so even a win would not generalize. No analysis and no verdict.
+- Item 3 (PRETRAIN-T, junk20): 3 of 5 runs finished (seeds 0-2); seed 3 was stopped 19 s in; seed 4 never started.
+- Item 4 (MIX-T): no run started; the code and the mix file are kept, unused.
+- Item 7 (scoring the other saved adapters): not started.
 
 ## Item 6. RAND at 0.5F, seeds 0–2 (scores; analysis B redone in equiv_data.md)
 
@@ -60,41 +59,4 @@ No finished runs.
 | 0 | 0.8844 | 0.8694 | 1.0004 | 0.9752 | 0.9512 |
 | 1 | 0.8851 | 0.8699 | 1.0020 | 0.9759 | 0.9524 |
 | 2 | 0.8844 | 0.8694 | 0.9994 | 0.9752 | 0.9512 |
-
-## Item 7. Every saved main-pool adapter: gap to RAND (paired seeds), old vs fresh sets
-
-2 of 30 method groups scored on the fresh sets.
-
-| Exp | Method | Seeds | Main, fresh | Main, old | Cluster-bal., balanced set | Cluster-bal., fresh natural | Cluster-bal., old |
-|---|---|---|---|---|---|---|---|
-| exp1a | gold-ref | 3 | – | +0.0016 (0/3) | – | – | +0.0017 (0/3) |
-| exp1a | high-loss | 3 | – | +0.0014 (0/3) | – | – | +0.0002 (2/3) |
-| exp1a | lp-abs | 3 | – | +0.0040 (0/3) | – | – | +0.0027 (0/3) |
-| exp1a | lp-rel | 5 | – | +0.0047 (0/5) | – | – | +0.0043 (0/5) |
-| exp1a | mid-ppl | 3 | – | +0.0167 (0/3) | – | – | +0.0213 (0/3) |
-| exp1a | static-e2h | 3 | – | +0.0043 (0/3) | – | – | +0.0031 (0/3) |
-| exp1a | unif | 5 | – | +0.0012 (0/5) | – | – | +0.0010 (2/5) |
-| exp1a | wc-adam | 3 | – | +0.0016 (0/3) | – | – | −0.0008 (2/3) |
-| exp1a | wc-count | 5 | – | +0.0016 (0/5) | – | – | −0.0009 (4/5) |
-| exp1b | gold-solve | 3 | – | +0.0031 (0/3) | – | – | +0.0024 (0/3) |
-| exp1b | lp-solve | 3 | – | +0.0053 (0/3) | – | – | +0.0051 (0/3) |
-| exp2 | order-easy-to-hard | 3 | – | +0.0814 (0/3) | – | – | +0.0885 (0/3) |
-| exp2 | order-original | 3 | – | +0.0012 (0/3) | – | – | −0.0011 (2/3) |
-| exp2 | order-reversed | 3 | – | +0.0014 (0/3) | – | – | −0.0012 (2/3) |
-| exp2 | order-shuffled | 3 | – | +0.0019 (0/3) | – | – | −0.0004 (3/3) |
-| exp2-constlr | order-original | 2 | – | +0.0061 (0/2) | – | – | +0.0043 (0/2) |
-| exp2-constlr | order-shuffled | 2 | – | +0.0053 (0/2) | – | – | +0.0031 (0/2) |
-| exp2-followup | order-easy-to-hard-clean | 3 | – | +0.0436 (0/3) | – | – | +0.0468 (0/3) |
-| exp2-followup | order-hard-to-easy-clean | 3 | – | +0.0272 (0/3) | – | – | +0.0321 (0/3) |
-| exp2-followup-constlr | order-easy-to-hard-clean | 2 | – | +0.0899 (0/2) | – | – | +0.0969 (0/2) |
-| exp2-lpabs | order-shuffled | 3 | – | +0.0052 (0/3) | – | – | +0.0038 (0/3) |
-| exp3 | t-excess | 3 | – | +0.0000 (2/3) | – | – | −0.0011 (2/3) |
-| exp3 | t-learn | 10 | −0.0000 (6/10) | +0.0001 (5/10) | −0.0036 (10/10) | −0.0035 (10/10) | −0.0031 (10/10) |
-| exp3 | t-llm | 3 | – | +0.0099 (0/3) | – | – | +0.0121 (0/3) |
-| exp3 | t-llm-blind | 3 | – | +0.0056 (0/3) | – | – | +0.0074 (0/3) |
-| exp3 | t-llm-shuffled | 3 | – | +0.0083 (0/3) | – | – | +0.0109 (0/3) |
-| full | full | 1 | −0.0330 (1/1) | −0.0312 (1/1) | −0.0397 (1/1) | −0.0401 (1/1) | −0.0372 (1/1) |
-| secondary | wc-count | 2 | – | +0.0006 (1/2) | – | – | −0.0019 (2/2) |
-| tau-sens0.25 | wc-count | 2 | – | +0.0020 (0/2) | – | – | −0.0023 (2/2) |
-| tau-sens1.0 | wc-count | 2 | – | +0.0025 (0/2) | – | – | +0.0019 (1/2) |
 

@@ -6,7 +6,7 @@ all 5 -> T-LEARN beats RAND). Bottom: the main loss for the same seeds, on the o
 fresh natural-mix set (5-9, its primary set). Below zero = T-LEARN's loss is lower. Short horizontal
 lines: each group's mean.
 
-To be finalized after items 4 and 5. Output: figures/appendix/followups_tlearn_confirm_draft.{pdf,png}
+To be finalized after item 5 (item 4 was cancelled for scope). Output: figures/appendix/followups_tlearn_confirm_draft.{pdf,png}
 and the numbers behind it, results/followups/fig_confirm_data.csv.
 Usage: uv run python scripts/followup_fig_confirm.py
 """

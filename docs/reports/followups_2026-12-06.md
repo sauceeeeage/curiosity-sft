@@ -210,6 +210,19 @@ Measured so far:
 What was left at the restart is about 8.7 h at measured speeds, so the queue should end around
 03:00 on Dec 7.
 
+**Scope change at about 20:15 (the user's decision; decision 42).** Items 3, 4 and 7 were removed:
+PRETRAIN-T and MIX-T depend on logs or mixes from earlier runs on this same pool, so even a win would not
+generalize. The user made this decision before seeing any result from items 2–4 (their words).
+
+- **Already done:** item 2 had finished at 19:35, and it is reported by its pre-set rule as a follow-up.
+- **Stopping the item-3 run (20:20:38):**
+  1. The job list was swapped (atomic replace) for one without items 3, 4 and 7.
+  2. The STOP file was created.
+  3. The queue was sent SIGTERM, which stopped the running job. That was junk20 PRETRAIN-T seed 3, 19 s
+     after it started; its directory moved to `runs/_incomplete/`, and it was not retried.
+- **Restarted (20:20:50, PID 101548)** with item 5 first, then item 1R. A FINISH file is in place, so the
+  queue exits by itself after the last job.
+
 ## Prep (CPU)
 
 ### P1. Fresh test sets
@@ -275,7 +288,8 @@ loop takes are logging only, so the charged overhead is ~0.
   - **junk20 seed k:** fitted on the junk20 WC-Count runs of the other 4 seeds (1,036 pairs each). Each
     seed has its own config, `configs/fu-junk20/pretrain-t-s<k>.yaml`; a test checks that k is not among
     its fit's seeds.
-- **MIX-T:** T-LEARN's average training share per cluster, as a fixed mix.
+- **MIX-T** (item 4, cancelled for scope; code and mix file kept, unused): T-LEARN's average
+  training share per cluster, as a fixed mix.
   - The share is computed over its main-pool seeds 0–4: examples trained per cluster over the whole run,
     from `selection.jsonl`.
   - All 34 clusters, NOISE and REPEAT included.
@@ -364,8 +378,8 @@ loop takes are logging only, so the charged overhead is ~0.
     −0.0009) therefore can't come from the mix or the length.
   - What differs is the amount of training: T-LEARN trains on 12% more examples (10,592 vs 9,476),
     because its measuring costs 4.75% of F instead of WC-Count's 15.0% (`results/followups/per_run.csv`).
-  - Against RAND, both the mix and the length differ; items 4 (MIX-T, the mix alone) and 5 (RAND-short,
-    the length alone) test them.
+  - Against RAND, both the mix and the length differ. Item 5 (RAND-short) tests the length alone. Item 4
+    (MIX-T, the mix alone) was cancelled for scope.
 
 
 ## Results so far (written while the queue runs; the final write-up comes when the batch is done)
@@ -396,6 +410,32 @@ numbers in `results/followups/fig_confirm_data.csv`).
 - **Marks:** each group's mean is drawn, with its count of seeds below zero.
 - It is a draft, to be finalized after items 4 and 5.
 
+
+### Item 2. PRETRAIN-T, main pool, seeds 5–9
+
+**Pre-set rules:** PRETRAIN-T beats RAND on a loss if it is lower on all 5 seeds, on that loss's primary set.
+**Both rules are met.**
+
+| PRETRAIN-T minus | Main, fresh natural-mix (primary) | Cluster-balanced, balanced set (primary) | Main, old set | Cluster-balanced, old set |
+|---|---|---|---|---|
+| RAND | **−0.0018 (5/5 lower): beats RAND** | **−0.0050 (5/5): beats RAND** | −0.0013 (5/5) | −0.0043 (5/5) |
+| T-LEARN (no rule) | −0.0017 (5/5) | −0.0010 (5/5) | −0.0016 (5/5) | −0.0010 (5/5) |
+
+- **Main loss:** this is the first selector in the project to beat RAND on the main loss.
+  - Per seed, against RAND: −0.0018, −0.0007, −0.0028, −0.0012, −0.0024.
+  - Against T-LEARN it is lower on every seed and every set.
+- **What it trains on:**
+  - its charged overhead is 0.00%, apart from the teacher's few thousand FLOPs per round;
+  - 11,112 examples within F (RAND: 9,980; T-LEARN: 10,576);
+  - 434.8 tokens per example on average, the same short examples as T-LEARN (RAND: 484.1).
+- **Caveats:**
+  - Its teacher was fitted on the 5 Exp 1a WC-Count runs. That one-time cost (about 5 F) sits outside the
+    budget, like MIX-T's.
+  - Part of the main-loss gain may be length or example count rather than which clusters it picks.
+    Item 5 (RAND-short) is the matching control: the same mean length by design, about the same number
+    of examples, and random clusters.
+- **Check:** the scoring job's old-set check on seed 5 reproduced the logged loss exactly (0.855829).
+
 ### Item 6. RAND at 0.5F and the equivalent-data view
 
 - **RAND at 0.5F**, seeds 0–2: 564–592 s per run. Main loss on the old set 0.8696 (RAND at F: 0.8573).
@@ -421,6 +461,23 @@ numbers in `results/followups/fig_confirm_data.csv`).
   - **Reading:** at the same compute, T-LEARN's cluster-balanced loss matches RAND trained on about 17%
     more data. That holds whichever slope is used.
   - On the main loss its gap is worth exactly 1.00×F (seed range 0.93–1.04×F): no gain.
+
+
+## Cancelled for scope: items 3, 4 and 7
+
+Cancelled by the user's scope decision (about 20:15; decision 42). There is no analysis and no verdict
+for any of them.
+
+- **Item 3, PRETRAIN-T on junk20:** 3 of 5 runs had finished (seeds 0–2).
+  - Seed 3 was stopped 19 s in and moved to `runs/_incomplete/`; seed 4 never started.
+  - The three finished runs (`runs/20261206_fu-junk20_pretrain-t_s{0,1,2}`, with done markers) are kept
+    but were not scored on the fresh sets and not analyzed.
+  - Its smoke test ran (ok).
+- **Item 4, MIX-T:** no run started.
+  - The sampler code (`selectors/followups.py: MixT`) and its mix file
+    (`results/followups/mix_t_shares.json`) are kept, unused.
+  - So is its config, `configs/fu-main/mix-t.yaml`.
+- **Item 7, scoring every other saved main-pool adapter on the fresh sets:** not started.
 
 ## Low-priority check: could the sandbox timeout have rejected correct code? (CPU, read-only)
 
