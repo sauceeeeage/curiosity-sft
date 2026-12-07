@@ -18,6 +18,15 @@ WC. WC-ONCE (added later, post hoc; main pool, seeds 0-4): WC-Count measured onl
    minus WC-Count over seeds 0-4 lies within +-0.0005 on both losses, on the primary sets (main: fresh
    natural-mix; cluster-balanced: balanced set), report that measuring once chooses as well as measuring
    every round. The same check on the old held-out set is reported alongside.
+SN. SHORT-N (post hoc, seeds 5-9): RAND-short's sampler stopped at RAND's example count on the same seed.
+   Readings fixed before its runs, on the main loss (fresh natural-mix set), gap = SHORT-N minus RAND:
+   mean < -0.0005 and lower on >= 4/5 seeds: short examples are worth more each; mean > +0.0005 and higher
+   on >= 4/5: long examples are worth more each, and RAND-short wins only by fitting more in; otherwise:
+   the number of examples is what counts. The topic-balanced (balanced set) loss is reported too.
+RS. RAND-STEPS (post hoc, seeds 5-9): RAND at F with the batch size set so its step count matches
+   RAND-short's on the same seed. Reading fixed before its runs: if within +-0.0005 of RAND-short on the
+   main loss (fresh natural-mix set, mean paired difference), RAND-short's gain is explained by more
+   optimizer steps.
 3., 4. Cancelled for scope (the user's decision, Dec 6 ~20:15): PRETRAIN-T on junk20 and MIX-T. Listed
    only; no analysis, no verdict.
 5. RAND-short (main, seeds 5-9): if it is within +-0.0005 of T-LEARN on both losses, T-LEARN's edge is
@@ -63,6 +72,7 @@ def row(r, label=None):
            "main_old": s["final_target_loss"], "cb_old": float(np.mean([ev["per_cluster"][str(c)] for c in real])),
            "overhead": 1 - s["compute"]["flops"]["train"] / s["charged_flops"],
            "examples": s["examples_trained"], "mean_tokens": s["compute"]["tokens"]["train"] / s["examples_trained"],
+           "steps": s["steps"], "train_frac_F": s["compute"]["flops"]["train"] / s["budget_flops"],
            "main_fresh": np.nan, "cb_bal": np.nan, "cb_nat": np.nan}
     p = f"{SCORES}/{r['cfg']['exp']}_{r['method']}_s{r['seed']}.json"
     if os.path.exists(p):
@@ -78,6 +88,7 @@ def load_all():
     pick = {"exp1a": None, "exp1b": None, "exp2": None, "exp2-followup": None, "exp2-lpabs": None,
             "exp2-constlr": None, "exp2-followup-constlr": None, "exp3": None, "full": None, "secondary": None,
             "tau-sens0.25": None, "tau-sens1.0": None, "fu-main": None, "fu-half": "rand-half",
+            "fu-shortn": "short-n", "fu-steps": "rand-steps",
             "junk20": None, "fu-junk20": None}
     for exp, lab in pick.items():
         for r in finished_runs(exp):
@@ -212,6 +223,44 @@ def main():
         verdicts["wc_once_old"] = reads["old held-out set"]
         L += [f"Pre-set reading (WC-ONCE − WC-Count, mean of seeds 0–4), primary sets: {reads['primary sets']}. "
               f"Old held-out set: {reads['old held-out set']}.", ""]
+
+    # ---- SHORT-N and RAND-STEPS (post hoc)
+    sn, rs = sub(df, "main", "short-n", ["fu-shortn"]), sub(df, "main", "rand-steps", ["fu-steps"])
+    rsh = sub(df, "main", "rand-short", ["fu-main"])
+    L += ["## SHORT-N (post hoc): RAND-short stopped at RAND's example count, seeds 5–9", ""]
+    if sn.empty:
+        L += ["No finished runs.", ""]
+    else:
+        L.append(f"Runs: {len(sn)}; examples trained {sn['examples'].mean():.0f} (RAND {rand.loc[list(new), 'examples'].mean():.0f}); "
+                 f"mean tokens per example {sn['mean_tokens'].mean():.1f}.")
+        L.append("")
+        cmp_rows(L, sn, [("RAND", rand), ("RAND-short", rsh)], list(METRICS), new, "SHORT-N")
+        s_, d = paired(sn, rand, "main_fresh", new)
+        if len(s_) < 5:
+            txt = f"only {len(s_)}/5 seeds scored: nothing declared"
+        elif d.mean() < -0.0005 and (d < 0).sum() >= 4:
+            txt = f"**short examples are worth more each** (mean {f(d.mean())}, lower on {int((d < 0).sum())}/5)"
+        elif d.mean() > 0.0005 and (d > 0).sum() >= 4:
+            txt = (f"**long examples are worth more each, and RAND-short wins only by fitting more in** "
+                   f"(mean {f(d.mean())}, higher on {int((d > 0).sum())}/5)")
+        else:
+            txt = f"**the number of examples is what counts** (mean {f(d.mean())}, lower on {int((d < 0).sum())}/5)"
+        verdicts["short_n"] = txt
+        L += [f"Pre-set reading (main loss, fresh natural-mix set, SHORT-N − RAND): {txt}.", ""]
+    L += ["## RAND-STEPS (post hoc): RAND at F with RAND-short's step count, seeds 5–9", ""]
+    if rs.empty:
+        L += ["No finished runs.", ""]
+    else:
+        L.append(f"Runs: {len(rs)}; steps {rs['steps'].mean():.1f} (RAND-short {rsh['steps'].mean():.1f}, RAND "
+                 f"{rand.loc[list(new), 'steps'].mean():.1f}); examples trained {rs['examples'].mean():.0f}.")
+        L.append("")
+        cmp_rows(L, rs, [("RAND-short", rsh), ("RAND", rand)], list(METRICS), new, "RAND-STEPS")
+        ok, d = within(rs, rsh, "main_fresh", new)
+        txt = ("not all seeds scored: nothing declared" if ok is None else
+               (f"**within ±0.0005 of RAND-short (mean {f(d.mean())}): RAND-short's gain is explained by more optimizer steps**"
+                if ok else f"not within ±0.0005 of RAND-short (mean {f(d.mean())}): more optimizer steps do not explain RAND-short's gain"))
+        verdicts["rand_steps"] = txt
+        L += [f"Pre-set reading (main loss, fresh natural-mix set, RAND-STEPS − RAND-short): {txt}.", ""]
 
     # ---- items 3, 4 and 7: cancelled for scope (the user's decision, Dec 6 ~20:15; see the report)
     L += ["## Items 3, 4 and 7: cancelled for scope", "",

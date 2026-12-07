@@ -43,6 +43,53 @@ Runs: 5 (seeds 5,6,7,8,9); charged overhead 0.00%; examples trained 11112 (RAND 
 
 ## Item 5. RAND-short, main pool, seeds 5–9
 
+Runs: 5 (seeds 5,6,7,8,9); charged overhead 0.00%; examples trained 11139 (RAND 9980, T-LEARN 10576); mean tokens per example 433.7 (RAND 484.1, T-LEARN 434.9).
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| RAND-short − RAND | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 5/5 | −0.0020 | −0.0021, −0.0013, −0.0017, −0.0021, −0.0029 | comparison only |
+| RAND-short − RAND | main loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0017 | −0.0017, −0.0011, −0.0012, −0.0024, −0.0020 | comparison only |
+| RAND-short − RAND | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 5/5 | −0.0039 | −0.0024, −0.0031, −0.0042, −0.0045, −0.0050 | comparison only |
+| RAND-short − RAND | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 5/5 | −0.0035 | −0.0032, −0.0026, −0.0038, −0.0032, −0.0048 | comparison only |
+| RAND-short − RAND | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0036 | −0.0027, −0.0020, −0.0037, −0.0050, −0.0045 | comparison only |
+| RAND-short − T-LEARN | main loss, fresh natural-mix set (primary) | 5,6,7,8,9 | 5/5 | −0.0020 | −0.0019, −0.0027, −0.0009, −0.0024, −0.0020 | comparison only |
+| RAND-short − T-LEARN | main loss, old held-out set | 5,6,7,8,9 | 5/5 | −0.0020 | −0.0019, −0.0025, −0.0009, −0.0027, −0.0018 | comparison only |
+| RAND-short − T-LEARN | cluster-balanced loss, balanced set (primary) | 5,6,7,8,9 | 2/5 | +0.0001 | +0.0014, −0.0010, +0.0010, −0.0010, +0.0002 | comparison only |
+| RAND-short − T-LEARN | cluster-balanced loss, fresh natural-mix set | 5,6,7,8,9 | 2/5 | +0.0002 | +0.0002, −0.0006, +0.0016, −0.0002, +0.0002 | comparison only |
+| RAND-short − T-LEARN | cluster-balanced loss, old held-out set | 5,6,7,8,9 | 3/5 | −0.0003 | +0.0000, −0.0008, +0.0012, −0.0016, −0.0004 | comparison only |
+
+Length check (RAND-short − T-LEARN, mean of seeds 5–9, primary sets): not within ±0.0005 on both (main −0.0020, cluster-balanced +0.0001): length alone does not explain T-LEARN's edge.
+
+## WC-ONCE (post hoc): WC-Count measured only at round 1, main pool, seeds 0–4
+
+Runs: 5 (seeds 0,1,2,3,4); charged overhead 2.14% (WC-Count 14.96%, T-LEARN 4.75%); examples trained 10946 (WC-Count 9476, T-LEARN 10592, RAND 9987); mean tokens per example 432.0.
+
+| Comparison | Metric | Seeds | Lower on | Mean difference | Per seed | Reading |
+|---|---|---|---|---|---|---|
+| WC-ONCE − WC-Count | main loss, fresh natural-mix set (primary) | – | 0/0 | – |  | comparison only |
+| WC-ONCE − WC-Count | main loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0020 | −0.0021, −0.0023, −0.0015, −0.0017, −0.0022 | comparison only |
+| WC-ONCE − WC-Count | cluster-balanced loss, balanced set (primary) | – | 0/0 | – |  | comparison only |
+| WC-ONCE − WC-Count | cluster-balanced loss, fresh natural-mix set | – | 0/0 | – |  | comparison only |
+| WC-ONCE − WC-Count | cluster-balanced loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0028 | −0.0032, −0.0032, −0.0021, −0.0025, −0.0029 | comparison only |
+| WC-ONCE − T-LEARN | main loss, fresh natural-mix set (primary) | 0,1 | 2/2 | −0.0003 | −0.0005, −0.0002 | comparison only |
+| WC-ONCE − T-LEARN | main loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0004 | −0.0007, −0.0003, −0.0002, −0.0006, −0.0006 | comparison only |
+| WC-ONCE − T-LEARN | cluster-balanced loss, balanced set (primary) | 0,1 | 2/2 | −0.0007 | −0.0010, −0.0003 | comparison only |
+| WC-ONCE − T-LEARN | cluster-balanced loss, fresh natural-mix set | 0,1 | 2/2 | −0.0006 | −0.0006, −0.0005 | comparison only |
+| WC-ONCE − T-LEARN | cluster-balanced loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0007 | −0.0012, −0.0007, −0.0001, −0.0008, −0.0008 | comparison only |
+| WC-ONCE − RAND | main loss, fresh natural-mix set (primary) | 0,1 | 2/2 | −0.0013 | −0.0006, −0.0019 | comparison only |
+| WC-ONCE − RAND | main loss, old held-out set | 0,1,2,3,4 | 4/5 | −0.0004 | −0.0007, −0.0014, −0.0002, −0.0001, +0.0004 | comparison only |
+| WC-ONCE − RAND | cluster-balanced loss, balanced set (primary) | 0,1 | 2/2 | −0.0053 | −0.0045, −0.0061 | comparison only |
+| WC-ONCE − RAND | cluster-balanced loss, fresh natural-mix set | 0,1 | 2/2 | −0.0051 | −0.0042, −0.0060 | comparison only |
+| WC-ONCE − RAND | cluster-balanced loss, old held-out set | 0,1,2,3,4 | 5/5 | −0.0037 | −0.0032, −0.0055, −0.0031, −0.0033, −0.0035 | comparison only |
+
+Pre-set reading (WC-ONCE − WC-Count, mean of seeds 0–4), primary sets: not all seeds scored: nothing declared. Old held-out set: not within ±0.0005 on both losses (main −0.0020, cluster-balanced −0.0028).
+
+## SHORT-N (post hoc): RAND-short stopped at RAND's example count, seeds 5–9
+
+No finished runs.
+
+## RAND-STEPS (post hoc): RAND at F with RAND-short's step count, seeds 5–9
+
 No finished runs.
 
 ## Items 3, 4 and 7: cancelled for scope

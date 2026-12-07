@@ -250,6 +250,35 @@ of the ablation's "round-1 scores forever" finding.
     the report says so.
   - Also reported: its overhead, and k/n seeds against WC-Count, T-LEARN and RAND on both losses.
 
+**Added at about 22:55 (the user's request; post hoc, labeled so): SHORT-N and RAND-STEPS.** Queued after
+WC-ONCE and item 1R, under the same queue rules. **The GPU must be completely free by 09:00 on Dec 7.**
+- **The deadline is enforced by a watchdog** (`scripts/followup_deadline.sh`, tmux session `deadline`). It
+  never touches the queue's code:
+  - at 08:30 it creates the STOP file, so no new job starts;
+  - at 08:50 it sends the queue SIGTERM, which stops any running job and marks it incomplete;
+  - it exits as soon as the queue has exited.
+- **Why RAND-STEPS runs:** its condition is met. RAND-short took 11.8% more optimizer steps than RAND
+  (174.8 vs 156.4 on seeds 5–9; 10–14% per seed), above the 5% threshold.
+  - The batch is fixed in examples: 64 per step.
+- **GPU estimates (written before launching):**
+
+| Item | What | Jobs | Estimate |
+|---|---|---|---|
+| SN: SHORT-N | RAND-short's sampler, stopped at RAND's example count on the same seed (9,886–10,081 examples; about 90% of F's tokens), seeds 5–9; per-seed configs `configs/fu-shortn/` | 2-min smoke test, 5 runs at about 13 min, scoring 5 adapters (about 10 min) | about 1.3 GPU-h |
+| RS: RAND-STEPS | RAND at F with 57–58 examples per step instead of 64, so its 174–175 steps match RAND-short's 174–176 on the same seed (nothing else changed), seeds 5–9; per-seed configs `configs/fu-steps/` | 2-min smoke test, 5 runs at about 13.5 min, scoring 5 adapters (about 10 min) | about 1.35 GPU-h |
+
+- **When things end:** item 1R should end around 23:50 (it was still to run when these were added), so the
+  queue should end around 02:30. That leaves 6.5 h before the deadline.
+- **Readings, fixed before the runs** (main loss, fresh natural-mix set; the topic-balanced loss is reported
+  too):
+  - **SHORT-N − RAND:**
+    - mean below −0.0005 and lower on at least 4/5 seeds: short examples are worth more each;
+    - mean above +0.0005 and higher on at least 4/5 seeds: long examples are worth more each, and RAND-short
+      wins only by fitting more in;
+    - otherwise: the number of examples is what counts.
+  - **RAND-STEPS − RAND-short:** if within ±0.0005 (mean paired difference), RAND-short's gain is explained
+    by more optimizer steps.
+
 ## Prep (CPU)
 
 ### P1. Fresh test sets
@@ -462,6 +491,38 @@ numbers in `results/followups/fig_confirm_data.csv`).
     Item 5 (RAND-short) is the matching control: the same mean length by design, about the same number
     of examples, and random clusters.
 - **Check:** the scoring job's old-set check on seed 5 reproduced the logged loss exactly (0.855829).
+
+
+### Item 5. RAND-short, main pool, seeds 5–9
+
+**Pre-set reading:** if RAND-short is within ±0.0005 of T-LEARN on both losses (mean paired difference over
+seeds 5–9, primary sets), T-LEARN's edge is reported as explained by length. **The condition is not met.**
+- On the cluster-balanced loss it is met: +0.0001.
+- On the main loss RAND-short is better than T-LEARN, by −0.0020, on all 5 seeds. So the rule's statement
+  is not made.
+
+| RAND-short minus | Main, fresh natural-mix (primary) | Cluster-balanced, balanced set (primary) | Main, old set | Cluster-balanced, old set |
+|---|---|---|---|---|
+| RAND | −0.0020 (5/5 lower) | −0.0039 (5/5) | −0.0017 (5/5) | −0.0036 (5/5) |
+| T-LEARN | −0.0020 (5/5) | +0.0001 (2/5) | −0.0020 (5/5) | −0.0003 (3/5) |
+
+**What the numbers show, stated plainly (no rule; post hoc reading).**
+- **Cluster-balanced loss:** random examples tilted to T-LEARN's length reproduce T-LEARN's whole
+  cluster-balanced gain over RAND (−0.0039 vs T-LEARN's −0.0040 on the balanced set, seeds 5–9).
+- **Main loss:** RAND-short also gains 0.0020 there, which T-LEARN does not.
+- **So:** much or all of the confirmed cluster-balanced gain (item 1) can come from training on shorter
+  examples, without T-LEARN's choice of clusters.
+- **Caveat: the control differs from T-LEARN in two ways, not one.**
+  - Its examples are as short as T-LEARN's (433.7 vs 434.9 tokens; RAND 484.1).
+  - It also pays no measuring overhead, so it trains on 5% more examples (11,139 vs 10,576; RAND 9,980).
+  - So it separates "shorter examples, and more of them" from "which clusters". It does not separate
+    length from count.
+- **PRETRAIN-T against this control.** PRETRAIN-T trains on the same short examples and about as many
+  (434.8 tokens, 11,112 examples).
+  - Its main-loss gain over RAND (−0.0018) is about RAND-short's (−0.0020).
+  - Its cluster-balanced gain is 0.0011 larger (−0.0050 vs −0.0039).
+  - Its extra cluster-balanced gain is the part that its choice of clusters could account for.
+- **Check:** the scoring job's old-set check on seed 5 reproduced the logged loss exactly (0.855522).
 
 ### Item 6. RAND at 0.5F and the equivalent-data view
 

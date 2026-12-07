@@ -257,3 +257,17 @@ def test_wc_once_state_roundtrip():
     b.init(_Pool(), np.random.default_rng(0))
     b.load_state_dict(st)
     assert np.allclose(b.score_round(2, {"probe_loss": {}, "wc": {}})["p"], a.score_round(2, {"probe_loss": {}, "wc": {}})["p"])
+
+
+@pytest.mark.skipif(not os.path.exists("configs/fu-shortn/rand-short-s5.yaml"), reason="SHORT-N configs not generated")
+def test_shortn_and_steps_configs_differ_only_where_intended():
+    short = yaml.safe_load(open("configs/fu-main/rand-short.yaml"))
+    rand = yaml.safe_load(open("configs/exp1a/rand.yaml"))
+    for k in range(5, 10):
+        sn = yaml.safe_load(open(f"configs/fu-shortn/rand-short-s{k}.yaml"))
+        assert {x for x in short if sn[x] != short[x]} == {"exp", "budget"}
+        assert sn["budget"]["mode"] == "examples" and sn["method"] == "rand-short"
+        rs = yaml.safe_load(open(f"configs/fu-steps/rand-s{k}.yaml"))
+        assert {x for x in rand if rs[x] != rand[x]} == {"exp", "optim"}
+        assert {x for x in rand["optim"] if rs["optim"][x] != rand["optim"][x]} == {"batch_size"}
+        assert 40 <= rs["optim"]["batch_size"] < 64 and rs["method"] == "rand"

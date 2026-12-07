@@ -8,6 +8,10 @@ methods differ from RAND and T-LEARN only in `method` and the `followup` block t
 - configs/fu-main/rand-short.yaml   (lambda: results/followups/rand_short_lambda.json)
 - configs/fu-main/wc-once.yaml       (WC-ONCE, added later, post hoc: configs/exp1a/wc-count.yaml with
   only `exp` and `method` changed)
+- configs/fu-shortn/rand-short-s<k>.yaml, k = 5..9 (SHORT-N, post hoc): RAND-short's sampler, stopped once
+  it has trained exactly as many examples as RAND on seed k (budget mode "examples"; less compute than F)
+- configs/fu-steps/rand-s<k>.yaml, k = 5..9 (RAND-STEPS, post hoc): RAND at F with the batch size (examples
+  per step) set so its step count matches RAND-short's on seed k; nothing else changed
 - configs/fu-junk20/pretrain-t-s<k>.yaml, k = 0..4 (fit: results/followups/pretrain_t/junk20_s<k>.json;
   run with --seed k only)
 
@@ -35,6 +39,36 @@ def write(path, cfg, note):
     print(path)
 
 
+def summary(exp, method, seed):
+    from curiosity.runlog import find_existing_run
+
+    d = find_existing_run("runs", exp, method, seed)
+    with open(os.path.join(d, "summary.json")) as f:
+        return json.load(f)
+
+
+def steps_for(batch, n_examples):
+    return -(-n_examples // batch)  # ceil: the last step is cut short at F
+
+
+def shortn_and_steps():
+    """SHORT-N and RAND-STEPS (post hoc, Dec 6 evening): per-seed values from the finished RAND and RAND-short runs."""
+    for k in range(5, 10):
+        rand, short = summary("exp1a", "rand", k), summary("fu-main", "rand-short", k)
+        cfg = base("configs/fu-main/rand-short.yaml", "fu-shortn")
+        cfg["budget"] = {"mode": "examples", "examples": int(rand["examples_trained"])}
+        write(f"configs/fu-shortn/rand-short-s{k}.yaml", cfg,
+              f"SHORT-N (post hoc), seed {k} only: RAND-short's sampler, stopped at RAND's {rand['examples_trained']} "
+              f"examples on seed {k}.")
+        target, n = int(short["steps"]), int(rand["examples_trained"])
+        b = min(range(40, 65), key=lambda x: (abs(steps_for(x, n) - target), -x))
+        cfg = base("configs/exp1a/rand.yaml", "fu-steps")
+        cfg["optim"]["batch_size"] = b
+        write(f"configs/fu-steps/rand-s{k}.yaml", cfg,
+              f"RAND-STEPS (post hoc), seed {k} only: RAND at F, batch {b} examples so that about {steps_for(b, n)} steps "
+              f"match RAND-short's {target} on seed {k}.")
+
+
 def main():
     with open("results/followups/rand_short_lambda.json") as f:
         lam = json.load(f)["lambda_per_token"]
@@ -55,6 +89,7 @@ def main():
     cfg["method"] = "wc-once"
     write("configs/fu-main/wc-once.yaml", cfg,
           "WC-ONCE (post hoc), main pool: configs/exp1a/wc-count.yaml with only exp and method changed.")
+    shortn_and_steps()
     for k in range(5):
         cfg = base("configs/junk20/rand.yaml", "fu-junk20")
         cfg["method"] = "pretrain-t"

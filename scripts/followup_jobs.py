@@ -22,8 +22,9 @@ import os
 
 OUT = "logs/followups"
 JOBS = f"{OUT}/jobs.json"
-ORDER = ["6", "1", "2", "3", "4", "5", "WC", "1R", "7"]  # 1R (after the outage): item 1 on the rebuilt
-# sets; WC (added later, post hoc): WC-ONCE, seeds 0-4. Items 3, 4 and 7 were cancelled for scope.
+ORDER = ["6", "1", "2", "3", "4", "5", "WC", "1R", "SN", "RS", "7"]  # 1R (after the outage): item 1 on the rebuilt
+# sets; WC (added later, post hoc): WC-ONCE, seeds 0-4; SN and RS (post hoc, Dec 6 evening): SHORT-N and
+# RAND-STEPS, seeds 5-9. Items 3, 4 and 7 were cancelled for scope.
 
 # Measured wall times (s), queue logs:
 EXPECTED = {
@@ -38,6 +39,8 @@ SMOKE = {  # a 2-minute smoke test of each new sampler before its runs (job id -
     "mix-t": "configs/fu-main/mix-t.yaml",
     "rand-short": "configs/fu-main/rand-short.yaml",
     "wc-once": "configs/fu-main/wc-once.yaml",
+    "short-n": "configs/fu-shortn/rand-short-s5.yaml",
+    "rand-steps": "configs/fu-steps/rand-s5.yaml",
 }
 FRESH_READY = os.path.exists("data/fresh_tests/manifest.json")
 
@@ -124,6 +127,12 @@ def item_jobs(item):
     if item == "WC":  # WC-ONCE, seeds 0-4; WC-Count's own adapters are scored too, for the fresh-set comparison
         return trained_and_scored("WC", [("configs/fu-main/wc-once.yaml", s) for s in range(5)], "wc-once",
                                   "wc-once", runs_of("exp1a", "wc-count", range(5)) if FRESH_READY else ())
+    if item == "SN":  # SHORT-N: one config per seed (RAND's example count on that seed)
+        return trained_and_scored("SN", [(f"configs/fu-shortn/rand-short-s{s}.yaml", s) for s in range(5, 10)],
+                                  "short-n", "short-n")
+    if item == "RS":  # RAND-STEPS: one config per seed (batch size matching RAND-short's step count)
+        return trained_and_scored("RS", [(f"configs/fu-steps/rand-s{s}.yaml", s) for s in range(5, 10)],
+                                  "rand-steps", "rand-steps")
     if item == "1R":
         assert os.path.exists("data/fresh_tests_rebuild/manifest.json")
         order = list(range(5, 10)) + list(range(5))
@@ -176,7 +185,9 @@ def main():
         print(json.dumps(jobs, indent=1))
         return
     if args.table:
-        what = {"WC": "WC-ONCE (post hoc), main pool, seeds 0-4 (+ smoke test, scoring; WC-Count 0-4 scored too)",
+        what = {"SN": "SHORT-N (post hoc): RAND-short stopped at RAND's example count, seeds 5-9 (+ smoke, scoring)",
+                "RS": "RAND-STEPS (post hoc): RAND at F, batch matched to RAND-short's steps, seeds 5-9 (+ smoke, scoring)",
+                "WC": "WC-ONCE (post hoc), main pool, seeds 0-4 (+ smoke test, scoring; WC-Count 0-4 scored too)",
                 "1R": "item 1's 20 adapters on the rebuilt fresh sets (robustness check; originals stay primary)",
                 6: "RAND at 0.5F, seeds 0-2 (+ scoring them and FULL on the fresh sets)",
                 1: "score RAND and T-LEARN seeds 0-9 on the fresh sets (20 adapters)",
@@ -188,7 +199,7 @@ def main():
         print("| Order | Item | What | Jobs | Estimated GPU time (h) |\n|---|---|---|---|---|")
         for k, it in enumerate([i for i in ORDER if i in args.enable], 1):
             js = [j for j in jobs if str(j["item"]) == it]
-            print(f"| {k} | {it} | {what[it if it in ('1R', 'WC') else int(it)]} | {len(js)} | {sum(j['expected_s'] for j in js) / 3600:.2f} |")
+            print(f"| {k} | {it} | {what[it if it in ('1R', 'WC', 'SN', 'RS') else int(it)]} | {len(js)} | {sum(j['expected_s'] for j in js) / 3600:.2f} |")
         print(f"| | | **total** | {len(jobs)} | **{sum(j['expected_s'] for j in jobs) / 3600:.2f}** |")
         return
     os.makedirs(OUT, exist_ok=True)

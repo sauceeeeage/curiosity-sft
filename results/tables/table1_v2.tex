@@ -3,6 +3,8 @@
 % Cluster-bal. = mean of the 32 real clusters' losses on the old held-out set, minus RAND (exploratory:
 % chosen after these runs were seen). Equiv. data = the main-loss gap as a multiple of RAND's data,
 % 3-anchor conversion (RAND at 0.5F and F, FULL at 5F; scripts/followup_equiv_data.py).
+% Follow-ups (post hoc): their own seeds (PRETRAIN-T, RAND-short, SHORT-N, RAND-STEPS: 5-9; WC-ONCE: 0-4), each
+% paired with RAND on the same seed. SHORT-N stops at RAND's example count, so it uses less compute than F.
 \begin{tabular}{@{}l@{\hspace{4pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{\hspace{4.5pt}}r@{}}
 \toprule
 Method & n & $\Delta$ loss (k) & Cluster-bal. $\Delta^\ddagger$ (k) & Equiv. data & GSM8K & Math & IFEval & Code & Probe \\
@@ -26,5 +28,17 @@ GOLD-ref & 3 & $+0.0016$ (0) & $+0.0017$ (0) & 0.91$\times$ & 30.5 & 44.8 & 15.7
 \midrule
 LP-solve & 3 & $+0.0053$ (0) & $+0.0051$ (0) & 0.74$\times$ & 32.0 & 46.3 & 17.3 & 8.8 & 14\% \\
 GOLD-solve & 3 & $+0.0031$ (0) & $+0.0024$ (0) & 0.84$\times$ & 30.9 & 45.2 & 18.7 & 8.2 & 14\% \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Teachers}} \\
+T-LEARN & 10 & $+0.0001$ (5) & $-0.0031$ (10) & 0.99$\times$ & 31.6 & 46.0 & 19.7 & 8.6 & 5\% \\
+T-EXCESS & 3 & $+0.0000$ (2) & $-0.0011$ (2) & 1.00$\times$ & 31.4 & 46.1 & 21.1 & 8.0 & 10\% \\
+T-LLM & 3 & $+0.0099$ (0) & $+0.0121$ (0) & 0.57$\times$ & 34.3 & 46.9 & 14.0 & 7.0 & 10\% \\
+T-LLM-BLIND & 3 & $+0.0056$ (0) & $+0.0074$ (0) & 0.73$\times$ & 32.4 & 45.0 & 16.6 & 8.0 & 0\% \\
+T-LLM-SHUFFLED & 3 & $+0.0083$ (0) & $+0.0109$ (0) & 0.63$\times$ & 30.0 & 41.9 & 13.6 & 8.5 & 10\% \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Follow-ups (post hoc)}} \\
+PRETRAIN-T & 5 & $-0.0013$ (5) & $-0.0043$ (5) & 1.07$\times$ & 32.0 & 46.9 & 21.8 & 9.0 & 0\% \\
+RAND-short & 5 & $-0.0017$ (5) & $-0.0036$ (5) & 1.09$\times$ & 32.5 & 45.9 & 20.2 & 9.0 & 0\% \\
+WC-ONCE & 5 & $-0.0004$ (4) & $-0.0037$ (5) & 1.02$\times$ & 31.3 & 46.2 & 19.6 & 8.7 & 2\% \\
 \bottomrule
 \end{tabular}

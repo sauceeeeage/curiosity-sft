@@ -42,11 +42,13 @@ LABEL = {"rand": "RAND", "unif": "UNIF", "high-loss": "HIGH-LOSS", "mid-ppl": "M
          "lp-rel": "LP-rel", "lp-abs": "LP-abs", "gold-ref": "GOLD-ref", "wc-count": "WC-Count", "wc-adam": "WC-Adam",
          "lp-solve": "LP-solve", "gold-solve": "GOLD-solve", "t-learn": "T-LEARN", "t-excess": "T-EXCESS",
          "t-llm": "T-LLM", "t-llm-blind": "T-LLM-BLIND", "t-llm-shuffled": "T-LLM-SHUFFLED", "full": "FULL",
-         "pretrain-t": "PRETRAIN-T", "rand-short": "RAND-short", "wc-once": "WC-ONCE"}
+         "pretrain-t": "PRETRAIN-T", "rand-short": "RAND-short", "wc-once": "WC-ONCE", "short-n": "SHORT-N",
+         "rand-steps": "RAND-STEPS"}
 EXP = {m: "exp1a" for m in ("unif", "high-loss", "mid-ppl", "static-e2h", "lp-rel", "lp-abs", "gold-ref", "wc-count", "wc-adam")}
 EXP.update({m: "exp1b" for m in ("lp-solve", "gold-solve")})
 EXP.update({m: "exp3" for m in ("t-learn", "t-excess", "t-llm", "t-llm-blind", "t-llm-shuffled")})
-EXP.update({"pretrain-t": "fu-main", "rand-short": "fu-main", "wc-once": "fu-main"})
+EXP.update({"pretrain-t": "fu-main", "rand-short": "fu-main", "wc-once": "fu-main", "short-n": "fu-shortn",
+            "rand-steps": "fu-steps"})
 FAMILIES = [("Baselines", ["unif", "high-loss", "mid-ppl", "static-e2h"]),
             ("Learning\nprogress", ["lp-rel", "lp-abs"]),
             ("Partly\nknown", ["gold-ref"]),
@@ -56,6 +58,9 @@ FAMILIES = [("Baselines", ["unif", "high-loss", "mid-ppl", "static-e2h"]),
             ("Follow-ups\n(post hoc)", ["pretrain-t", "rand-short", "wc-once"])]
 FOLLOWUP = {"pretrain-t", "rand-short", "wc-once"}  # drawn hollow: post hoc, or scored off their primary set
 S1_METHODS = ["t-learn", "t-excess", "unif", "wc-count", "gold-ref", "lp-rel", "t-llm", "mid-ppl"]
+S1_LABEL = {"t-excess": "Big-model teacher", "t-learn": "Cheap learned teacher", "unif": "Equal per topic",
+            "wc-count": "Weight change", "gold-ref": "Partly known", "lp-rel": "Learning progress", "t-llm": "LLM judge",
+            "mid-ppl": "Mid difficulty"}
 SLIDE = {"S1": (5.6, 3.25), "S2": (5.6, 3.25), "S3": (3.55, 3.3)}
 MILLI = 1000.0
 
@@ -117,24 +122,21 @@ def s1(D):
     for i, r in t.iterrows():
         tl = r.method == "t-learn"
         ax.barh(i, r.equiv, height=0.64, color=S.TLEARN if tl else S.GRAY_LIGHT, zorder=2)
-        ax.plot(r.seed_equiv, [i] * len(r.seed_equiv), "o", ms=4.5, mfc="white" if tl else S.INK,
-                mec=S.TLEARN if tl else S.INK, mew=1.0, ls="none", zorder=3)
         ax.text(0.02, i, f"{r.equiv:.2f}×", va="center", ha="left", fontsize=S.FONT_PT, color="white" if tl else S.INK, zorder=4)
         if r.equiv < 0.5:
-            ax.text(max(r.seed_equiv) + 0.04, i, "extrapolated", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_DARK)
+            ax.text(r.equiv + 0.03, i, "extrapolated", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_DARK)
     # FULL: its own row, an arrow off the right edge
     xmax = 1.35
     ax.annotate("", xy=(xmax, n), xytext=(0.0, n), xycoords="data",
                 arrowprops={"arrowstyle": "-|>", "color": S.GRAY_DARK, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
                 annotation_clip=False)
-    ax.text(0.02, n + 0.18, "5× data", va="bottom", ha="left", fontsize=S.FONT_PT, color=S.INK)
-    ax.set_yticks(list(range(n)) + [n], [LABEL[m] for m in t.method] + ["FULL"])
+    ax.set_yticks(list(range(n)) + [n], [S1_LABEL[m] for m in t.method] + ["5× more data"])
     ax.tick_params(axis="y", length=0)
     ax.axvline(1.0, color=S.GRAY_MID, lw=1.2, ls=(0, (5, 3)), zorder=1)
-    ax.text(1.01, -0.05, "RAND = 1.0×", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_MID)
+    ax.text(1.02, 1.5, "random\n= 1.0×", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_MID)
     ax.set_xlim(0, xmax)
     ax.set_ylim(-0.6, n + 0.6)
-    ax.set_xlabel("Equivalent training data (× RAND's; higher is better)")
+    ax.set_xlabel("Equivalent training data (× random's; higher is better)", loc="right")
     ax.spines["left"].set_visible(False)
     return S.save_slide(fig, "S1_equivalent_data", SLIDE["S1"])
 
@@ -200,6 +202,7 @@ def s2(D):
     o.to_csv("results/followups/fig_s2_order_data.csv", index=False)
     fig, (a, b) = S.figure(*SLIDE["S2"], ncols=2, gridspec_kw={"width_ratios": [1.05, 1]})
     panel_j1(a, j, "Part 1: pretraining")
+    a.set_xlabel(f"{j['seed'].nunique()} seeds", color=S.GRAY_DARK)
     panel_order(b, o, "Part 2: fine-tuning")
     return S.save_slide(fig, "S2_what_vs_when", SLIDE["S2"])
 
@@ -216,13 +219,16 @@ def tlearn_confirm(D):
 
 
 def panels_s3(axes, conf, show_ylabel=True):
-    for ax, (name, (a, b)) in zip(axes, conf.items()):
-        S.seed_dots(ax, 0, a * MILLI, S.TLEARN, False, width=0.28, jitter=0.16)
-        S.seed_dots(ax, 1, b * MILLI, S.TLEARN, True, width=0.28, jitter=0.16)
-        ax.set_xticks([0, 1], ["0–4\nold", "5–9\nfresh"])
+    """Two columns, "first look" (seeds 0-4, old set, hollow) and "confirmation" (seeds 5-9, fresh sets,
+    filled); in each, the main test and the topic-balanced test."""
+    groups = [("first look\nseeds 0–4", 0, False), ("confirmation\nseeds 5–9", 1, True)]
+    for ax, (title, gi, filled) in zip(axes, groups):
+        for xi, (name, pair) in enumerate(conf.items()):
+            S.seed_dots(ax, xi, pair[gi] * MILLI, S.TLEARN, filled, width=0.28, jitter=0.16)
+        ax.set_xticks([0, 1], ["main", "topic-\nbalanced"])
         ax.set_xlim(-0.55, 1.55)
-        ax.set_title(name.replace(" test", "\ntest"), loc="center", fontsize=S.LABEL_PT)
-        S.rand_line(ax, "h", text="RAND", label=name.startswith("Topic"))
+        ax.set_title(title, loc="center", fontsize=S.LABEL_PT)
+        S.rand_line(ax, "h", text="RAND", label=filled)
         ax.tick_params(axis="x", length=0)
         milli(ax)
     if show_ylabel:
@@ -235,7 +241,6 @@ def s3(D):
     conf = tlearn_confirm(D)
     fig, axes = S.figure(*SLIDE["S3"], ncols=2, sharey=True)
     panels_s3(axes, conf)
-    fig.supxlabel("Seeds", fontsize=S.FONT_PT)
     return S.save_slide(fig, "S3_tlearn_per_seed", SLIDE["S3"])
 
 
@@ -371,7 +376,10 @@ def p3(D):
 
 # ------------------------------------------------------------------------------------------ Table 1 v2
 TABLE_ROWS = ["rand", "full", "unif", "high-loss", "mid-ppl", "static-e2h", "lp-rel", "lp-abs", "wc-adam", "wc-count",
-              "gold-ref", "lp-solve", "gold-solve"]
+              "gold-ref", "lp-solve", "gold-solve", "t-learn", "t-excess", "t-llm", "t-llm-blind", "t-llm-shuffled",
+              "pretrain-t", "rand-short", "wc-once", "short-n", "rand-steps"]
+BLOCK_START = {"t-learn": "Teachers", "pretrain-t": "Follow-ups (post hoc)"}
+BLOCK_END = {"static-e2h", "gold-ref"}
 BENCH = {"gsm8k": "gsm8k_test", "genmath": "genmath", "ifeval": "ifeval", "kodcode": "kodcode_heldout"}
 
 
@@ -393,6 +401,8 @@ def table1_v2(D):
     rows = []
     for m in TABLE_ROWS:
         r = D.rand if m == "rand" else (D.main[D.main.exp == "full"].set_index("seed") if m == "full" else D.runs(m))
+        if r.empty:  # a follow-up still running: no row yet
+            continue
         rec = {"method": m, "n": len(r), "seeds": " ".join(map(str, sorted(r.index))), **bench(r["dir"]),
                "overhead": float(r["overhead"].mean())}
         if m == "rand":
@@ -422,6 +432,8 @@ def table1_v2(D):
          "% Cluster-bal. = mean of the 32 real clusters' losses on the old held-out set, minus RAND (exploratory:",
          "% chosen after these runs were seen). Equiv. data = the main-loss gap as a multiple of RAND's data,",
          "% 3-anchor conversion (RAND at 0.5F and F, FULL at 5F; scripts/followup_equiv_data.py).",
+         "% Follow-ups (post hoc): their own seeds (PRETRAIN-T, RAND-short, SHORT-N, RAND-STEPS: 5-9; WC-ONCE: 0-4), each",
+         "% paired with RAND on the same seed. SHORT-N stops at RAND's example count, so it uses less compute than F.",
          "\\begin{tabular}{@{}l@{\\hspace{4pt}}r@{\\hspace{4.5pt}}r@{\\hspace{4.5pt}}r@{\\hspace{4.5pt}}r@{\\hspace{4.5pt}}"
          "r@{\\hspace{4.5pt}}r@{\\hspace{4.5pt}}r@{\\hspace{4.5pt}}r@{\\hspace{4.5pt}}r@{}}",
          "\\toprule",
@@ -439,9 +451,12 @@ def table1_v2(D):
             L.append(f"{name[m]} & {int(r.n)} & {sg(r.gap)} & {sg(r.cb_gap)} & 5$\\times$ (anchor) & {b4(r)} & 0\\% \\\\")
             L.append("\\midrule")
         else:
+            if m in BLOCK_START:
+                L.append("\\midrule")
+                L.append(f"\\multicolumn{{10}}{{@{{}}l}}{{\\emph{{{BLOCK_START[m]}}}}} \\\\")
             L.append(f"{name[m]} & {int(r.n)} & {sg(r.gap)} ({int(r.k)}) & {sg(r.cb_gap)} ({int(r.cb_k)}) & {r.equiv:.2f}$\\times$ & "
                      f"{b4(r)} & {r.overhead * 100:.0f}\\% \\\\")
-            if m in ("static-e2h", "gold-ref"):
+            if m in BLOCK_END:
                 L.append("\\midrule")
     L += ["\\bottomrule", "\\end{tabular}"]
     with open("results/tables/table1_v2.tex", "w") as f:
@@ -476,9 +491,9 @@ def build_bundle(D, data_files):
              "fig_p1_data.csv": [k for k in ("WC-ONCE", "RAND-short") if not st[k]],
              "fig_p2c_data.csv": [k for k in ("WC-ONCE",) if not st[k]]}
     what = {
-        "S1_equivalent_data.png": "Slide S1 (5.6 x 3.25 in, 300 dpi): equivalent training data on the main test, one bar per method (8), seed dots, RAND = 1.0x, FULL as an arrow.",
+        "S1_equivalent_data.png": "Slide S1 (5.6 x 3.25 in, 300 dpi): equivalent training data on the main test, one bar per method (8, plain-word labels), random = 1.0x, '5x more data' (FULL) as an arrow.",
         "S2_what_vs_when.png": "Slide S2 (5.6 x 3.25 in): Part 1 J1 validation loss (natural, pg mix shuffled, pg) per seed | Part 2 original vs shuffled order (WC-Count, LP-abs), loss minus RAND.",
-        "S3_tlearn_per_seed.png": "Slide S3 (3.55 x 3.3 in): T-LEARN minus RAND per seed, main and topic-balanced test; seeds 0-4 hollow (old set), 5-9 filled (fresh sets, pre-set).",
+        "S3_tlearn_per_seed.png": "Slide S3 (3.55 x 3.3 in): T-LEARN minus RAND per seed; columns 'first look' (seeds 0-4, old set, hollow) and 'confirmation' (seeds 5-9, fresh sets, pre-set, filled); main and topic-balanced test in each.",
         "P1_all_methods_main_test.png": "Paper P1 preview (150 dpi; vector PDF in figures/paper_v2): every Part 2 method's per-seed main-test gap by family, FULL and MID-PPL off scale, top axis in equivalent data.",
         "P2_what_vs_when.png": "Paper P2 preview (150 dpi): (a) Part 1 J1, (b) Part 2 order replays, (c) WC-ONCE vs WC-Count.",
         "P3_tlearn.png": "Paper P3 preview (150 dpi): (a) T-LEARN minus RAND per seed (as S3), (b) junk pool: T-LEARN, UNIF, WC-Count minus RAND.",
