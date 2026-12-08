@@ -55,13 +55,13 @@ FAMILIES = [("Baselines", ["unif", "high-loss", "mid-ppl", "static-e2h"]),
             ("Weight\nchange", ["wc-count", "wc-adam"]),
             ("Solve\nrate", ["lp-solve", "gold-solve"]),
             ("Teachers", ["t-learn", "t-excess", "t-llm", "t-llm-blind", "t-llm-shuffled"]),
-            ("Follow-ups\n(post hoc)", ["pretrain-t", "rand-short", "wc-once"])]
-FOLLOWUP = {"pretrain-t", "rand-short", "wc-once"}  # drawn hollow: post hoc, or scored off their primary set
+            ("Follow-ups\n(post hoc)", ["pretrain-t", "rand-short", "wc-once", "short-n", "rand-steps"])]
+FOLLOWUP = {"pretrain-t", "rand-short", "wc-once", "short-n", "rand-steps"}  # drawn hollow: post hoc, or scored off their primary set
 S1_METHODS = ["t-learn", "t-excess", "unif", "wc-count", "gold-ref", "lp-rel", "t-llm", "mid-ppl"]
 S1_LABEL = {"t-excess": "Big-model teacher", "t-learn": "Cheap learned teacher", "unif": "Equal per topic",
             "wc-count": "Weight change", "gold-ref": "Partly known", "lp-rel": "Learning progress", "t-llm": "LLM judge",
             "mid-ppl": "Mid difficulty"}
-SLIDE = {"S1": (5.6, 3.25), "S2": (5.6, 3.25), "S3": (3.55, 3.3)}
+SLIDE = {"S1": (5.6, 3.25), "S2": (5.6, 3.25), "S3": (3.55, 3.3), "S4": (3.55, 3.3)}
 MILLI = 1000.0
 
 
@@ -116,9 +116,15 @@ def s1(D):
         rows.append({"method": m, "n": len(g), "gap": g.mean(), "equiv": float(D.equiv(g.mean())),
                      "seed_equiv": D.equiv(g.to_numpy()).tolist()})
     t = pd.DataFrame(rows).sort_values("equiv").reset_index(drop=True)
-    t.to_csv("results/followups/fig_s1_data.csv", index=False)
+    g = D.gaps("rand-short")  # post hoc control, drawn as an outlined bar above the curiosity rows
+    short = {"method": "rand-short", "n": len(g), "gap": g.mean(), "equiv": float(D.equiv(g.mean())),
+             "seed_equiv": D.equiv(g.to_numpy()).tolist()}
+    pd.concat([t, pd.DataFrame([short])], ignore_index=True).to_csv("results/followups/fig_s1_data.csv", index=False)
     fig, ax = S.figure(*SLIDE["S1"])
     n = len(t)
+    ys, yf = n + 0.3, n + 1.6  # RAND-short's row, then FULL's
+    ax.barh(ys, short["equiv"], height=0.64, facecolor="none", edgecolor=S.GRAY_DARK, linewidth=1.4, zorder=2)
+    ax.text(0.02, ys, f"{short['equiv']:.2f}×", va="center", ha="left", fontsize=S.FONT_PT, color=S.INK, zorder=4)
     for i, r in t.iterrows():
         tl = r.method == "t-learn"
         ax.barh(i, r.equiv, height=0.64, color=S.TLEARN if tl else S.GRAY_LIGHT, zorder=2)
@@ -127,15 +133,16 @@ def s1(D):
             ax.text(r.equiv + 0.03, i, "extrapolated", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_DARK)
     # FULL: its own row, an arrow off the right edge
     xmax = 1.35
-    ax.annotate("", xy=(xmax, n), xytext=(0.0, n), xycoords="data",
+    ax.annotate("", xy=(xmax, yf), xytext=(0.0, yf), xycoords="data",
                 arrowprops={"arrowstyle": "-|>", "color": S.GRAY_DARK, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
                 annotation_clip=False)
-    ax.set_yticks(list(range(n)) + [n], [S1_LABEL[m] for m in t.method] + ["5× more data"])
+    ax.set_yticks(list(range(n)) + [ys, yf], [S1_LABEL[m] for m in t.method]
+                  + ["Random, shorter\nexamples (post hoc)", "5× more data"])
     ax.tick_params(axis="y", length=0)
     ax.axvline(1.0, color=S.GRAY_MID, lw=1.2, ls=(0, (5, 3)), zorder=1)
     ax.text(1.02, 1.5, "random\n= 1.0×", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_MID)
     ax.set_xlim(0, xmax)
-    ax.set_ylim(-0.6, n + 0.6)
+    ax.set_ylim(-0.6, yf + 0.6)
     ax.set_xlabel("Equivalent training data (× random's; higher is better)", loc="right")
     ax.spines["left"].set_visible(False)
     return S.save_slide(fig, "S1_equivalent_data", SLIDE["S1"])
@@ -244,6 +251,40 @@ def s3(D):
     return S.save_slide(fig, "S3_tlearn_per_seed", SLIDE["S3"])
 
 
+# ------------------------------------------------------------------------------------------ S4
+def s4(D):
+    """T-LEARN (blue, filled: pre-set results) and RAND-short (gray, hollow: post hoc) minus RAND, per seed:
+    main and topic-balanced test on the fresh sets (seeds 5-9), and the junk pool's clean test (seeds 0-4)."""
+    jr = D.runs("rand", "junk20")
+    cols = [("main\ntest", "seeds 5–9", lambda m: D.gaps(m, "main_fresh", range(5, 10))),
+            ("topic-\nbalanced", "seeds 5–9", lambda m: D.gaps(m, "cb_bal", range(5, 10))),
+            ("junk\npool", "seeds 0–4", lambda m: D.gaps(m, "main_old", range(5), pool="junk20", ref=jr))]
+    fig, axes = S.figure(*SLIDE["S4"], ncols=3, sharey=True)
+    rows = []
+    for k, (ax, (title, seeds, fn)) in enumerate(zip(axes, cols)):
+        for x, m, color, filled in ((0, "t-learn", S.TLEARN, True), (1, "rand-short", S.GRAY_DARK, False)):
+            g = fn(m)
+            rows += [{"panel": title.replace("\n", " "), "method": m, "seed": sd, "gap": v} for sd, v in g.items()]
+            S.seed_dots(ax, x, g * MILLI, color, filled, width=0.3, jitter=0.15, ms=5.5)
+        ax.set_xticks([])
+        ax.set_xlim(-0.6, 1.6)
+        ax.set_title(title, fontsize=S.LABEL_PT)
+        ax.set_xlabel(seeds, fontsize=S.FONT_PT, color=S.GRAY_DARK)
+        S.rand_line(ax, "h", text="RAND", label=(k == 1))
+        milli(ax)
+        if k:
+            ax.tick_params(axis="y", labelleft=False)
+    axes[0].set_ylabel(gap_axis_label())
+    pd.DataFrame(rows).to_csv("results/followups/fig_s4_data.csv", index=False)
+    from matplotlib.lines import Line2D
+
+    handles = [Line2D([], [], marker="o", ls="none", ms=7, mfc=S.TLEARN, mec=S.TLEARN, label="T-LEARN"),
+               Line2D([], [], marker="o", ls="none", ms=7, mfc="white", mec=S.GRAY_DARK, mew=1.3,
+                      label="random, shorter (post hoc)")]
+    fig.legend(handles=handles, loc="outside lower center", ncol=1, fontsize=S.FONT_PT, handletextpad=0.2)
+    return S.save_slide(fig, "S4_tlearn_vs_short", SLIDE["S4"])
+
+
 # ------------------------------------------------------------------------------------------ P1
 def p1(D):
     S.setup("paper")
@@ -260,7 +301,7 @@ def p1(D):
         y += 0.35
     yf = y  # FULL's row
     pd.DataFrame(rows).to_csv("results/followups/fig_p1_data.csv", index=False)
-    fig, ax = S.figure(S.FULL_W, 3.6)
+    fig, ax = S.figure(S.FULL_W, 3.9)
     lo, hi = -3.0, 13.0
     for it in items:
         if it[0] == "fam":
@@ -341,6 +382,10 @@ def p2(D):
     panel_order(b, order_data(D), "(b) Part 2: order")
     wc, wo = wc_once_data(D)
     panel_wc_once(c, wc, wo, "(c) WC-ONCE")
+    o = order_data(D)
+    vals = np.concatenate([o.original, o.shuffled, wc.to_numpy(), wo.to_numpy()]) * MILLI
+    top, bot = max(vals.max(), 0), min(vals.min(), 0)
+    b.set_ylim(bot - 0.08 * (top - bot), top + 0.28 * (top - bot))  # shared with (c): every seed shows
     c.tick_params(axis="y", labelleft=False)
     return S.save_paper(fig, "P2_what_vs_when")
 
@@ -491,7 +536,9 @@ def build_bundle(D, data_files):
              "fig_p1_data.csv": [k for k in ("WC-ONCE", "RAND-short") if not st[k]],
              "fig_p2c_data.csv": [k for k in ("WC-ONCE",) if not st[k]]}
     what = {
-        "S1_equivalent_data.png": "Slide S1 (5.6 x 3.25 in, 300 dpi): equivalent training data on the main test, one bar per method (8, plain-word labels), random = 1.0x, '5x more data' (FULL) as an arrow.",
+        "S1_equivalent_data.png": "Slide S1 (5.6 x 3.25 in, 300 dpi): equivalent training data on the main test, one bar per method (8, plain-word labels), plus 'Random, shorter examples (post hoc)' as an outlined bar, random = 1.0x, '5x more data' (FULL) as an arrow.",
+        "S4_tlearn_vs_short.png": "Slide S4 (3.55 x 3.3 in, for the T-LEARN slide): T-LEARN (blue, filled) and RAND-short (gray, hollow, post hoc) minus RAND per seed: main and topic-balanced test (fresh sets, seeds 5-9) and junk pool (clean test, seeds 0-4).",
+        "fig_s4_data.csv": "Data behind S4: per panel, method and seed, loss minus RAND.",
         "S2_what_vs_when.png": "Slide S2 (5.6 x 3.25 in): Part 1 J1 validation loss (natural, pg mix shuffled, pg) per seed | Part 2 original vs shuffled order (WC-Count, LP-abs), loss minus RAND.",
         "S3_tlearn_per_seed.png": "Slide S3 (3.55 x 3.3 in): T-LEARN minus RAND per seed; columns 'first look' (seeds 0-4, old set, hollow) and 'confirmation' (seeds 5-9, fresh sets, pre-set, filled); main and topic-balanced test in each.",
         "P1_all_methods_main_test.png": "Paper P1 preview (150 dpi; vector PDF in figures/paper_v2): every Part 2 method's per-seed main-test gap by family, FULL and MID-PPL off scale, top axis in equivalent data.",
@@ -507,7 +554,7 @@ def build_bundle(D, data_files):
         "fig_p2c_data.csv": "Data behind P2(c): WC-Count and WC-ONCE minus RAND per seed (main test).",
         "fig_p3b_data.csv": "Data behind P3(b): junk pool, T-LEARN / UNIF / WC-Count minus RAND per seed (clean test).",
     }
-    for f in ("S1_equivalent_data", "S2_what_vs_when", "S3_tlearn_per_seed"):
+    for f in ("S1_equivalent_data", "S2_what_vs_when", "S3_tlearn_per_seed", "S4_tlearn_vs_short"):
         shutil.copy2(f"figures/slides/{f}.png", f"{BUNDLE}/slides/{f}.png")
     for f in ("P1_all_methods_main_test", "P2_what_vs_when", "P3_tlearn"):
         im = Image.open(f"figures/paper_v2/{f}.png")
@@ -539,11 +586,13 @@ def main():
     out += [s2(D)]
     S.setup("slide")
     out += [s3(D)]
+    S.setup("slide")
+    out += [s4(D)]
     out += p1(D) + p2(D) + p3(D) + table1_v2(D)
     for p in out:
         print(p)
     data = [f"results/followups/{f}" for f in ("fig_s1_data.csv", "fig_s2_j1_data.csv", "fig_s2_order_data.csv",
-                                                 "fig_s3_data.csv", "fig_p1_data.csv", "fig_p2c_data.csv", "fig_p3b_data.csv")]
+                                                 "fig_s3_data.csv", "fig_s4_data.csv", "fig_p1_data.csv", "fig_p2c_data.csv", "fig_p3b_data.csv")]
     print("review bundle:", build_bundle(D, data))
 
 
