@@ -122,9 +122,10 @@ def s1(D):
     pd.concat([t, pd.DataFrame([short])], ignore_index=True).to_csv("results/followups/fig_s1_data.csv", index=False)
     fig, ax = S.figure(*SLIDE["S1"])
     n = len(t)
-    ys, yf = n + 0.3, n + 1.6  # RAND-short's row, then FULL's
+    ys, yf = n, n + 1.1  # RAND-short's row, then FULL's
     ax.barh(ys, short["equiv"], height=0.64, facecolor="none", edgecolor=S.GRAY_DARK, linewidth=1.4, zorder=2)
-    ax.text(0.02, ys, f"{short['equiv']:.2f}×", va="center", ha="left", fontsize=S.FONT_PT, color=S.INK, zorder=4)
+    ax.text(short["equiv"] + 0.02, ys, f"{short['equiv']:.2f}×", va="center", ha="left", fontsize=S.FONT_PT,
+            color=S.INK, zorder=4)  # right of the outlined bar, clear of its edges
     for i, r in t.iterrows():
         tl = r.method == "t-learn"
         ax.barh(i, r.equiv, height=0.64, color=S.TLEARN if tl else S.GRAY_LIGHT, zorder=2)
@@ -137,7 +138,7 @@ def s1(D):
                 arrowprops={"arrowstyle": "-|>", "color": S.GRAY_DARK, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
                 annotation_clip=False)
     ax.set_yticks(list(range(n)) + [ys, yf], [S1_LABEL[m] for m in t.method]
-                  + ["Random, shorter\nexamples (post hoc)", "5× more data"])
+                  + ["Short random (post hoc)", "5× more data"])
     ax.tick_params(axis="y", length=0)
     ax.axvline(1.0, color=S.GRAY_MID, lw=1.2, ls=(0, (5, 3)), zorder=1)
     ax.text(1.02, 1.5, "random\n= 1.0×", va="center", ha="left", fontsize=S.FONT_PT, color=S.GRAY_MID)
@@ -179,7 +180,7 @@ def order_data(D):
     return pd.DataFrame(rows)
 
 
-def panel_order(ax, o, header, ylabel=True):
+def panel_order(ax, o, header, ylabel=True, rand_text="RAND", ylabel_text=None):
     """Original order (the source run) vs the same examples shuffled, per method, paired by seed."""
     pos = {"wc-count": (0, 1), "lp-abs": (2.6, 3.6)}
     for m, (x0, x1) in pos.items():
@@ -195,22 +196,29 @@ def panel_order(ax, o, header, ylabel=True):
     vals = np.concatenate([o.original.to_numpy(), o.shuffled.to_numpy()]) * MILLI
     top = max(vals.max(), 0)
     ax.set_ylim(min(vals.min(), 0) - 0.08 * top, top * 1.28)
-    S.rand_line(ax, "h")
+    S.rand_line(ax, "h", text=rand_text)
     if ylabel:
-        ax.set_ylabel(gap_axis_label())
+        ax.set_ylabel(ylabel_text or gap_axis_label())
     milli(ax)
     ax.set_title(header, loc="left", fontsize=S.LABEL_PT)
     ax.tick_params(axis="x", length=0)
 
 
 def s2(D):
+    """Part 2 only (the teammate presents Part 1): same data in shuffled order | WC-Count measured every round
+    vs once (WC-ONCE, post hoc, hollow); one shared y-axis."""
     j, o = j1_data(), order_data(D)
-    j.to_csv("results/followups/fig_s2_j1_data.csv", index=False)
+    j.to_csv("results/followups/fig_s2_j1_data.csv", index=False)  # still behind P2(a)
     o.to_csv("results/followups/fig_s2_order_data.csv", index=False)
-    fig, (a, b) = S.figure(*SLIDE["S2"], ncols=2, gridspec_kw={"width_ratios": [1.05, 1]})
-    panel_j1(a, j, "Part 1: pretraining")
-    a.set_xlabel(f"{j['seed'].nunique()} seeds", color=S.GRAY_DARK)
-    panel_order(b, o, "Part 2: fine-tuning")
+    wc, wo = wc_once_data(D)
+    fig, (a, b) = S.figure(*SLIDE["S2"], ncols=2, sharey=True, gridspec_kw={"width_ratios": [1.45, 1]})
+    panel_order(a, o, "Same data,\nshuffled order", rand_text="random",
+                ylabel_text="Loss minus random (×0.001)\nlower is better")
+    panel_wc_once(b, wc, wo, "Curiosity measured\nevery round vs once", rand_label=False)
+    b.tick_params(axis="y", labelleft=False)
+    vals = np.concatenate([o.original, o.shuffled, wc.to_numpy(), wo.to_numpy()]) * MILLI
+    top, bot = max(vals.max(), 0), min(vals.min(), 0)
+    a.set_ylim(bot - 0.08 * (top - bot), top + 0.28 * (top - bot))  # shared: every seed shows
     return S.save_slide(fig, "S2_what_vs_when", SLIDE["S2"])
 
 
@@ -280,7 +288,7 @@ def s4(D):
 
     handles = [Line2D([], [], marker="o", ls="none", ms=7, mfc=S.TLEARN, mec=S.TLEARN, label="T-LEARN"),
                Line2D([], [], marker="o", ls="none", ms=7, mfc="white", mec=S.GRAY_DARK, mew=1.3,
-                      label="random, shorter (post hoc)")]
+                      label="short random (post hoc)")]
     fig.legend(handles=handles, loc="outside lower center", ncol=1, fontsize=S.FONT_PT, handletextpad=0.2)
     return S.save_slide(fig, "S4_tlearn_vs_short", SLIDE["S4"])
 
@@ -351,7 +359,7 @@ def wc_once_data(D):
     return wc, wo
 
 
-def panel_wc_once(ax, wc, wo, header):
+def panel_wc_once(ax, wc, wo, header, rand_text="RAND", rand_label=True):
     common = [x for x in wc.index if x in wo.index]
     for x in common:
         ax.plot([0, 1], [wc[x] * MILLI, wo[x] * MILLI], color=S.GRAY_LIGHT, lw=1.0, zorder=1)
@@ -363,7 +371,7 @@ def panel_wc_once(ax, wc, wo, header):
                 fontsize=S.FONT_PT, color=S.GRAY_MID)
     ax.set_xticks([0, 1], ["every\nround", "once"])
     ax.set_xlim(-0.6, 1.6)
-    S.rand_line(ax, "h")
+    S.rand_line(ax, "h", text=rand_text, label=rand_label)
     milli(ax)
     ax.set_title(header, loc="left", fontsize=S.LABEL_PT)
     ax.tick_params(axis="x", length=0)
@@ -536,10 +544,10 @@ def build_bundle(D, data_files):
              "fig_p1_data.csv": [k for k in ("WC-ONCE", "RAND-short") if not st[k]],
              "fig_p2c_data.csv": [k for k in ("WC-ONCE",) if not st[k]]}
     what = {
-        "S1_equivalent_data.png": "Slide S1 (5.6 x 3.25 in, 300 dpi): equivalent training data on the main test, one bar per method (8, plain-word labels), plus 'Random, shorter examples (post hoc)' as an outlined bar, random = 1.0x, '5x more data' (FULL) as an arrow.",
+        "S1_equivalent_data.png": "Slide S1 (5.6 x 3.25 in, 300 dpi): equivalent training data on the main test, one bar per method (8, plain-word labels), plus 'Short random (post hoc)' as an outlined bar, random = 1.0x, '5x more data' (FULL) as an arrow.",
         "S4_tlearn_vs_short.png": "Slide S4 (3.55 x 3.3 in, for the T-LEARN slide): T-LEARN (blue, filled) and RAND-short (gray, hollow, post hoc) minus RAND per seed: main and topic-balanced test (fresh sets, seeds 5-9) and junk pool (clean test, seeds 0-4).",
         "fig_s4_data.csv": "Data behind S4: per panel, method and seed, loss minus RAND.",
-        "S2_what_vs_when.png": "Slide S2 (5.6 x 3.25 in): Part 1 J1 validation loss (natural, pg mix shuffled, pg) per seed | Part 2 original vs shuffled order (WC-Count, LP-abs), loss minus RAND.",
+        "S2_what_vs_when.png": "Slide S2 (5.6 x 3.25 in), Part 2 only: 'Same data, shuffled order' (WC-Count and LP-abs, original vs shuffled) | 'Curiosity measured every round vs once' (WC-Count vs WC-ONCE); loss minus random per seed, shared y-axis.",
         "S3_tlearn_per_seed.png": "Slide S3 (3.55 x 3.3 in): T-LEARN minus RAND per seed; columns 'first look' (seeds 0-4, old set, hollow) and 'confirmation' (seeds 5-9, fresh sets, pre-set, filled); main and topic-balanced test in each.",
         "P1_all_methods_main_test.png": "Paper P1 preview (150 dpi; vector PDF in figures/paper_v2): every Part 2 method's per-seed main-test gap by family, FULL and MID-PPL off scale, top axis in equivalent data.",
         "P2_what_vs_when.png": "Paper P2 preview (150 dpi): (a) Part 1 J1, (b) Part 2 order replays, (c) WC-ONCE vs WC-Count.",
@@ -547,11 +555,11 @@ def build_bundle(D, data_files):
         "table1_v2.tex": "Table 1 v2 (LaTeX): all seeds per method paired with RAND, n column, cluster-balanced gap (exploratory), equivalent data.",
         "table1_v2.csv": "Table 1 v2 numbers (CSV), the same as the .tex.",
         "fig_s1_data.csv": "Data behind S1: per method n, mean gap, equivalent data, per-seed equivalent data.",
-        "fig_s2_j1_data.csv": "Data behind S2 left and P2(a): J1 macro validation loss per seed (natural, pg mix shuffled, pg).",
-        "fig_s2_order_data.csv": "Data behind S2 right and P2(b): original vs shuffled order, loss minus RAND per seed.",
+        "fig_s2_j1_data.csv": "Data behind P2(a): J1 macro validation loss per seed (natural, pg mix shuffled, pg).",
+        "fig_s2_order_data.csv": "Data behind S2 left and P2(b): original vs shuffled order, loss minus RAND per seed.",
         "fig_s3_data.csv": "Data behind S3 and P3(a): T-LEARN minus RAND per seed, main and topic-balanced test.",
         "fig_p1_data.csv": "Data behind P1: per method and seed, main-test loss minus RAND.",
-        "fig_p2c_data.csv": "Data behind P2(c): WC-Count and WC-ONCE minus RAND per seed (main test).",
+        "fig_p2c_data.csv": "Data behind S2 right and P2(c): WC-Count and WC-ONCE minus RAND per seed (main test).",
         "fig_p3b_data.csv": "Data behind P3(b): junk pool, T-LEARN / UNIF / WC-Count minus RAND per seed (clean test).",
     }
     for f in ("S1_equivalent_data", "S2_what_vs_when", "S3_tlearn_per_seed", "S4_tlearn_vs_short"):
