@@ -140,7 +140,7 @@ Four methods added after seeing the results do clear the random line: two obtain
 \begin{table}[!t]
 \centering
 \input{tables/table1.tex}
-\caption{All methods at equal compute. Loss columns show loss minus random selection (lower is better; $k/n$ = seeds better than random). \dag{} = added after seeing results. Original held-out set; the topic-balanced loss is the mean of the 32 per-topic losses (exploratory). All seeds of each method ($n$), each paired with random selection on the same seed.}
+\caption{All methods at equal compute. Loss columns show loss minus random selection (lower is better; $k/n$ = seeds better than random). \dag{} = added after seeing results. Original held-out set; the topic-balanced loss is the mean of the 32 per-topic losses (exploratory). All seeds of each method ($n$), each paired with random selection on the same seed; T-LEARN's and RAND's 10 seeds include the confirmation seeds 5--9.}
 \label{tab:t1}
 \end{table}
 
@@ -176,7 +176,7 @@ There are two caveats. First, PRETRAIN-T needs earlier runs on the same pool, wh
 \subsection{The teacher and short examples: neither wins outright}
 \label{sec:res-short}
 
-\paragraph{The teacher.} T-LEARN spends 4.8\% of the budget measuring. On the new test sets (seeds 5--9), it tied random selection on the main test (0.0000) and beat it on the topic-balanced test by 0.0040 (5/5). This confirmed its win on the original set ($-0.0031$, 10/10). About 70\% of that gain came from the smallest third of topics, so it helped topics that are under-represented in the pool. On the junk pool it beat random selection by 0.0032 (5/5).
+\paragraph{The teacher.} T-LEARN spends 4.8\% of the budget measuring. On the new test sets (seeds 5--9), it tied random selection on the main test (0.0000) and beat it on the topic-balanced test by 0.0040 (5/5). This confirmed its win as first found on the original set ($-0.0030$ on seeds 0--4, 5/5). About 70\% of that gain came from the smallest third of topics, so it helped topics that are under-represented in the pool. On the junk pool it beat random selection by 0.0032 (5/5).
 
 \paragraph{What it chose.} Its examples were shorter than random selection's: 435 against 484 tokens, counting prompt plus reply. So despite its measuring cost, it trained on more examples (10,584 against 9,984).
 
