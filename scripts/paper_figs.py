@@ -12,11 +12,12 @@ Sets and seeds (as in the draft):
 - Figures 3 and 4 and the short-random table: the new test sets (natural mix 2,000; balanced 3,200), seeds 5-9;
   the junk pool's clean held-out test, seeds 0-4.
 
-Main text: fig1 (equivalent data), fig2 (what vs when), fig3 (T-LEARN vs short random), fig4 (where the
-short-example gain comes from), table1, the short-random comparison table.
-Appendix: A cost per token; B method definitions; C seeds per method; G benchmarks (all seeds) and paired
-with RAND; H length follow-ups (table; WC-Count cut to 64 vs 256 tokens; junk share over training; topic
-shares T-LEARN vs RAND).
+Main text (draft v3): fig1 (equivalent data against the share of the budget spent measuring), fig2 (what vs
+when), fig3 (T-LEARN vs short random), table1.
+Appendix: A the equivalent-data bars (old Figure 1) and cost per token; B method definitions; C seeds per method;
+G benchmarks (all seeds) and paired with RAND; H length follow-ups (table; where the short-example gain comes
+from (old Figure 4); the short random vs T-LEARN table; WC-Count cut to 64 vs 256 tokens; junk share over
+training; topic shares T-LEARN vs RAND). Also the small-third share behind Section 4.4's "about 70%".
 
 Outputs: figures/paper_final/*.{pdf,png}, results/tables/paper/*.tex, results/paper_final/*.csv.
 Usage: uv run python scripts/paper_figs.py     (then scripts/build_paper.py copies them into paper/ and compiles)
@@ -84,8 +85,82 @@ def gap_label(what="Loss minus random"):
     return f"{what} (×0.001)\nlower is better"
 
 
-# ------------------------------------------------------------------------------------------ Figure 1
+# ------------------------------------------------------------------------------------------ Figure 1 and Appendix A bars
+def equiv_rows(D):
+    """Every equal-compute method: n, mean gap, equivalent data, seed range, measuring share (Table 1's numbers)."""
+    t1 = pd.read_csv(T1).set_index("method")
+    rows = []
+    for m in EQUAL:
+        g = D.gaps(m)
+        e = D.equiv(g.to_numpy())
+        eq = float(D.equiv(g.mean()))
+        assert abs(eq - t1.loc[m, "equiv"]) < 1e-9 and len(g) == t1.loc[m, "n"], m  # same numbers as Table 1
+        rows.append({"method": m, "n": len(g), "gap": g.mean(), "equiv": eq, "seed_min": e.min(), "seed_max": e.max(),
+                     "measuring": 100 * float(t1.loc[m, "overhead"])})
+    return pd.DataFrame(rows)
+
+
+WC_FAMILY = ["wc-count", "t-learn", "wc-once", "pretrain-t"]
+# labels placed by hand where there is room: ("off", dx, dy) in points next to the point, or ("at", x, y) in data
+# coordinates with a thin leader line; unlabeled methods are the grey points (all named in Table 1)
+LABEL_AT = {"wc-count": ("off", 5, -1), "t-learn": ("off", 5, -9), "t-excess": ("off", 6, 0), "t-llm": ("off", 6, 0),
+            "mid-ppl": ("off", 6, 0), "lp-solve": ("off", -6, 0), "lp-rel": ("off", -6, 0),
+            "rand-short": ("at", 1.6, 1.17), "pretrain-t": ("at", 2.9, 1.125), "wc-once": ("at", 3.9, 1.075),
+            "rand-steps": ("at", 1.3, 0.86)}
+
+
 def fig1(D):
+    """Equivalent data against the share of the budget spent measuring, every equal-compute method (original
+    held-out set, all seeds); the weight-change family joined by a line; short random open."""
+    t = equiv_rows(D)
+    # spread points that share (almost) the same measuring share, so markers and seed bars don't overlap
+    t["x"] = t["measuring"]
+    zero = {"rand-short": -1.0, "mid-ppl": -0.9, "static-e2h": -0.5, "rand-steps": -0.3, "unif": 0.1,
+            "t-llm-blind": 0.35, "pretrain-t": 0.5}  # the 0% group, spread by hand (T-LLM-BLIND measures 0.25%)
+    for m, dx in zero.items():
+        assert t.loc[t.method == m, "measuring"].iloc[0] < 0.5, m
+        t.loc[t.method == m, "x"] = dx
+    for _, grp in t[~t.method.isin(list(zero))].groupby(t["measuring"].round(0)):
+        if len(grp) > 1:
+            order = grp.sort_values("equiv").index
+            w = 0.9 if len(order) > 4 else 0.36
+            offs = np.linspace(-w, w, len(order)) if len(order) > 2 else np.array([-0.25, 0.25])
+            t.loc[order, "x"] = grp.loc[order, "measuring"].to_numpy() + offs
+    t.to_csv(f"{DATA}/fig1_equiv_vs_measuring.csv", index=False)
+    fig, ax = S.figure(S.COL_W, 2.7)
+    ax.axhline(1.0, color=S.GRAY_MID, lw=0.9, ls=(0, (5, 3)), zorder=1)
+    ax.annotate("random", (1.0, 1.0), xycoords=("axes fraction", "data"), xytext=(-1, 2), textcoords="offset points",
+                ha="right", va="bottom", color=S.GRAY_MID, fontsize=S.FONT_PT)
+    fam = t.set_index("method").loc[WC_FAMILY]
+    ax.plot(fam.x, fam.equiv, color=S.GRAY_DARK, lw=1.0, zorder=2)
+    for _, r in t.iterrows():
+        inf = r.method in WC_FAMILY
+        c = S.TLEARN if r.method == "t-learn" else (S.GRAY_DARK if inf or r.method == "rand-short" else S.GRAY_MID)
+        ax.plot([r.x, r.x], [r.seed_min, r.seed_max], color=c, lw=0.6, alpha=0.8, zorder=2, solid_capstyle="butt")
+        face = "white" if r.method == "rand-short" else c
+        ax.plot(r.x, r.equiv, "o", ms=S.MS + (0.6 if inf or r.method == "rand-short" else 0), mfc=face, mec=c,
+                mew=0.9, zorder=4)
+        if r.method in LABEL_AT:
+            kind, a, b = LABEL_AT[r.method]
+            txt = fig_label(r.method) + (" (extrapolated)" if r.equiv < 0.5 else "")
+            col = S.TLEARN if r.method == "t-learn" else S.INK
+            if kind == "off":
+                ax.annotate(txt, (r.x, r.equiv), xytext=(a, b), textcoords="offset points", ha="left" if a > 0 else "right",
+                            va="center", fontsize=S.FONT_PT, color=col, zorder=5)
+            else:
+                ax.annotate(txt, (r.x, r.equiv), xytext=(a, b), textcoords="data", ha="left", va="center",
+                            fontsize=S.FONT_PT, color=col, zorder=5,
+                            arrowprops={"arrowstyle": "-", "color": S.GRAY_MID, "lw": 0.5, "shrinkA": 1, "shrinkB": 3})
+    ax.set_xlim(-1.7, 16.8)
+    ax.set_xticks([0, 5, 10, 15])
+    ax.set_ylim(0.33, 1.2)
+    ax.set_xlabel("Share of the budget spent measuring (%)")
+    ax.set_ylabel("Equivalent data (× random's)\nhigher is better")
+    return S.save_paper(fig, "fig1_equiv_vs_measuring", FIG)
+
+
+def fig_a_bars(D):
+    """The bar chart of every equal-compute method's equivalent data (Appendix A; was Figure 1)."""
     t1 = pd.read_csv(T1).set_index("method")
     rows = []
     for m in EQUAL:
@@ -95,7 +170,7 @@ def fig1(D):
         assert abs(eq - t1.loc[m, "equiv"]) < 1e-9 and len(g) == t1.loc[m, "n"], m  # same numbers as Table 1
         rows.append({"method": m, "n": len(g), "gap": g.mean(), "equiv": eq, "seed_min": e.min(), "seed_max": e.max()})
     t = pd.DataFrame(rows).sort_values("equiv").reset_index(drop=True)
-    t.to_csv(f"{DATA}/fig1_equivalent_data.csv", index=False)
+    t.to_csv(f"{DATA}/appA_equivalent_bars.csv", index=False)
     fig, ax = S.figure(S.COL_W, 3.5)
     n = len(t)
     yf = n + 0.25  # FULL's row
@@ -122,7 +197,7 @@ def fig1(D):
     ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0", "0.25", "0.5", "0.75", "1"])
     ax.set_xlabel("Equivalent data (× random's)\nhigher is better")
     ax.spines["left"].set_visible(False)
-    return S.save_paper(fig, "fig1_equivalent_data", FIG)
+    return S.save_paper(fig, "appA_equivalent_bars", FIG)
 
 
 # ------------------------------------------------------------------------------------------ Figure 2
@@ -241,7 +316,7 @@ def fig4(D):
     for ax in (a, b):
         ax.tick_params(axis="x", length=0)
         V.milli(ax)
-    return S.save_paper(fig, "fig4_short_gain", FIG)
+    return S.save_paper(fig, "appH_short_gain", FIG)
 
 
 # ------------------------------------------------------------------------------------------ Table 1
@@ -296,20 +371,18 @@ def short_table(D):
     d.to_csv(f"{DATA}/short_random_vs.csv", index=False)
 
     def word(v, k, n):
-        if abs(v) < 0.0005 and 0 < k < n:
-            return f"tied ({tsg(v)}; each better on {n - k} and {k} of {n} seeds)"
+        if abs(v) < 0.0005 and 0 < k < n:  # v3: "tied (+0.0001; T-LEARN better on 3/5)"
+            return f"tied ({tsg(v)}; T-LEARN better on {n - k}/{n})"
         if v < 0:
             return f"better by {abs(v):.4f} ({k}/{n})"
         return f"worse by {v:.4f} ({n - k}/{n})"
 
     L = ["% Generated by scripts/paper_figs.py (new test sets, seeds 5-9; junk pool: clean held-out test, seeds 0-4).",
-         "\\begin{tabular}{@{}l@{\\hspace{4pt}}l@{\\hspace{4pt}}p{1.08in}@{}}", "\\toprule",
+         "\\begin{tabular}{@{}l@{\\hspace{4pt}}p{0.95in}@{\\hspace{4pt}}p{0.95in}@{}}", "\\toprule",
          "Test & \\begin{tabular}[b]{@{}l@{}}Short random\\\\vs.\\ random\\end{tabular} & "
          "\\begin{tabular}[b]{@{}l@{}}Short random\\\\vs.\\ T-LEARN\\end{tabular} \\\\", "\\midrule"]
     for _, r in d.iterrows():
         vt = word(r.vs_tlearn, r.vs_tlearn_k, r.n)
-        if r.test == "Main":
-            vt = "better"  # the draft's wording; the number is in the text
         L.append(f"{r.test} & {word(r.vs_rand, r.vs_rand_k, r.n)} & {vt} \\\\")
     L += ["\\bottomrule", "\\end{tabular}"]
     return write(f"{TAB}/short_random_vs.tex", L)
@@ -362,8 +435,8 @@ METHOD_DEF = {  # rule in words; probes per topic; when it measures (PLAN 4-7, t
     "t-llm": ("Olmo 3 7B Instruct (4-bit) picks 8 of a 24-topic shortlist from descriptions and the learner's probe losses.", "8", "rounds 1--7 (+ judge)"),
     "t-llm-blind": ("The same judge, a random shortlist, descriptions only.", "--", "judge only"),
     "t-llm-shuffled": ("T-LLM with the shortlist in random order.", "8", "rounds 1--7 (+ judge)"),
-    "wc-once": ("WC-Count measured once, in round 1; that ranking kept.", "4 of the 8", "round 1 only"),
-    "pretrain-t": ("Ridge regression fitted beforehand on logged WC-Count runs, from free inputs (topic content, budget used, examples left).", "--", "never"),
+    "wc-once": ("WC-Count measured once, in round 1, for every topic; that ranking kept for the rest of the run.", "4 of the 8", "round 1 only"),
+    "pretrain-t": ("T-LEARN's ridge regression, fitted beforehand on the WC-Count scores logged in the five Exp~1a WC-Count runs (main pool, seeds 0--4; rounds 1--7, every topic), from inputs that cost nothing: the topic's 32-number embedding summary, budget used and share of examples left. Run on seeds 5--9.", "--", "never"),
     "rand-short": ("Random examples drawn with probability proportional to $e^{-\\lambda\\,\\mathrm{length}}$, $\\lambda$ matched to T-LEARN's mean length.", "--", "never"),
     "short-n": ("Short random, stopped at RAND's example count (below the budget).", "--", "never"),
     "rand-steps": ("RAND with batches of 57--58 examples, so its step count matches short random's.", "--", "never"),
@@ -629,6 +702,31 @@ def fig_topic_share(D):
     return S.save_paper(fig, "appH_topic_share", FIG)
 
 
+# ------------------------------------------------------------------------------------------ §4.4: small third
+def small_third():
+    """T-LEARN's topic-balanced gain from the smallest third of topics (the 11 real topics with the smallest pool
+    share; overnight report C), on the new balanced set, seeds 5-9 (the original set, seeds 0-4, gave 71%:
+    results/overnight/small_clusters.md). Per-topic gaps / 32 add up to the topic-balanced gap."""
+    pool = pd.read_parquet("data/pools/main/pool.parquet", columns=["kind", "cluster"])
+    share = pool[pool.kind == "real"].groupby("cluster").size()
+    small = list(share.sort_values(kind="stable").index[:11])
+    rows = []
+    for setname, seeds in (("fresh_balanced", range(5, 10)),):
+        tot, sm = [], []
+        for sd in seeds:
+            with open(f"results/followups/scores/exp3_t-learn_s{sd}.json") as f:
+                a = json.load(f)["sets"][setname]["per_cluster"]
+            with open(f"results/followups/scores/exp1a_rand_s{sd}.json") as f:
+                b = json.load(f)["sets"][setname]["per_cluster"]
+            g = np.array([a[str(c)] - b[str(c)] for c in range(32)]) / 32
+            tot.append(g.sum())
+            sm.append(g[small].sum())
+        rows.append({"set": setname, "seeds": f"{min(seeds)}-{max(seeds)}", "gap": np.mean(tot),
+                     "from_small_third": np.mean(sm), "share": np.mean(sm) / np.mean(tot)})
+    pd.DataFrame(rows).to_csv(f"{DATA}/small_third_share.csv", index=False)
+    return f"{DATA}/small_third_share.csv"
+
+
 # ------------------------------------------------------------------------------------------ Part 1 handoff
 def part1_handoff():
     """The Part 1 material removed from the paper, for the teammate who combines the papers (gitignored)."""
@@ -669,7 +767,7 @@ def main():
     D = V.Data()
     S.setup("paper")
     out = []
-    for fn in (fig1, fig2, fig3, fig4):
+    for fn in (fig1, fig_a_bars, fig2, fig3, fig4):
         S.setup("paper")
         out += fn(D)
     out += [table1(), short_table(D), table_costs(), table_methods(), table_seeds(D)]
@@ -681,6 +779,7 @@ def main():
     for fn in (fig_junk_share, fig_topic_share):
         S.setup("paper")
         out += fn(D)
+    out.append(small_third())
     out.append(part1_handoff())
     for p in out:
         print(p)

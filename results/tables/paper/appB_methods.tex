@@ -22,8 +22,8 @@ UNIF & Every topic equally often; random examples within it. & -- & never & 0.0\
 HIGH-LOSS & Topics with the highest probe loss first. & 8 & rounds 1--7 & 10.0\% \\
 MID-PPL & A fixed subset: examples in the middle band of base-model loss, in random order. & -- & once, before training (not charged) & 0.0\% \\
 STATIC-E2H & Weight slides from the easiest to the hardest topics (base-model probe loss) as training goes. & -- & never (round-0 losses) & 0.0\% \\
-WC-ONCE$^\dagger$ & WC-Count measured once, in round 1; that ranking kept. & 4 of the 8 & round 1 only & 2.1\% \\
-PRETRAIN-T$^\dagger$ & Ridge regression fitted beforehand on logged WC-Count runs, from free inputs (topic content, budget used, examples left). & -- & never & 0.0\% \\
+WC-ONCE$^\dagger$ & WC-Count measured once, in round 1, for every topic; that ranking kept for the rest of the run. & 4 of the 8 & round 1 only & 2.1\% \\
+PRETRAIN-T$^\dagger$ & T-LEARN's ridge regression, fitted beforehand on the WC-Count scores logged in the five Exp~1a WC-Count runs (main pool, seeds 0--4; rounds 1--7, every topic), from inputs that cost nothing: the topic's 32-number embedding summary, budget used and share of examples left. Run on seeds 5--9. & -- & never & 0.0\% \\
 Short random$^\dagger$ & Random examples drawn with probability proportional to $e^{-\lambda\,\mathrm{length}}$, $\lambda$ matched to T-LEARN's mean length. & -- & never & 0.0\% \\
 SHORT-N$^\dagger$ & Short random, stopped at RAND's example count (below the budget). & -- & never & 0.0\% \\
 RAND-STEPS$^\dagger$ & RAND with batches of 57--58 examples, so its step count matches short random's. & -- & never & 0.0\% \\
