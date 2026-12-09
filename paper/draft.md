@@ -1,3 +1,5 @@
+**Superseded by paper/main.tex as of v3 (Dec 9, 2026): main.tex is now the source of truth for the paper text; this file is kept for reference only.**
+
 # Paper draft v3 — Part 2
 
 This version replaces the main text of paper/main.tex. The figure and table code that already exists is kept. The target length is about 4.5 pages of main text.

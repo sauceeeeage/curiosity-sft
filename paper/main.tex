@@ -7,7 +7,6 @@
 %   scripts/appendix_tables.py -> results/tables/appendix/*.tex (skeleton appendix tables)
 %   scripts/paper_figures.py   -> figures/paper/*.pdf (skeleton appendix figures)
 % Build: uv run python scripts/build_paper.py  (pdflatex + bibtex; reports errors, overfull boxes, pages).
-% \todo{} marks (red) are open questions for the author; see the report that came with this build.
 \documentclass[letterpaper]{article} % DO NOT CHANGE THIS
 \usepackage[preprint]{aaai2027}  % kit option "preprint": no AAAI copyright line (decision 39.3; not an AAAI publication)
 \usepackage[hyphens]{url}  % DO NOT CHANGE THIS
@@ -72,11 +71,7 @@ We do not propose a new method. Our contribution is a careful, compute-matched c
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Curiosity in people.} Psychology links curiosity to information gaps in what is partly known \citep{loewenstein1994}. Curiosity peaks at intermediate confidence \citep{kang2009}, and infants prefer stimuli that are neither too simple nor too complex \citep{kidd2012goldilocks}. Curiosity also follows the expected gain in information \citep{gottlieb2013information,kidd2015psychology,gureckis2012selfdirected}. Learning progress, the rate at which prediction error falls, has been proposed as a formal account of curiosity and used as an intrinsic reward for artificial learners \citep{schmidhuber2010formal,oudeyer2007intrinsic}.
-
-\paragraph{Learning progress for language models.} \citet{graves2017automated} chose tasks by learning progress with a bandit. For language models, online data mixing and adaptive data optimization reweight data sources during training \citep{albalak2023odm,jiang2025ado}. MAGELLAN predicts learning progress over goals \citep{gaven2025magellan}. Self-paced and self-evolving curricula, and error-driven concept prioritization, apply related ideas \citep{do2026space,chen2026sec,yang2026progress}. Reordering data alone often helps little \citep{bengio2009curriculum,wu2021curricula}.
-
-\paragraph{Data selection for fine-tuning.} RHO-LOSS prefers points that are learnable but not yet learned, judged against a reference model \citep{mindermann2022rholoss}. Perplexity bands select data for pretraining \citep{marion2023less}. LESS selects instruction data by gradients and notes that gradient size favors short examples \citep{xia2024less}. At scale, random selection is hard to beat \citep{xia2025rethinking}. Like the learning-progress methods above, we score topics rather than single examples.
+Psychology links curiosity to gaps in what is partly known \citep{loewenstein1994,kang2009,kidd2012goldilocks} and to the expected gain in information \citep{gottlieb2013information,kidd2015psychology}. Learning progress, the rate at which prediction error falls, formalizes curiosity for artificial learners \citep{schmidhuber2010formal,oudeyer2007intrinsic}. \citet{graves2017automated} chose tasks by learning progress, and recent work adapts language models' data mixes, goals or curricula to it \citep{albalak2023odm,jiang2025ado,gaven2025magellan,do2026space,chen2026sec,yang2026progress}. Reordering data alone often helps little \citep{bengio2009curriculum,wu2021curricula}. For fine-tuning data, RHO-LOSS prefers points that are learnable but not yet learned \citep{mindermann2022rholoss}, perplexity bands filter data \citep{marion2023less}, and LESS selects by gradients and notes that gradient size favors short examples \citep{xia2024less}. At scale, random selection is hard to beat \citep{xia2025rethinking}. Like the learning-progress methods, we score topics rather than single examples.
 
 % ============================================================================================
 \section{Setup}
@@ -86,7 +81,7 @@ We do not propose a new method. Our contribution is a careful, compute-matched c
 
 We fine-tune OLMo-2-0425-1B \citep{olmo2025olmo2} with LoRA \citep{hu2022lora}: rank 64, $\alpha = 128$, all linear layers. The learning rate is $4\times10^{-4}$ with 3\% warmup, then linear decay to 10\% of the peak, and examples have at most 1,024 tokens.
 
-The pool holds 43,223 examples from the T\"ulu 3 SFT mixture \citep{lambert2025tulu3} and 4,777 from KodCode \citep{xu2025kodcode}. We embed the examples with bge-small-en-v1.5 \citep{xiao2024cpack} and group them by $k$-means into 32 topics of 865 to 2,422 examples (Appendix~D).
+The pool holds 43,223 examples from the T\"ulu 3 SFT mixture \citep{lambert2025tulu3} and 4,777 from KodCode \citep{xu2025kodcode}. We embed each example's first prompt with bge-small-en-v1.5 \citep{xiao2024cpack} and group the examples by $k$-means into 32 topics of 865 to 2,422 examples (Appendix~D).
 
 Two trap topics of 1,000 examples each test whether curiosity can be fooled. NOISE pairs real prompts with random-token replies of the same length. REPEAT is 20 real examples, each repeated 50 times.
 
@@ -96,7 +91,7 @@ The first eighth of the budget samples topics uniformly. Training then runs in 7
 
 \subsection{Curiosity scores and teachers}
 
-\textbf{Curiosity scores.} These are computed by the learner itself. \textbf{Learning progress} asks whether a topic's loss is still dropping. LP-rel scores the relative drop in the topic's probe loss since the last round. LP-abs scores the size of the change in either direction, so it also catches forgetting. \textbf{Partly known.} GOLD-ref prefers topics whose probe loss is halfway between the base model's starting loss and that of a model already fine-tuned on similar data. This is a ``Goldilocks'' zone \citep{kidd2012goldilocks}. \textbf{Weight change} asks how much a topic would change the model. WC-Count counts how many LoRA weights the topic's probe gradient would move by more than 1/256 of their current value, using the optimizer's current step sizes, without updating anything. WC-Adam measures the overall size of that step. \textbf{Correctness.} On math and code topics, LP-solve and GOLD-solve use the share of probe problems solved instead of loss. They also pay for generating answers.
+\textbf{Curiosity scores.} These are computed by the learner itself. \textbf{Learning progress} asks whether a topic's loss is still dropping. LP-rel scores the relative drop in the topic's probe loss since the last round. LP-abs scores the size of the change in either direction, so it also catches forgetting. \textbf{Partly known.} GOLD-ref prefers topics whose probe loss is halfway between the base model's starting loss and that of a model already fine-tuned on similar data. This is a ``Goldilocks'' zone \citep{kidd2012goldilocks}. \textbf{Weight change} asks how much a topic would change the model. WC-Count counts how many weights in the LoRA A matrices the topic's probe gradient would move by more than 1/256 of their current value, using the optimizer's current step sizes, without updating anything. WC-Adam measures the overall size of that step. \textbf{Correctness.} On math and code topics, LP-solve and GOLD-solve use the share of probe problems solved instead of loss. They also pay for generating answers.
 
 \textbf{Teachers.} These predict what is worth learning instead of measuring it. \textbf{T-LEARN} is a ridge regression that predicts each topic's weight-change score from cheap inputs: a 32-number summary of the topic's embedding, its last two scores, the rounds since it was last measured, the budget used, and the examples left. It measures every topic in round 1 and about 9 of 34 per round after that. \textbf{T-EXCESS} prefers topics where the learner's loss most exceeds that of OLMo-2-1124-7B-SFT, as in RHO-LOSS. \textbf{T-LLM} shows Olmo 3 7B Instruct (4-bit) a short description of each topic and the learner's losses, and asks which topics are most interesting. T-LLM-BLIND gives the model a random shortlist and the descriptions only. T-LLM-SHUFFLED, an ablation, shows T-LLM its shortlist in random order.
 
@@ -114,7 +109,7 @@ Every pass spent measuring curiosity is charged to the same budget, so a method 
 
 \textbf{Topic-balanced loss.} The mean of the 32 per-topic losses. It was added after the first experiment as an exploratory measure.
 
-\textbf{Test sets.} Table~\ref{tab:t1} and Figures~\ref{fig:measuring}--\ref{fig:order} use this original held-out set. To confirm wins found on it, we drew new test sets (2,000 natural-mix examples and 3,200 topic-balanced examples, 100 per topic). We re-ran the key methods on new seeds 5--9 on these sets (\S\ref{sec:res-short}).
+\textbf{Test sets.} Table~\ref{tab:t1} and Figure~\ref{fig:measuring} use this original held-out set. To confirm wins found on it, we drew new test sets (2,000 natural-mix examples and 3,200 topic-balanced examples, 100 per topic). We re-ran the key methods on new seeds 5--9 on these sets (\S\ref{sec:res-short}).
 
 \textbf{Junk pool.} A separate pool tests robustness. Twenty percent of its examples are junk: half have random-token replies, and half pair a real prompt with another example's reply.
 
@@ -165,27 +160,19 @@ Four problems explain most of the failures (Appendix~E).
 \subsection{What matters more than when, and measuring less did better}
 \label{sec:res-order}
 
-Does curiosity help through \emph{which} data it chooses, or \emph{when} it shows it? We replayed the exact examples chosen by WC-Count and LP-abs in shuffled order, with the same learning-rate schedule. Shuffling made results slightly worse on 6 of 6 seed pairs (+0.0007 and +0.0012; Figure~\ref{fig:order}, left), so the chosen order helped a little. But both methods stayed worse than random selection, so which data they chose mattered more.
+Does curiosity help through \emph{which} data it chooses, or \emph{when} it shows it? We replayed the exact examples chosen by WC-Count and LP-abs in shuffled order, with the same learning-rate schedule. Shuffling made results slightly worse on 6 of 6 seed pairs (+0.0007 and +0.0012; Appendix~F), so the chosen order helped a little. But both methods stayed worse than random selection, so which data they chose mattered more.
 
 Order can matter. Sorting the same examples from easy to hard by the base model's loss hurt badly: +0.042 against the shuffled order, even with the junk removed (Appendix~F). Curiosity's own order, however, did not sort examples by difficulty.
 
 The ranking itself barely moved. The weight-change ranking from round 1 had a rank correlation of 0.95 with the rankings from rounds 2--7 (5 seeds), and topics did not lose priority as they were learned (Appendix~E). If the ranking is stable, measuring it less should cost little, and it did better.
 
-\textbf{WC-ONCE\dag} measures once, in round 1, and keeps that ranking. It beat measuring every round by 0.0020 on 5 of 5 seeds (Figure~\ref{fig:order}, right), spending 2\% of the budget instead of 15\%. It beat random selection on the topic-balanced loss (5/5; not re-run on new seeds) and tied it on the main test.
+\textbf{WC-ONCE\dag} measures once, in round 1, and keeps that ranking. It beat measuring every round by 0.0020 on 5 of 5 seeds (Appendix~F), spending 2\% of the budget instead of 15\%. It beat random selection on the topic-balanced loss (5/5; not re-run on new seeds) and tied it on the main test.
 
 \textbf{PRETRAIN-T\dag} uses T-LEARN's ridge model, trained beforehand on the weight-change scores logged in earlier runs (the five WC-Count runs on seeds 0--4), with inputs that cost nothing to compute. It measures nothing during training. It beat random selection on both the main test ($-0.0013$) and the topic-balanced loss ($-0.0043$), on 5 of 5 seeds each (original held-out set, seeds 5--9; 1.07\X).
 
 Across this family, equivalent data rose as the cost of measuring fell: 0.92\X{} at 15\%, 0.99\X{} at 5\%, 1.02\X{} at 2\%, and 1.07\X{} at none (Figure~\ref{fig:measuring}).
 
 There are two caveats. First, PRETRAIN-T needs earlier runs on the same pool, whose compute we do not charge, so it shows what a stable ranking is worth, not a free method for new data. Second, like the score it predicts, it favored shorter examples (435 tokens per example against 484 for random selection), which by itself is worth a lot (\S\ref{sec:res-short}).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig2_what_vs_when.pdf}
-\caption{What versus when. Left: replaying the exact examples chosen by WC-Count and LP-abs in shuffled order (3 seeds each) made results only slightly worse. Right: measuring the weight-change score once, in round 1 (WC-ONCE), beat measuring it every round (5 seeds). Lower is better. Original held-out set; seeds 0--2 (left) and 0--4 (right).}
-\label{fig:order}
-\end{figure}
-
 \subsection{The teacher and short examples: neither wins outright}
 \label{sec:res-short}
 
@@ -214,11 +201,7 @@ So on the main test, the gain is mostly more practice, not better choices. On th
 
 The gains also land where the practice was. For both methods, on the shortest quarter of test replies, loss fell by about 0.020. The longest quarter got slightly worse (+0.0003 to +0.0021).
 
-\paragraph{Why the curiosity score leans short.} Part of the lean is built in. Cutting probe replies shorter raised the weight-change score in 24 of the 27 topics that have a probe reply of at least 256 tokens. Whether this comes from averaging the loss over fewer tokens, or from the start of a reply producing the largest updates, remains open.
-
-Part of the lean is content: at a fixed length, the topic ranking still agreed with the original at 0.71.
-
-Curiosity found the length signal; inspecting its choices is how we found it. But the score would lean short even where short examples do not help, as in a setting reported by \citet{xia2024less}.
+\paragraph{Why the score leans short.} Partly by construction: cutting probe replies shorter raised the weight-change score in 24 of the 27 topics that have a probe reply of at least 256 tokens. Partly content: at a fixed length, the topic ranking still agreed with the original at 0.71 (Appendix~H). So curiosity found the length signal, and inspecting its choices is how we found it, but the score would lean short even where short examples do not help \citep{xia2024less}.
 
 % ============================================================================================
 \section{Discussion}
@@ -230,7 +213,7 @@ Curiosity found the length signal; inspecting its choices is how we found it. Bu
 
 \paragraph{For human--AI interaction.} Ideas from human curiosity transferred unevenly. Learning progress, which people track when they explore \citep{ten2021humans}, rewarded memorization, which people would call rote learning. An LLM asked what is ``interesting'' chose worst, while signals from the learner itself did better. Short, digestible examples gave a small model more practice per unit of compute. This echoes common advice for human learners, but we do not claim it extends beyond our setup.
 
-\paragraph{Limitations.} \textbf{Scope.} We tested one 1B model and one pool, mostly with LoRA. A two-seed check with full fine-tuning showed the same pattern (Appendix~G). \textbf{Seeds and effect sizes.} Most methods have 3 to 5 seeds. Gains over random selection are small (at most 0.005 in loss per token) next to five times more data (0.031). \textbf{The random baseline.} Random selection with smaller batches also beat our random baseline (1.04\X). So the fixed batch size of 64 leaves some benefit of extra steps unused, for every method. \textbf{Benchmarks.} Our main measure is loss. On GSM8K, a generated math set, IFEval and KodCode (Appendix~G), repeated evaluations of one model varied by up to 2 points, and few differences held on every seed. T-LLM gained 2.7 points on GSM8K (3/3) despite its poor loss. MID-PPL (+1.7, 3/3) and short random (+1.8, 5/5) also gained on GSM8K, and STATIC-E2H on IFEval (+1.8, 3/3).\todo{19 differences held on every seed in the other direction (lower than random), mostly IFEval and KodCode; the largest are T-LLM-SHUFFLED $-6.9$ and T-LLM $-6.5$ on IFEval, and GOLD-ref $-4.8$ on IFEval. Is ``few'' still right?} \textbf{Methods added after seeing results.} Short random, PRETRAIN-T and WC-ONCE were added after seeing results. Whether short examples help elsewhere depends on how long the answers need to be.
+\paragraph{Limitations.} \textbf{Scope.} We tested one 1B model and one pool, mostly with LoRA. A two-seed check with full fine-tuning showed the same pattern (Appendix~G). \textbf{Seeds and effect sizes.} Most methods have 3 to 5 seeds. Gains over random selection are small (at most 0.005 in loss per token) next to five times more data (0.031). \textbf{The random baseline.} Random selection with smaller batches also beat our random baseline (1.04\X). So the fixed batch size of 64 leaves some benefit of extra steps unused, for every method. \textbf{Benchmarks.} Our main measure is loss. On the benchmarks (Appendix~G), where repeated evaluations of one model varied by up to 2 points, only four gains over random selection held on every seed (T-LLM +2.7, short random +1.8 and MID-PPL +1.7 on GSM8K; STATIC-E2H +1.8 on IFEval), while 19 losses held on every seed, mostly on IFEval and KodCode. \textbf{Methods added after seeing results.} Short random, SHORT-N, RAND-STEPS, WC-ONCE and PRETRAIN-T were added after seeing results. Whether short examples help elsewhere depends on how long the answers need to be.
 
 \paragraph{Future work.} Compute the weight-change score from real training batches, without separate probes. Match batches on tokens rather than examples. Test random subsets of tokens to explain the score's lean toward short text.
 
@@ -373,8 +356,14 @@ Figure~\ref{fig:e-share} shows each topic's share of training over the run for s
 
 \section{Order}
 \label{app:order}
-Figure~\ref{fig:f-order} shows how the difficulty of the data changes over training in each order of WC-Count's examples, and each order's gap per round. Tables~\ref{tab:f-followups} and~\ref{tab:f-vsshuf} give the follow-up orders, including the easy-to-hard and hard-to-easy sorts with the junk removed, and Table~\ref{tab:f-lpabs} the replay of LP-abs's examples.
+Figure~\ref{fig:order} shows the replays of WC-Count's and LP-abs's examples in shuffled order, and WC-ONCE against WC-Count. Figure~\ref{fig:f-order} shows how the difficulty of the data changes over training in each order of WC-Count's examples, and each order's gap per round. Tables~\ref{tab:f-followups} and~\ref{tab:f-vsshuf} give the follow-up orders, including the easy-to-hard and hard-to-easy sorts with the junk removed, and Table~\ref{tab:f-lpabs} the replay of LP-abs's examples.
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{fig2_what_vs_when.pdf}
+\caption{What versus when. Left: replaying the exact examples chosen by WC-Count and LP-abs in shuffled order (3 seeds each) made results only slightly worse. Right: measuring the weight-change score once, in round 1 (WC-ONCE), beat measuring it every round (5 seeds). Lower is better. Original held-out set; seeds 0--2 (left) and 0--4 (right).}
+\label{fig:order}
+\end{figure}
 \begin{figure*}[h]
 \centering
 \includegraphics[width=0.9\textwidth]{A6_exp2_order_by_round.pdf}
@@ -447,7 +436,7 @@ Table~\ref{tab:g-bench} gives every method's benchmark scores over all its seeds
 
 \section{Length follow-ups}
 \label{app:length}
-Table~\ref{tab:h-length} compares random selection with the three length controls: tokens per example, examples, optimizer steps, and losses minus random selection. Figure~\ref{fig:h-gain} shows where short random's gain comes from: the controls' main-test gaps per seed, and the gaps by quarter of test reply length for T-LEARN and short random. Table~\ref{tab:h-short} compares short random with random selection and with T-LEARN on the three tests. Figure~\ref{fig:h-e2} shows each topic's WC-Count with its probe replies cut to 64 and to 256 tokens. Figure~\ref{fig:h-junk} shows the junk share over training on the junk pool, and Figure~\ref{fig:h-share} each topic's share of training under T-LEARN against random selection.
+Table~\ref{tab:h-length} compares random selection with the three length controls: tokens per example, examples, optimizer steps, and losses minus random selection. Figure~\ref{fig:h-gain} shows where short random's gain comes from: the controls' main-test gaps per seed, and the gaps by quarter of test reply length for T-LEARN and short random. On the shortest quarter of test replies (new natural-mix set, seeds 5--9) the change was $-0.0196$ for T-LEARN, $-0.0201$ for short random and $-0.0199$ for PRETRAIN-T. Table~\ref{tab:h-short} compares short random with random selection and with T-LEARN on the three tests. Figure~\ref{fig:h-e2} shows each topic's WC-Count with its probe replies cut to 64 and to 256 tokens. Whether the higher score of shorter replies comes from averaging the loss over fewer tokens, or from the start of a reply producing the largest updates, remains open. With every probe reply cut to 128 tokens, the topic ranking by WC-Count agreed with the uncut ranking at 0.71 and 0.72 (rank correlation, seeds 0 and 1; the 28 topics with a probe reply of at least 128 tokens). Figure~\ref{fig:h-junk} shows the junk share over training on the junk pool, and Figure~\ref{fig:h-share} each topic's share of training under T-LEARN against random selection.
 
 \begin{table*}[h]
 \centering
