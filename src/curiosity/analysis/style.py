@@ -79,12 +79,21 @@ def setup() -> None:
     })
 
 
+# PDFs without a creation date, so a rebuild of unchanged figures leaves the files byte-identical.
+PDF_METADATA = {"CreationDate": None}
+
+
+def meta(path: str):
+    """savefig metadata for this path: no CreationDate in PDFs (PNGs carry no date)."""
+    return PDF_METADATA if str(path).endswith(".pdf") else None
+
+
 def save(fig, name: str, out_dir: str = "figures") -> list[str]:
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for ext in ("pdf", "png"):
         p = os.path.join(out_dir, f"{name}.{ext}")
-        fig.savefig(p, bbox_inches="tight", pad_inches=0.02)
+        fig.savefig(p, bbox_inches="tight", pad_inches=0.02, metadata=meta(p))
         paths.append(p)
     plt.close(fig)
     return paths

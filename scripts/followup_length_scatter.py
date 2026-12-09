@@ -100,7 +100,8 @@ def main():
     axes[0].legend(loc="upper left", fontsize=S.FONT_PT, handletextpad=0.3, borderaxespad=0.4, title="marker area", title_fontsize=S.FONT_PT)
     os.makedirs("figures/appendix", exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(f"figures/appendix/followups_length_scatter.{ext}", dpi=300)
+        p = f"figures/appendix/followups_length_scatter.{ext}"
+        fig.savefig(p, dpi=300, metadata=S.meta(p))
     print("figures/appendix/followups_length_scatter.{pdf,png}")
 
 

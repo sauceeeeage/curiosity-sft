@@ -22,6 +22,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib import font_manager  # noqa: E402
 
+from curiosity.analysis.style import meta  # noqa: E402  (PDFs without a creation date)
+
 TLEARN = "#2F5D8A"
 GRAY_DARK = "#4D4D4D"   # other methods' markers
 GRAY_MID = "#8C8C8C"    # RAND's line, secondary marks
@@ -104,7 +106,7 @@ def save_slide(fig, name: str, size: tuple[float, float], out_dir: str = "figure
     os.makedirs(out_dir, exist_ok=True)
     fig.set_size_inches(*size)
     p = os.path.join(out_dir, f"{name}.png")
-    fig.savefig(p, dpi=300)  # no tight bbox: exactly size x 300 px
+    fig.savefig(p, dpi=300, metadata=meta(p))  # no tight bbox: exactly size x 300 px
     plt.close(fig)
     return p
 
@@ -114,7 +116,7 @@ def save_paper(fig, name: str, out_dir: str = "figures/paper_v2") -> list[str]:
     out = []
     for ext in ("pdf", "png"):
         p = os.path.join(out_dir, f"{name}.{ext}")
-        fig.savefig(p, dpi=300)
+        fig.savefig(p, dpi=300, metadata=meta(p))
         out.append(p)
     plt.close(fig)
     return out

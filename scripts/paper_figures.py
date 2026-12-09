@@ -57,7 +57,7 @@ def save(fig, name, w, h):
     paths = []
     for ext in ("pdf", "png"):
         p = os.path.join(OUT, f"{name}.{ext}")
-        fig.savefig(p)  # exact figure size: no bbox_inches="tight"
+        fig.savefig(p, metadata=style.meta(p))  # exact figure size: no bbox_inches="tight"
         paths.append(p)
     style.plt.close(fig)
     return paths
