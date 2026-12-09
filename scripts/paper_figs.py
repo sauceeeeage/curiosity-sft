@@ -104,7 +104,7 @@ WC_FAMILY = ["wc-count", "t-learn", "wc-once", "pretrain-t"]
 # labels placed by hand where there is room: ("off", dx, dy) in points next to the point, or ("at", x, y) in data
 # coordinates with a thin leader line; unlabeled methods are the grey points (all named in Table 1)
 LABEL_AT = {"wc-count": ("off", 5, -1), "t-learn": ("off", 5, -9), "t-excess": ("off", 6, 0), "t-llm": ("off", 6, 0),
-            "mid-ppl": ("off", 6, 0), "lp-solve": ("off", -6, 0), "lp-rel": ("off", -6, 0),
+            "mid-ppl": ("off", 6, 0), "lp-solve": ("off", 0, -10), "lp-rel": ("off", -6, 0),
             "rand-short": ("at", 1.6, 1.17), "pretrain-t": ("at", 2.9, 1.125), "wc-once": ("at", 3.9, 1.075),
             "rand-steps": ("at", 1.3, 0.86)}
 
@@ -129,8 +129,8 @@ def fig1(D):
     t.to_csv(f"{DATA}/fig1_equiv_vs_measuring.csv", index=False)
     fig, ax = S.figure(S.COL_W, 2.7)
     ax.axhline(1.0, color=S.GRAY_MID, lw=0.9, ls=(0, (5, 3)), zorder=1)
-    ax.annotate("random", (1.0, 1.0), xycoords=("axes fraction", "data"), xytext=(-1, 2), textcoords="offset points",
-                ha="right", va="bottom", color=S.GRAY_MID, fontsize=S.FONT_PT)
+    ax.annotate("random", (7.6, 1.0), xytext=(0, 2), textcoords="offset points",
+                ha="center", va="bottom", color=S.GRAY_MID, fontsize=S.FONT_PT)  # free stretch of the line
     fam = t.set_index("method").loc[WC_FAMILY]
     ax.plot(fam.x, fam.equiv, color=S.GRAY_DARK, lw=1.0, zorder=2)
     for _, r in t.iterrows():
@@ -145,7 +145,8 @@ def fig1(D):
             txt = fig_label(r.method) + (" (extrapolated)" if r.equiv < 0.5 else "")
             col = S.TLEARN if r.method == "t-learn" else S.INK
             if kind == "off":
-                ax.annotate(txt, (r.x, r.equiv), xytext=(a, b), textcoords="offset points", ha="left" if a > 0 else "right",
+                ax.annotate(txt, (r.x, r.equiv), xytext=(a, b), textcoords="offset points",
+                            ha="left" if a > 0 else ("right" if a < 0 else "center"),
                             va="center", fontsize=S.FONT_PT, color=col, zorder=5)
             else:
                 ax.annotate(txt, (r.x, r.equiv), xytext=(a, b), textcoords="data", ha="left", va="center",
