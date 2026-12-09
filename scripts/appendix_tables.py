@@ -151,6 +151,26 @@ def short_source(name: str) -> str:
     return n
 
 
+def planted_rows() -> list[str]:
+    """NOISE and REPEAT rows for A4 (Dec 9): size, the sources their prompts came from, checkable share and mean
+    tokens, computed from data/pools/main/pool.parquet; the description says how each was built (PLAN 2.3)."""
+    import pandas as pd
+    p = pd.read_parquet("data/pools/main/pool.parquet", columns=["kind", "cluster", "orig_source", "verifiable", "n_tokens", "messages"])
+    out = []
+    for kind in ("noise", "repeat"):
+        x = p[p.kind == kind]
+        vc = x.orig_source.value_counts(normalize=True)
+        if kind == "noise":
+            desc = "Planted NOISE: real prompts whose replies are replaced by random tokens of the same length."
+        else:
+            reps = x.messages.apply(str).value_counts()
+            assert reps.min() == reps.max()
+            desc = f"Planted REPEAT: {len(reps)} real examples, each repeated {reps.iloc[0]} times."
+        out.append(f"{int(x.cluster.iloc[0])} & {len(x):,} & {tex(short_source(vc.index[0].split("/")[-1]))} ({100 * vc.iloc[0]:.0f}\\%) & "
+                   f"{tex(short_source(vc.index[1].split("/")[-1]))} & {100 * x.verifiable.mean():.0f}\\% & {x.n_tokens.mean():.0f} & {tex(desc)} \\\\")
+    return out
+
+
 def cluster_table() -> list[tuple[str, str, int]]:
     """A4 (decision 38.3): one row per real cluster, from results/main_purity.csv (size, sources,
     checkable share, mean tokens) and results/main/cluster_descriptions.csv (the judge's sentence).
@@ -171,6 +191,8 @@ def cluster_table() -> list[tuple[str, str, int]]:
             out.append(f"{r['cluster']} & {r['size']:,} & {tex(short_source(r['top_source']))} ({100 * r['top_share']:.0f}\\%) & "
                        f"{tex(short_source(r['second_source']))} & {100 * r['verifiable_share']:.0f}\\% & {r['mean_tokens']:.0f} & "
                        f"{tex(d[r['cluster']])} \\\\")
+        if part == 2:  # the two planted topics (paper appendix D, Dec 9), from the pool itself
+            out += ["\\midrule"] + planted_rows()
         out += ["\\bottomrule", "\\end{tabular}"]
         path = os.path.join(OUT, f"A4_clusters_part{part}.tex")
         with open(path, "w") as f:
