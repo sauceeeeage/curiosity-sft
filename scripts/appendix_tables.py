@@ -83,8 +83,24 @@ def find_table(path: str, heading: str, which: int) -> list[list[str]]:
     return rows
 
 
+# The paper's names for things the results tables call by their internal names (paper appendix, Dec 9): the
+# column headers, and the one-time cost items in the Exp 3 views table. Words only; no number changes.
+HEADER_NAMES = [("Macro target loss (diagnostic)", "Topic-balanced (diagnostic)"), ("Macro target loss", "Topic-balanced"),
+                ("Target loss (clean held-out)", "Main test (clean held-out)"), ("Target loss", "Main test"),
+                ("Effective clusters", "Effective topics")]
+CELL_NAMES = [("probe_loss_round0", "round-0 probe losses"), ("probe_loss_teacher", "7B probe losses"),
+              ("cluster_descriptions", "topic descriptions")]
+
+
+def paper_names(cell: str, names) -> str:
+    for a, b in names:
+        cell = cell.replace(a, b)
+    return cell
+
+
 def header(cell: str, width: int = 13) -> str:
     """Wrap a long header label onto stacked lines (greedy, about `width` characters per line)."""
+    cell = paper_names(cell, HEADER_NAMES)
     words, lines = cell.strip().split(), []
     for w in words:
         if lines and len(lines[-1]) + 1 + len(w) <= width:
@@ -109,7 +125,7 @@ def to_latex(rows: list[list[str]], src: str) -> str:
            "\\begin{tabular}{@{}l" + "".join(align(rows, j) for j in range(1, n)) + "@{}}", "\\toprule",
            " & ".join(header(c) for c in rows[0]) + " \\\\", "\\midrule"]
     for r in rows[1:]:
-        out.append(" & ".join(tex(c) for c in r + [""] * (n - len(r))) + " \\\\")
+        out.append(" & ".join(tex(paper_names(c, CELL_NAMES)) for c in r + [""] * (n - len(r))) + " \\\\")
     out += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(out) + "\n"
 

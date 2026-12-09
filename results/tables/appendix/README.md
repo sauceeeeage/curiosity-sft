@@ -7,28 +7,28 @@ Each `.tex` file is a booktabs `tabular`, converted from the named generated tab
 | `A4_clusters_part1.tex` | 16 | 495 / 474 | \scriptsize | page (table*) | `results/main_purity.csv + results/main/cluster_descriptions.csv`, "(real clusters)" |
 | `A4_clusters_part2.tex` | 16 | 495 / 474 | \scriptsize | page (table*) | `results/main_purity.csv + results/main/cluster_descriptions.csv`, "(real clusters)" |
 | `A1_exp1b.tex` | 5 | 493 / 408 | \small | page (table*) | `results/exp1b/tables.md`, "Exp 1b with its Exp 1a comparisons" |
-| `A1_exp1b_paired.tex` | 4 | 416 / 340 | \small | page (table*) | `results/exp1b/tables.md`, "Paired differences" |
+| `A1_exp1b_paired.tex` | 4 | 422 / 345 | \small | page (table*) | `results/exp1b/tables.md`, "Paired differences" |
 | `A2_m5_scores.tex` | 6 | 430 / 357 | \small | page (table*) | `results/m5/tables.md`, "M5: full fine-tuning vs LoRA" |
 | `A2_m5_data.tex` | 6 | 258 / 214 | \small | page (table*) | `results/m5/tables.md`, "M5: full fine-tuning vs LoRA" |
-| `A2_m5_vs_rand.tex` | 4 | 396 / 327 | \small | page (table*) | `results/m5/tables.md`, "Method minus RAND, same seed, within each mode" |
-| `A2_m5_natwarm.tex` | 2 | 604 / 499 | \scriptsize | page (table*) | `results/m5/tables.md`, "Ablation (decision 34.4" |
+| `A2_m5_vs_rand.tex` | 4 | 402 / 331 | \small | page (table*) | `results/m5/tables.md`, "Method minus RAND, same seed, within each mode" |
+| `A2_m5_natwarm.tex` | 2 | 599 / 495 | \scriptsize | page (table*) | `results/m5/tables.md`, "Ablation (decision 34.4" |
 | `A3_exp1b_compute.tex` | 5 | 465 / 383 | \small | page (table*) | `results/exp1b/tables.md`, "Compute by category" |
-| `A3_exp3_views.tex` | 6 | 499 / 402 | \small | page (table*) | `results/exp3/tables.md`, "Curve-based views" |
+| `A3_exp3_views.tex` | 6 | 497 / 400 | \small | page (table*) | `results/exp3/tables.md`, "Curve-based views" |
 | `A5_junk.tex` | 6 | 550 / 457 | \scriptsize | page (table*) | `results/junk20/tables.md`, "Junk-cluster stress test" |
-| `A5_junk_vs_rand.tex` | 6 | 238 / 193 | \small | column | `results/junk20/tables.md`, "Main comparisons (pre-set)" |
+| `A5_junk_vs_rand.tex` | 6 | 243 / 198 | \small | page (table*) | `results/junk20/tables.md`, "Main comparisons (pre-set)" |
 | `A6_followups.tex` | 7 | 513 / 422 | \scriptsize | page (table*) | `results/exp2-followup/tables.md`, "Exp 2 follow-ups (added after M6)" |
-| `A6_followups_vs_shuffled.tex` | 5 | 448 / 364 | \small | page (table*) | `results/exp2-followup/tables.md`, "Each arm minus shuffled" |
+| `A6_followups_vs_shuffled.tex` | 5 | 453 / 368 | \small | page (table*) | `results/exp2-followup/tables.md`, "Each arm minus shuffled" |
 | `A6_lpabs_replay.tex` | 2 | 469 / 387 | \small | page (table*) | `results/exp2-lpabs/tables.md`, "LP-abs order replay: LP-abs's examples" |
-| `A6_lpabs_vs_original.tex` | 6 | 441 / 362 | \small | page (table*) | `results/exp2-lpabs/tables.md`, "LP-abs order replay (decision 35.5)" |
+| `A6_lpabs_vs_original.tex` | 6 | 445 / 365 | \small | page (table*) | `results/exp2-lpabs/tables.md`, "LP-abs order replay (decision 35.5)" |
 | `A7_exp3_scores.tex` | 6 | 420 / 346 | \small | page (table*) | `results/exp3/tables.md`, "Exp 3: teachers vs SELF and RAND" |
 | `A7_exp3_data.tex` | 6 | 344 / 283 | \small | page (table*) | `results/exp3/tables.md`, "Exp 3: teachers vs SELF and RAND" |
 | `A7_tllm_shuffled.tex` | 4 | 602 / 499 | \scriptsize | page (table*) | `results/exp3-followups/tables.md`, "2. T-LLM-SHUFFLED ablation" |
-| `A7_tlearn_5seeds.tex` | 2 | 382 / 313 | \small | page (table*) | `results/exp3-followups/tables.md`, "1. T-LEARN on 5 paired seeds" |
+| `A7_tlearn_5seeds.tex` | 2 | 390 / 319 | \small | page (table*) | `results/exp3-followups/tables.md`, "1. T-LEARN on 5 paired seeds" |
 | `A8_m8_gate.tex` | 4 | 339 / 272 | \small | page (table*) | `results/joint/tables.md`, "J1(a) gate" |
 | `A8_m8_j1.tex` | 4 | 399 / 330 | \small | page (table*) | `results/joint/tables.md`, "J1: which domains vs which order" |
 | `A8_m8_j2_cost.tex` | 4 | 514 / 424 | \scriptsize | page (table*) | `results/joint/tables.md`, "J2: an 8th random-token domain" |
 | `A9_exp1a_full.tex` | 12 | 576 / 479 | \scriptsize | page (table*) | `results/exp1a/tables.md`, "Table 1: Exp 1a, seeds 0–2" |
-| `A9_exp1a_vs_rand.tex` | 9 | 519 / 427 | \scriptsize | page (table*) | `results/exp1a/tables.md`, "Paired with RAND" |
+| `A9_exp1a_vs_rand.tex` | 9 | 524 / 432 | \scriptsize | page (table*) | `results/exp1a/tables.md`, "Paired with RAND" |
 | `A9_exp1a_five_seeds.tex` | 4 | 375 / 311 | \small | page (table*) | `results/exp1a/tables.md`, "Five seeds (0–4)" |
 | `A9_exp1a_additions_scores.tex` | 6 | 503 / 411 | \small | page (table*) | `results/exp1a/tables.md`, "Additions" |
 | `A9_exp1a_additions_data.tex` | 6 | 358 / 289 | \small | page (table*) | `results/exp1a/tables.md`, "Additions" |

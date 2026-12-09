@@ -47,7 +47,7 @@
 Curious people choose what to learn by how fast they are improving, what they partly know, and what would change them most. Can a language model choose its own fine-tuning data the same way? We fine-tune OLMo 2 1B with LoRA on 50,000 instruction and code examples grouped into 32 topics. We compare 11 curiosity scores and teachers with random selection at equal compute, charging the compute spent measuring curiosity to the training budget.
 None beat random selection on our main test, and five times more data helped far more. Learning-progress scores mistook memorizing for learning, plausible junk looked interesting, and an LLM judge of what is interesting chose worst.
 The curiosity ranking barely changed during training, and the less a method spent measuring it, the better it did. Measuring once beat measuring every round. A teacher that predicted the ranking from earlier runs, measuring nothing, beat random selection on both tests.
-Much of this benefit came through shorter examples. A control that only samples shorter examples matched the learned teacher on clean data, but lost to it when the pool held junk.
+Much of this benefit came through shorter examples. A control that only samples shorter examples matched or beat the learned teacher on clean data, but lost to it when the pool held junk.
 \end{abstract}
 
 % ============================================================================================
@@ -61,7 +61,7 @@ Machine learning has borrowed these ideas before. Learning-progress curricula pi
 We fine-tune OLMo 2 1B on 32 topics of instruction and code data, plus two trap topics: one of gibberish and one of duplicates. We turn each psychological idea into a score that the model computes for every topic, and add teachers that predict those scores. We compare them with random selection at equal compute, under win rules fixed before the runs. Our findings answer four questions:
 \begin{enumerate}
 \item \textbf{Does curiosity beat random selection?} Measured during training, no. None of 11 scores and teachers beat random selection on our main test, and five times more data helped far more (\S\ref{sec:res-live}).
-\item \textbf{Why not?} Measuring used 10--15\% of the budget. Learning-progress scores mistook memorizing for learning, plausible junk looked interesting, and an LLM judge of what is interesting chose worst (\S\ref{sec:res-wrong}).
+\item \textbf{Why not?} Measuring every topic every round used 10--15\% of the budget. Learning-progress scores mistook memorizing for learning, plausible junk looked interesting, and an LLM judge of what is interesting chose worst (\S\ref{sec:res-wrong}).
 \item \textbf{What, or when?} Which data the model trained on mattered more than its order. The ranking was stable, so measuring less did better: measuring once, or predicting the ranking from earlier runs, beat random selection on at least one test (\S\ref{sec:res-order}).
 \item \textbf{Is the gain curiosity?} Much of it came through shorter examples. A free length-only control matched the learned teacher on clean data, but not on junk (\S\ref{sec:res-short}).
 \end{enumerate}
@@ -186,12 +186,12 @@ To test whether length alone explains its gain, we added \textbf{short random\da
 
 On the junk pool, short random beat random selection by only 0.0009 and lost to T-LEARN by 0.0022 (5/5). T-LEARN trained on 7\% junk; short random trained on 20\%.
 
-So on clean data, short random is as good or better than the teacher and costs nothing. On data with junk, the teacher is better, without being told what junk looks like.
+So on clean data, short random is as good as or better than the teacher and costs nothing. On data with junk, the teacher is better, without being told what junk looks like.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig3_tlearn_vs_short.pdf}
-\caption{T-LEARN versus short random (loss minus random selection; lower is better; dots are seeds, bars are means). Short random is better on the main test, ties on the topic-balanced test and loses on the junk pool. Main and topic-balanced: seeds 5--9 on the new test sets. Junk pool: seeds 0--4.}
+\caption{T-LEARN versus short random (loss minus random selection; lower is better; dots are seeds, bars are means). Short random is better on the main test, ties on the topic-balanced test and loses on the junk pool. Main and topic-balanced: seeds 5--9 on the new test sets. Junk pool: seeds 0--4 (loss on the original clean held-out set).}
 \label{fig:short}
 \end{figure}
 
@@ -277,6 +277,8 @@ Table~\ref{tab:b-methods} defines every method in Table~\ref{tab:t1}: its score 
 
 \section{Rules, seeds and test sets}
 \label{app:rules}
+\textbf{Key to names in the appendix.} Exp~1a = the curiosity scores; Exp~1b = the correctness scores; Exp~2 (M6) = the order replays; Exp~3 = the teachers; SELF = WC-Count measured by the learner; AI2-SFT = OLMo-2-0425-1B-SFT; F = the compute budget.
+
 A method beats random selection only if its loss is lower than random selection's on every paired seed (same seed); otherwise it ties or loses. Table~\ref{tab:c-seeds} lists the seeds of every run, by pool. The new test sets were drawn like the original held-out set, from T\"ulu 3 and KodCode examples that no run, probe or earlier test had used (same filters and decontamination, topics assigned by the existing centroids): 2,000 examples in the natural mix and 3,200 with 100 per topic. They could not be rebuilt bit-for-bit, because the KodCode filter keeps a problem only if its reference solution passes its tests within the sandbox's 10-second timeout, which depends on machine load; a rebuilt copy gave the same conclusions (T-LEARN minus random selection on the rebuilt topic-balanced set: $-0.0040$, 5/5 seeds; on the rebuilt natural-mix set: $-0.0000$, 3/5).
 
 \begin{table}[h]
@@ -373,7 +375,7 @@ Figure~\ref{fig:order} shows the replays of WC-Count's and LP-abs's examples in 
 \begin{table*}[h]
 \centering
 \input{tables/appendix/A6_followups.tex}
-\caption{Order follow-ups: WC-Count's examples replayed in each order (mean $\pm$ standard deviation over the seeds listed): loss and topic-balanced (macro) loss on the original held-out set, and benchmarks.}
+\caption{Order follow-ups: WC-Count's examples replayed in each order (mean $\pm$ standard deviation over the seeds listed): loss and topic-balanced loss on the original held-out set, and benchmarks.}
 \label{tab:f-followups}
 \end{table*}
 \begin{table*}[h]

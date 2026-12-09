@@ -461,7 +461,7 @@ def exp2_figures(out):
     axes[0].set_ylabel("Base-model loss")
     axes[0].set_title("(a) Difficulty of trained data", loc="left", pad=3)
     axes[1].set_xlabel("Training progress")
-    axes[1].set_ylabel("Target loss minus original")
+    axes[1].set_ylabel("Main-test loss minus original")
     axes[1].set_title("(b) Minus original, per round", loc="left", pad=3)
     ax = axes[2]
     arms = [a for a in orders[1:] + ["order-original+const-lr", "order-shuffled+const-lr"] if a in set(fin["arm"])]
@@ -554,7 +554,7 @@ def m5_figures(out):
         ax.set_title(title, loc="left", pad=3)
     axes[0].set_xlabel("Compute used (fraction of F)")  # one label, centered under (a) and (b)
     axes[0].xaxis.set_label_coords(1.05, -0.15)  # axes fraction; matches (c)'s label height
-    axes[0].set_ylabel("Target loss (held-out subset)")
+    axes[0].set_ylabel("Main-test loss (held-out subset)")
     plt.setp(axes[1].get_yticklabels(), visible=False)
     ax = axes[2]
     ref = pr[pr["method"] == "rand"].set_index(["mode", "seed"])["target_loss"]

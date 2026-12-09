@@ -168,7 +168,7 @@ def f2(methods=("rand", "lp-rel", "gold-ref", "wc-count")):
     for ax in axes[1:n]:
         ax.tick_params(labelleft=False)
     axes[0].set_ylabel("Share of examples")
-    axes[0].plot([], [], **style.OTHER_CLUSTER, label="32 real clusters")
+    axes[0].plot([], [], **style.OTHER_CLUSTER, label="32 real topics")
     axes[0].plot([], [], color=style.INK2, lw=0.6, ls=":", label="pool share of NOISE / REPEAT (2%)")
     ax = axes[n]
     for m in methods:
